@@ -131,6 +131,6 @@ Distributed under the GNU Affero General Public License v3.0 (AGPL-3.0).
 *   **Commercial use requires a dedicated license.** Contact `info@netsim.dev`.
 
 <div align="center">
-  <p>Made by Anghabar · https://netsim.dev</p>
-  <p><small>Copyright (c) 2026 Anghabar. Licensed under the GNU AGPL-3.0 (see LICENSE).</small></p>
+  <p>netsim by anghabar · https://netsim.dev</p>
+  <p><small>Copyright (c) 2026 anghabar. Licensed under the GNU AGPL-3.0 (see LICENSE).</small></p>
 </div>
