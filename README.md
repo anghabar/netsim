@@ -126,3 +126,8 @@ We welcome contributions! Please follow these steps:
 ## 📄 License
 
 NetSim is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE).
+
+<div align="center">
+  <p>netsim by anghabar · https://netsim.dev</p>
+  <p><small>Copyright (c) 2026 anghabar. Licensed under the GNU AGPL-3.0 (see LICENSE).</small></p>
+</div>
