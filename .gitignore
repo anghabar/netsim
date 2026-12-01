@@ -130,7 +130,7 @@ ssh-proxy/
 api/
 supabase/
 
-# --- SECURITY & CLEANUP (Anghabar) ---
+# --- Security and cleanup ---
 
 # AI & IDE Context (Never commit these)
 .claude/
