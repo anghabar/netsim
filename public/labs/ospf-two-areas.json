@@ -146,6 +146,7 @@
           "type": "ospf-adjacency",
           "a": "R1",
           "b": "R2",
+          "area": "0",
           "label": "R1 and R2 are OSPF neighbours"
         }
       ]
@@ -163,6 +164,7 @@
           "type": "ospf-adjacency",
           "a": "R2",
           "b": "R3",
+          "area": "1",
           "label": "R2 and R3 are OSPF neighbours"
         }
       ]

@@ -81,9 +81,13 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
       const a = named(criterion.a);
       const b = named(criterion.b);
       if (!a || !b) return miss(criterion, 'A device of this check was not found.');
-      return view.ospfAdjacent(a, b)
-        ? pass(criterion)
-        : miss(criterion, `${a.hostname} and ${b.hostname} are not OSPF neighbours.`);
+      if (view.ospfAdjacent(a, b, criterion.area)) return pass(criterion);
+      return miss(
+        criterion,
+        criterion.area === undefined
+          ? `${a.hostname} and ${b.hostname} are not OSPF neighbours.`
+          : `${a.hostname} and ${b.hostname} are not OSPF neighbours in area ${criterion.area}.`,
+      );
     }
     case 'ospf-route': {
       const d = named(criterion.device);

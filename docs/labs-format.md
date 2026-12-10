@@ -78,7 +78,7 @@ When it fails, the checker adds a short observation such as "SW2 has no VLAN 10"
 | `stp-root` | `device` | The device is the only elected root bridge. |
 | `stp-blocked-ports` | `count` | Exactly that many ports are blocked by spanning tree. |
 | `ospf-enabled` | `device` | OSPF is running on the router. |
-| `ospf-adjacency` | `a`, `b` | The two routers are OSPF neighbours. |
+| `ospf-adjacency` | `a`, `b`, optional `area` (a number such as `0` or `1`) | The two routers are OSPF neighbours. With `area`, they must also share a link in that area. |
 | `ospf-route` | `device`, `prefix` (`198.51.100.0/30`) | The router learned the prefix from another router through OSPF. |
 | `static-route` | `device`, `prefix`, `nextHop` | The device has that static route. |
 | `ip-reachable` | `from`, `address`, `expected` (default `true`) | A ping from the device to the address works, request and reply, following connected networks, static routes, default gateways, VLAN interfaces and access lists. |
