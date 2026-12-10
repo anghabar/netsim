@@ -25,7 +25,8 @@ export interface NetworkView {
   /** "<device>:<port>" of every port blocked by spanning tree. */
   blockedPorts: readonly string[];
   l2Reachable: (a: NetworkDevice, b: NetworkDevice) => boolean;
-  ospfAdjacent: (a: NetworkDevice, b: NetworkDevice) => boolean;
+  /** With an area, the neighbours must share a link in that area (compared as numbers). */
+  ospfAdjacent: (a: NetworkDevice, b: NetworkDevice, area?: string) => boolean;
   /** Prefixes ("198.51.100.0/24") a router learns from other routers, not its own. */
   ospfLearned: (device: NetworkDevice) => ReadonlySet<string>;
   /** A ping from the device to the address succeeds, request and reply, honouring routes and access lists. */
@@ -263,6 +264,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
   };
   const adjacency = new Map<string, Set<string>>(routers.map((d) => [d.id, new Set<string>()]));
   const adjacentLinks: Array<Link & { area: string }> = [];
+  const adjacencyAreas: Array<[string, string, string]> = [];
   for (const l of links) {
     const pa = partsOf.get(l.x.id)?.find((p) => p.port.id === l.px.id);
     const pb = partsOf.get(l.y.id)?.find((p) => p.port.id === l.py.id);
@@ -273,6 +275,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     adjacency.get(l.x.id)?.add(l.y.id);
     adjacency.get(l.y.id)?.add(l.x.id);
     adjacentLinks.push({ ...l, area: pa.area });
+    adjacencyAreas.push([l.x.id, l.y.id, pa.area]);
   }
   // Routes by router and area: prefix -> hops and the neighbour address to send to.
   // Routers in one area share what they know; a router with an interface in area 0
@@ -387,7 +390,12 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     stpPort: (d, p) => stpPorts.get(key(d, p)),
     blockedPorts,
     l2Reachable,
-    ospfAdjacent: (a, b) => adjacency.get(a.id)?.has(b.id) === true,
+    ospfAdjacent: (a, b, area) => {
+      if (area === undefined) return adjacency.get(a.id)?.has(b.id) === true;
+      return adjacencyAreas.some(
+        ([x, y, found]) => ((x === a.id && y === b.id) || (x === b.id && y === a.id)) && Number(found) === Number(area),
+      );
+    },
     ospfLearned,
   };
 }

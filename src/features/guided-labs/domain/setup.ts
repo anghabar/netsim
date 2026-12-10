@@ -27,6 +27,8 @@ export function buildGuidedLabTopology(
   lab.setup.devices.forEach((spec, index) => {
     const device = deviceFactory(spec.model, { x: 150 + (index % 3) * 250, y: 150 + Math.floor(index / 3) * 200 }, deps);
     device.hostname = spec.name;
+    // Fixed addresses, lowest first, so the spanning-tree starting state does not depend on chance.
+    device.macAddress = `50:50:00:00:00:${(index + 16).toString(16).padStart(2, '0')}`;
     devices.push(device);
     byName.set(spec.name, device);
   });
