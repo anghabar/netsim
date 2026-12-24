@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Cisco access lists drop a packet that matches none of their lines, as on a real device. An interface can name a list before it is written. Huawei ACLs still let unmatched packets through. Standard lists cannot be applied to an interface; NAT uses them.
 - `arp` works on a PC, a VLAN can be deleted (`no vlan`, `undo vlan`) and VLAN names are saved with the topology.
+- The "3D View" button, which did nothing, was removed.
 - The single-area OSPF lab now requires area 0.
 - The Labs button in the sidebar opens the guided labs.
 - **28 of the 35 scenario labs were removed** because they could not be completed. The 7 that remain are listed inside the guided-lab panel.

@@ -33,8 +33,6 @@ export interface UiSlice {
   setShowExamSimulator: (show: boolean) => void;
   showSelfHealingConsole: boolean;
   setShowSelfHealingConsole: (show: boolean) => void;
-  show3DView: boolean;
-  setShow3DView: (show: boolean) => void;
 }
 
 export const createUiSlice: StateCreator<NetworkState, [], [], UiSlice> = (set) => ({
@@ -50,7 +48,6 @@ export const createUiSlice: StateCreator<NetworkState, [], [], UiSlice> = (set) 
   showGamificationDashboard: false,
   showExamSimulator: false,
   showSelfHealingConsole: false,
-  show3DView: false,
   systemLogs: [],
   activeToolPanel: null,
 
@@ -89,5 +86,4 @@ export const createUiSlice: StateCreator<NetworkState, [], [], UiSlice> = (set) 
   setShowGamificationDashboard: (show) => set({ showGamificationDashboard: show }),
   setShowExamSimulator: (show) => set({ showExamSimulator: show }),
   setShowSelfHealingConsole: (show) => set({ showSelfHealingConsole: show }),
-  setShow3DView: (show) => set({ show3DView: show }),
 });

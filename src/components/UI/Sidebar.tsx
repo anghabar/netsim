@@ -190,7 +190,6 @@ export default function Sidebar(props: SidebarProps) {
   const selectSfpModule = useNetworkStore((state) => state.selectSfpModule);
   const pendingSfpModule = useNetworkStore((state) => state.pendingSfpModule);
   const openToolPanel = useNetworkStore((state) => state.openToolPanel);
-  const setShow3DView = useNetworkStore((state) => state.setShow3DView);
 
   // The shell owns the active tab when it passes a setter; otherwise the sidebar keeps it locally.
   const view: SidebarView = setSidebarTab ? (sidebarTab === 'quick' ? 'quick' : 'devices') : localView;
@@ -415,12 +414,6 @@ export default function Sidebar(props: SidebarProps) {
             <div className="absolute inset-y-0 left-0 w-1 bg-netsim-purple translate-x-[-100%] group-hover:translate-x-0 transition-transform" />
             <GraduationCap size={20} className="group-hover:text-netsim-purple transition-colors" />
             {!isCollapsed && <span className="text-xs font-black uppercase tracking-widest">Labs</span>}
-          </button>
-
-          <button onClick={() => setShow3DView(true)} className="flex items-center gap-4 p-3.5 text-zinc-400 hover:text-white hover:bg-white/[0.05] rounded-2xl transition-all group overflow-hidden relative">
-            <div className="absolute inset-y-0 left-0 w-1 bg-netsim-pink translate-x-[-100%] group-hover:translate-x-0 transition-transform" />
-            <Box size={20} className="text-netsim-pink opacity-80 group-hover:opacity-100" />
-            {!isCollapsed && <span className="text-xs font-black uppercase tracking-widest">3D View</span>}
           </button>
         </div>
       </div>
