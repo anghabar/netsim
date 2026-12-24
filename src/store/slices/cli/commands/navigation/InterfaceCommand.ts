@@ -43,6 +43,14 @@ export class InterfaceCommand extends Command {
     const output: string[] = [];
     const ifArg = args[1].toLowerCase();
 
+    // Cisco: "interface vlan <id>" and "interface Vlan<id>" are the VLAN interfaces (vlanif).
+    if (context.profile.id === 'cisco' && ifArg === 'vlan' && /^\d+$/.test(args[2] ?? '')) {
+      return this.handleVlanif(device, `vlanif${args[2]}`, output);
+    }
+    if (context.profile.id === 'cisco' && /^vlan\d+$/.test(ifArg)) {
+      return this.handleVlanif(device, `vlanif${ifArg.slice(4)}`, output);
+    }
+
     // Handle interface vlanif<id>
     if (ifArg.startsWith('vlanif')) {
       return this.handleVlanif(device, ifArg, output);

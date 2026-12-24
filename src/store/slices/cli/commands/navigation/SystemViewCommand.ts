@@ -67,7 +67,8 @@ export class ReturnCommand extends Command {
       device.cliState.currentPoolName = undefined;
     } else {
       // quit/q/exit goes back one level
-      if (device.cliState.view === 'interface-view' || device.cliState.view === 'pool-view') {
+      const nested = ['interface-view', 'pool-view', 'ospf-view', 'vlan-view'];
+      if (nested.includes(device.cliState.view)) {
         device.cliState.view = 'system-view';
         device.cliState.currentInterfaceId = undefined;
         device.cliState.currentPoolName = undefined;

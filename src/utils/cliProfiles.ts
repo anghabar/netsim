@@ -213,7 +213,12 @@ const ciscoHelp: VendorHelpMap = {
   'system-view': [
     'interface GigabitEthernet0/0',
     'interface range GigabitEthernet0/0 - 0/3',
+    'interface vlan <id>',
+    'vlan <id>',
+    'router ospf <id>',
     'ip route <dest> <mask} <nexthop>',
+    'access-list <100-199> permit|deny ...',
+    'show access-lists',
     'show running-config',
     'show ip route',
     'shutdown',
@@ -230,6 +235,18 @@ const ciscoHelp: VendorHelpMap = {
     'switchport mode trunk',
     'switchport access vlan <id>',
     'switchport trunk allowed vlan <list>',
+    'ip access-group <100-199> in|out',
+    'exit',
+    '?'
+  ],
+  'ospf-view': [
+    'router-id <ip>',
+    'network <ip> <wildcard> area <id>',
+    'exit',
+    '?'
+  ],
+  'vlan-view': [
+    'name <text>',
     'exit',
     '?'
   ],
@@ -263,13 +280,23 @@ const huaweiAliases: Record<string, string> = {
 const ciscoAliases: Record<string, string> = {
   'sh ip int br': 'show ip interface brief',
   'sh ip interface brief': 'show ip interface brief',
+  'show ip int br': 'show ip interface brief',
   'sh vlan brief': 'show vlan brief',
+  'show vlan brief': 'show vlan brief',
+  'sh vlan br': 'show vlan brief',
+  'show vlan br': 'show vlan brief',
   'sh ip route': 'show ip route',
+  'show ip ro': 'show ip route',
+  'sh ip ro': 'show ip route',
   'sh run': 'show running-config',
+  'show run': 'show running-config',
+  'copy run start': 'copy running-config startup-config',
+  'copy running-config startup-config': 'copy running-config startup-config',
   'write memory': 'save',
   'write': 'save',
   'wr': 'save',
   'conf t': 'system-view',
+  'configure t': 'system-view',
   'configure terminal': 'system-view',
   'exit': 'quit',
   'end': 'return'
