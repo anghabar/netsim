@@ -23,9 +23,17 @@ export const MAX_HINTS = 6;
 export const MAX_LAB_BYTES = 40000;
 export const LAB_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const CIDR = /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/;
-const NAME =/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/;
+const AREA_ID = /^\d{1,10}$/;
+const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/;
 const ENDPOINT = /^([A-Za-z0-9][A-Za-z0-9_-]{0,23}):([A-Za-z0-9/]{1,24})$/;
 const LEVELS: readonly LabLevel[] = ['beginner', 'intermediate', 'advanced'];
+
+/** True for a.b.c.d/n with every octet in range and a prefix length of 0 to 32. */
+export function isCidr(textValue: string): boolean {
+  if (!CIDR.test(textValue)) return false;
+  const [network, length] = textValue.split('/');
+  return parseIpv4(network) !== null && Number(length) <= 32;
+}
 
 export interface LabFormatError {
   path: string;
@@ -87,16 +95,20 @@ export function parseCriterion(value: unknown): Criterion | null {
       const count = readNumber(value, 'count', { min: 0, max: 64, integer: true });
       return count !== undefined ? { type, label, count } : null;
     }
-    case 'ospf-adjacency':
-      return a !== undefined && b !== undefined ? { type, label, a, b } : null;
+    case 'ospf-adjacency': {
+      if (a === undefined || b === undefined) return null;
+      const area = text(value, 'area', 15);
+      if (area === undefined) return { type, label, a, b };
+      return AREA_ID.test(area) ? { type, label, a, b, area } : null;
+    }
     case 'ospf-route': {
       const prefix = text(value, 'prefix', 18);
-      return device !== undefined && prefix !== undefined && CIDR.test(prefix) ? { type, label, device, prefix } : null;
+      return device !== undefined && prefix !== undefined && isCidr(prefix) ? { type, label, device, prefix } : null;
     }
     case 'static-route': {
       const prefix = text(value, 'prefix', 18);
       const nextHop = text(value, 'nextHop', 15);
-      return device !== undefined && prefix !== undefined && CIDR.test(prefix) && nextHop !== undefined && parseIpv4(nextHop) !== null
+      return device !== undefined && prefix !== undefined && isCidr(prefix) && nextHop !== undefined && parseIpv4(nextHop) !== null
         ? { type, label, device, prefix, nextHop }
         : null;
     }
@@ -237,7 +249,7 @@ function parseRouteInit(value: unknown): LabRouteInit | null {
   const device = text(value, 'device', 24);
   const prefix = text(value, 'prefix', 18);
   const nextHop = text(value, 'nextHop', 15);
-  if (device === undefined || prefix === undefined || !CIDR.test(prefix) || nextHop === undefined) return null;
+  if (device === undefined || prefix === undefined || !isCidr(prefix) || nextHop === undefined) return null;
   return parseIpv4(nextHop) === null ? null : { device, prefix, nextHop };
 }
 

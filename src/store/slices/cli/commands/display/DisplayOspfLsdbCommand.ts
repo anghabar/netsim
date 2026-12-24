@@ -31,8 +31,8 @@ export class DisplayOspfLsdbCommand extends Command {
       output.push('Neighbor     Interface    Network/Mask    Cost');
       lsdb.forEach(entry => {
         const neighborId = (entry.neighborId || 'N/A').padEnd(13);
-        const iface = entry.interface.padEnd(12);
-        const networkMask = `${entry.network.padEnd(15)}/${entry.mask.toString().padEnd(2)}`;
+        const iface = (entry.interface || '-').padEnd(12);
+        const networkMask = `${(entry.network || '-').padEnd(15)}/${String(entry.mask ?? entry.wildcard ?? '-').padEnd(2)}`;
 
         output.push(`${neighborId} ${iface} ${networkMask} ${entry.cost}`);
       });

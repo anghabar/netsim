@@ -37,6 +37,8 @@ export interface TopologyFileImport {
   ignoredFields: number;
   /** Devices whose model is not in the catalog. */
   unknownModels: number;
+  /** Devices whose container settings (image, command, mounts) were left out. */
+  containerSettingsLeftOut: number;
 }
 
 /** Download name restricted to [a-z0-9-] plus the fixed extension. */
@@ -96,7 +98,8 @@ export function buildTopologyFile(
 /**
  * Reads a topology file. The size is checked before parsing, the content is
  * validated by the shared guard, every id is regenerated, and identifiers or
- * dates found in the file are ignored.
+ * dates found in the file are ignored. Container settings are never taken from
+ * a file: they end up in a lab file that runs on the user's own machine.
  */
 export function readTopologyFile(text: string, deps: { ids: IdSource }): Result<TopologyFileImport, WorkspaceError> {
   const json = parseJsonText(text, { maxBytes: WORKSPACE_LIMITS.maxFileBytes });
@@ -118,10 +121,19 @@ export function readTopologyFile(text: string, deps: { ids: IdSource }): Result<
     if (warning.code === 'unknown-model') unknownModels += 1;
     else if (warning.code === 'dropped-field') ignoredFields += 1;
   }
+  let containerSettingsLeftOut = 0;
+  for (const device of rebuilt.value.devices) {
+    for (const held of [device, device.candidateState as typeof device | undefined]) {
+      if (held?.containerlab === undefined) continue;
+      delete held.containerlab;
+      if (held === device) containerSettingsLeftOut += 1;
+    }
+  }
   return ok({
     name: cleanName(readString(doc, 'name', { maxLength: 400 }) ?? '') || 'Imported topology',
     topology: { devices: rebuilt.value.devices, cables: rebuilt.value.cables },
     ignoredFields,
     unknownModels,
+    containerSettingsLeftOut,
   });
 }

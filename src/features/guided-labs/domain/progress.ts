@@ -1,6 +1,7 @@
 import { isRecord, parseJsonText, readArray, readBoolean, readNumber, type Result } from '../../../utils/guards';
 import type { KeyValueStorage, StorageWriteError } from '../../../utils/storage/keyValueStorage';
 import { defineStorageSlot } from '../../../utils/storage/storageSlot';
+import { LAB_LISTINGS } from './catalog';
 import { LAB_ID_PATTERN, MAX_LAB_BYTES, parseGuidedLab } from './guards';
 import type { GuidedLab, LabCheckResult } from './types';
 
@@ -69,10 +70,10 @@ export function loadActiveLab(storage: KeyValueStorage): GuidedLab | null {
   const json = parseJsonText(text, { maxBytes: ACTIVE_LAB_SLOT.maxBytes });
   if (!json.ok) return null;
   const lab = parseGuidedLab(json.value);
-  return lab.ok ? lab.value : null;
+  return lab.ok && LAB_LISTINGS.some((l) => l.id === lab.value.id) ? lab.value : null;
 }
 
-export const loadProgress =(storage: KeyValueStorage): GuidedProgress => parseProgress(storage.read(GUIDED_LABS_SLOT));
+export const loadProgress = (storage: KeyValueStorage): GuidedProgress => parseProgress(storage.read(GUIDED_LABS_SLOT));
 
 export function saveProgress(storage: KeyValueStorage, progress: GuidedProgress): Result<void, StorageWriteError> {
   return storage.write(GUIDED_LABS_SLOT, JSON.stringify({ version: PROGRESS_VERSION, labs: progress }));

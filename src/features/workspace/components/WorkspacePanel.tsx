@@ -101,6 +101,9 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
       const notes: string[] = [];
       if (result.value.ignoredFields > 0) notes.push(`${plural(result.value.ignoredFields, 'unknown field')} ignored.`);
       if (result.value.unknownModels > 0) notes.push(`${plural(result.value.unknownModels, 'device')} use an unknown model.`);
+      if (result.value.containerSettingsLeftOut > 0) {
+        notes.push(`Container settings of ${plural(result.value.containerSettingsLeftOut, 'device')} were left out.`);
+      }
       done([`Imported "${result.value.snapshot.name}" as a snapshot. Use Restore to apply it.`, ...notes].join(' '));
     });
   };
