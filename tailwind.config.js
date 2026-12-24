@@ -17,6 +17,7 @@ export default {
       // Grey text stays readable (at least 4.5 to 1) on the dark surfaces. Only text changes, not fills or borders.
       textColor: {
         zinc: { 500: '#9d9da7', 600: '#94949e', 700: '#8b8b95', 800: '#8b8b95' },
+        'netsim-purple': '#a78bfa',
       },
 
       // ===== TYPOGRAPHY =====

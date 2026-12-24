@@ -19,6 +19,7 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
   const { getNodes, setViewport } = useReactFlow();
   const store = useStoreApi();
   const previous = useRef('');
+  const timer = useRef<number | undefined>(undefined);
   const panels = useNetworkStore(
     (state) =>
       `${state.openConsoleIds.length > 0}|${state.activeToolPanel ?? ''}|${state.currentLabSession?.labId ?? ''}`,
@@ -42,23 +43,19 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
     if (viewport) setViewport(viewport);
   }, [getNodes, setViewport, store]);
 
+  // New devices are always shown; removing one leaves the map where it is.
   useEffect(() => {
-    if (topologyGrew(previous.current.split(' '), ids.split(' '))) resetMapMoved();
+    const changed = previous.current !== ids;
+    const grew = topologyGrew(previous.current.split(' '), ids.split(' '));
     previous.current = ids;
-  }, [ids]);
-
-  // Removing a device leaves the map where it is.
-  const count = useRef(0);
-  const seen = useRef('');
-  useEffect(() => {
-    const devices = ids === '' ? 0 : ids.split(' ').length;
-    const removed = devices < count.current && seen.current === `${panels} ${size}`;
-    count.current = devices;
-    seen.current = `${panels} ${size}`;
-    if (removed || mapMoved()) return undefined;
-    const timer = window.setTimeout(fit, SETTLE_MS);
-    return () => window.clearTimeout(timer);
+    if (grew) resetMapMoved();
+    else if (changed) return;
+    if (mapMoved()) return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(fit, SETTLE_MS);
   }, [ids, panels, size, fit]);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   useEffect(() => {
     window.addEventListener(FIT_REQUEST, fit);

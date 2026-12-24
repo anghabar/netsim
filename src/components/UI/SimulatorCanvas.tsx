@@ -3,7 +3,7 @@ import { FitOnNewDevice } from './FitOnNewDevice';
 import { markMapMoved, requestMapFit } from '../../utils/mapView';
 import { rendersOnlyVisible } from '../../utils/topology/replaced';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
-import { Suspense, lazy, useState, useCallback } from 'react';
+import { Suspense, lazy, useState, useCallback, useRef } from 'react';
 import ReactFlow, { Background, Controls, ReactFlowProvider } from 'reactflow';
 import { NetworkNode } from '../NetworkNode';
 import NetworkCable from '../NetworkCable';
@@ -71,6 +71,7 @@ export default function SimulatorCanvas({
     // Removed automation/replay/flashcards state
 
     const hasOpenConsoles = openConsoleIds.length > 0;
+    const gestureStart = useRef<{ x: number; y: number; zoom: number } | null>(null);
     const [reactFlowInstance, setReactFlowInstance] = useState<any>(null); // Store instance for project()
 
     const onConnect = useCallback((params: any) => {
@@ -178,8 +179,12 @@ export default function SimulatorCanvas({
                     nodeTypes={nodeTypes}
                     edgeTypes={edgeTypes}
                     onNodesChange={onNodesChange}
-                    // Only the learner's own gestures come with an event.
-                    onMoveStart={(event) => { if (event) markMapMoved(); }}
+                    // A click on the map starts a gesture too: only one that changed the view counts.
+                    onMoveStart={(_event, view) => { gestureStart.current = view; }}
+                    onMoveEnd={(event, view) => {
+                        const from = gestureStart.current;
+                        if (event && from && (from.x !== view.x || from.y !== view.y || from.zoom !== view.zoom)) markMapMoved();
+                    }}
                     onEdgeDoubleClick={onEdgeDoubleClick}
                     onNodeDoubleClick={onNodeDoubleClick}
                     onConnect={onConnect}

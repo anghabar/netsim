@@ -35,32 +35,37 @@ function highlightSyntax(text: string): React.ReactNode {
       <div key={lineIndex} className="leading-tight break-words whitespace-pre-wrap py-0.5">
         {tokens.map((token, tokenIndex) => {
           if (!token) return null;
+          if (/^\s+$/.test(token)) return <span key={tokenIndex}>{token}</span>;
+          // A word or a number goes to the next line whole, at its hyphens and dots too.
+          const whole = (className: string) => (
+            <span key={tokenIndex} className={cn('inline-block max-w-full', className)}>{token}</span>
+          );
 
           if (keywords.test(token)) {
-            return <span key={tokenIndex} className="text-netsim-cyan font-bold drop-shadow-[0_0_8px_rgba(41,217,255,0.3)]">{token}</span>;
+            return whole('text-netsim-cyan font-bold drop-shadow-[0_0_8px_rgba(41,217,255,0.3)]');
           }
           if (ipPattern.test(token)) {
-            return <span key={tokenIndex} className="text-netsim-purple font-medium">{token}</span>;
+            return whole('text-netsim-purple font-medium');
           }
           if (interfaces.test(token)) {
-            return <span key={tokenIndex} className="text-blue-400 font-semibold">{token}</span>;
+            return whole('text-blue-400 font-semibold');
           }
           if (statusUp.test(token)) {
-            return <span key={tokenIndex} className="text-emerald-400 font-bold bg-emerald-500/10 px-1 rounded">{token}</span>;
+            return whole('text-emerald-400 font-bold bg-emerald-500/10 px-1 rounded');
           }
           if (statusDown.test(token)) {
-            return <span key={tokenIndex} className="text-rose-400 font-bold bg-rose-500/10 px-1 rounded">{token}</span>;
+            return whole('text-rose-400 font-bold bg-rose-500/10 px-1 rounded');
           }
           if (token.startsWith('#') || token.startsWith('!')) {
-            return <span key={tokenIndex} className="text-zinc-600 italic">{token}</span>;
+            return whole('text-zinc-600 italic');
           }
           if (token.toLowerCase().includes('error')) {
-            return <span key={tokenIndex} className="text-white font-black bg-rose-600 px-1 rounded animate-pulse">{token}</span>;
+            return whole('text-white font-black bg-rose-600 px-1 rounded animate-pulse');
           }
           if (token.toLowerCase().includes('warning')) {
-            return <span key={tokenIndex} className="text-amber-400 border-b border-amber-400/30">{token}</span>;
+            return whole('text-amber-400 border-b border-amber-400/30');
           }
-          return <span key={tokenIndex} className="text-zinc-300">{token}</span>;
+          return whole('text-zinc-300');
         })}
       </div>
     );
@@ -437,7 +442,7 @@ export default function Console() {
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex items-center gap-2 md:gap-4">
                   <div className="flex flex-col items-center">
-                    <span className="text-netsim-cyan font-black text-lg leading-none animate-pulse">
+                    <span className="text-netsim-cyan font-black text-lg leading-none">
                       {activeDevice.cliState.view === 'user-view' ? '>' : '#'}
                     </span>
                   </div>
@@ -534,7 +539,7 @@ export default function Console() {
             <span>Session in this browser</span>
           </div>
           <span className="text-zinc-800">|</span>
-          <span>Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
+          <span className="whitespace-nowrap">Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
         </div>
         <div className="flex gap-5">
           <span className="hover:text-white cursor-pointer transition-colors group">

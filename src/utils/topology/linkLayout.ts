@@ -37,7 +37,7 @@ const ORIGIN = 100;
 export const HOST_GAP = 60;
 export const COLUMN_GAP = 100;
 /** Room between rows, also for the button that floats above a card when the map is zoomed out. */
-export const ROW_GAP = 160;
+export const ROW_GAP = 240;
 /** More cabled devices than this are not reordered: the number of orders grows too fast. */
 const MAX_REORDERED = 6;
 
