@@ -43,6 +43,24 @@ export class SystemViewCommand extends Command {
 }
 
 /**
+ * Cisco `enable`. The simulator has one privilege level, so the command is
+ * accepted and changes nothing: the first line a course teaches must not fail.
+ */
+export class EnableCommand extends Command {
+  readonly name = 'enable';
+  readonly description = 'Enter privileged mode';
+
+  canHandle(context: CommandContext): boolean {
+    const cmd = context.normalizedCommand.toLowerCase();
+    return context.profile.id === 'cisco' && (cmd === 'enable' || cmd === 'en');
+  }
+
+  execute(context: CommandContext): CommandResult {
+    return this.createOutput([], context.device);
+  }
+}
+
+/**
  * Return to user view
  */
 export class ReturnCommand extends Command {

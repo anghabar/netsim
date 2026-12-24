@@ -22,7 +22,7 @@ import { DisplayConfigurationCommand } from './commands/display/DisplayConfigura
 import { VlanCommand } from './commands/network/VlanCommand';
 import { BridgeDomainCommand } from './commands/network/BridgeDomainCommand';
 import { VxlanVniCommand } from './commands/network/VxlanVniCommand';
-import { SystemViewCommand, ReturnCommand } from './commands/navigation/SystemViewCommand';
+import { SystemViewCommand, ReturnCommand, EnableCommand } from './commands/navigation/SystemViewCommand';
 import { InterfaceCommand } from './commands/navigation/InterfaceCommand';
 import {
   DisplayInterfaceCommand,
@@ -74,6 +74,7 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new VxlanVniCommand());
     globalCommandRegistry.register(new SystemViewCommand());
     globalCommandRegistry.register(new ReturnCommand());
+    globalCommandRegistry.register(new EnableCommand());
     globalCommandRegistry.register(new InterfaceCommand());
     globalCommandRegistry.register(new DisplayInterfaceCommand());
     globalCommandRegistry.register(new ShutdownCommand());

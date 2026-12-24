@@ -270,7 +270,8 @@ const ciscoAliases: Record<string, string> = {
   'copy running-config startup-config': 'save',
   'conf t': 'system-view',
   'configure terminal': 'system-view',
-  'exit': 'quit'
+  'exit': 'quit',
+  'end': 'return'
 };
 
 const yunshanHelp: VendorHelpMap = {
