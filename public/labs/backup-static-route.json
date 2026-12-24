@@ -70,7 +70,7 @@
         "Check with display ip routing-table: only the main route should be listed for 203.0.113.0/24."
       ],
       "criteria": [
-        { "type": "static-route", "device": "R1", "prefix": "203.0.113.0/24", "nextHop": "192.0.2.6", "label": "R1 has a backup route to 203.0.113.0/24 via 192.0.2.6" }
+        { "type": "static-route", "device": "R1", "prefix": "203.0.113.0/24", "nextHop": "192.0.2.6", "preferenceAbove": 60, "label": "R1 has a backup route to 203.0.113.0/24 via 192.0.2.6" }
       ]
     },
     {
@@ -82,7 +82,7 @@
         "Example on R2: ip route-static 198.51.100.0 24 192.0.2.5 preference 120"
       ],
       "criteria": [
-        { "type": "static-route", "device": "R2", "prefix": "198.51.100.0/24", "nextHop": "192.0.2.5", "label": "R2 has a backup route to 198.51.100.0/24 via 192.0.2.5" }
+        { "type": "static-route", "device": "R2", "prefix": "198.51.100.0/24", "nextHop": "192.0.2.5", "preferenceAbove": 60, "label": "R2 has a backup route to 198.51.100.0/24 via 192.0.2.5" }
       ]
     },
     {

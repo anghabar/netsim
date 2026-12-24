@@ -107,7 +107,11 @@ export function ping6(topo: Ipv6Topology, sourceId: string, target: string): Ipv
   if (!src) return { ok: false, output: ['  Request time out (unknown source).'] };
 
   const srcAddr = globalAddressOf(src);
-  if (!srcAddr) return { ok: false, output: ['  Error: no IPv6 address configured on this host.'] };
+  if (!srcAddr) {
+    const addressed = localAddresses(src).some((a) => a.connected);
+    const why = addressed ? 'the interface is down, check its cable' : 'no IPv6 address configured on this host';
+    return { ok: false, output: [`  Error: ${why}.`] };
+  }
 
   const out = [`  PING6 ${formatIpv6(dst)}: 56 data bytes`];
   const request = forward(topo, sourceId, dst);

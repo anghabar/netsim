@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { isLabInProgress } from '../../store/topologyAutosave';
 import { describeWorkspaceError } from '../workspace/domain/workspaceModel';
 import { cleanAddress, LAB_RUNNING_MESSAGE, loadPendingLink, openPendingLink, type PendingLink } from './domain/openLink';
 import { readShareHash } from './domain/shareLink';
+import { nextInCycle } from './domain/focusCycle';
 
 type View = { kind: 'none' } | { kind: 'error'; message: string } | { kind: 'ask'; pending: PendingLink };
 
@@ -14,6 +15,7 @@ const plural = (count: number, noun: string): string => `${count} ${noun}${count
 /** Watches the address for a shared link and asks before putting it on the canvas. */
 export function ShareLinkGate() {
   const [view, setView] = useState<View>({ kind: 'none' });
+  const dialog = useRef<HTMLDivElement>(null);
   const deviceCount = useNetworkStore((state) => state.devices.length);
   const labRunning = useNetworkStore((state) => isLabInProgress(state.currentLabSession));
 
@@ -42,6 +44,28 @@ export function ShareLinkGate() {
       window.removeEventListener('hashchange', read);
     };
   }, []);
+
+  // The dialog is modal: Escape closes it and Tab stays inside it, wherever the focus is.
+  const open_ = view.kind !== 'none';
+  useEffect(() => {
+    if (!open_) return undefined;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cleanAddress(window.history, window.location);
+        setView({ kind: 'none' });
+        return;
+      }
+      if (event.key !== 'Tab' || dialog.current === null) return;
+      const items = Array.from(dialog.current.querySelectorAll<HTMLElement>('button:not([disabled])'));
+      if (items.length === 0) return;
+      event.preventDefault();
+      const next = nextInCycle(items.indexOf(document.activeElement as HTMLElement), items.length, event.shiftKey);
+      items[next].focus();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [open_]);
 
   if (view.kind === 'none') return null;
 
@@ -74,9 +98,7 @@ export function ShareLinkGate() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-link-title"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') close();
-        }}
+        ref={dialog}
         className="w-full max-w-sm space-y-3 rounded-2xl border border-white/10 bg-[#0b0c0d] p-5 text-white shadow-2xl"
       >
         <h2 id="share-link-title" className="text-sm font-bold">

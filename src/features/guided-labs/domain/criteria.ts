@@ -109,9 +109,16 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
           r.mask === Number(length) &&
           r.nextHop === criterion.nextHop,
       );
-      return hit
-        ? pass(criterion)
-        : miss(criterion, `${d.hostname} has no static route to ${criterion.prefix} via ${criterion.nextHop}.`);
+      if (!hit) return miss(criterion, `${d.hostname} has no static route to ${criterion.prefix} via ${criterion.nextHop}.`);
+      const above = criterion.preferenceAbove;
+      const tooLow =
+        above !== undefined &&
+        (d.routingTable ?? []).some(
+          (r) => r.proto === 'Static' && r.destination === network && r.nextHop === criterion.nextHop && r.pre <= above,
+        );
+      return tooLow
+        ? miss(criterion, `The route via ${criterion.nextHop} needs a preference higher than ${above} to be only a backup.`)
+        : pass(criterion);
     }
     case 'ipv6-route': {
       const d = named(criterion.device);

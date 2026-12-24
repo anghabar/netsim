@@ -161,7 +161,6 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   'ipv6-static-route': [
     ['PC1', ['ipv6 address 2001:db8:1::10/64', 'ipv6 gateway 2001:db8:1::1']],
     ['PC2', ['ipv6 address 2001:db8:2::10/64', 'ipv6 gateway 2001:db8:2::1']],
-    // "exit" from interface view returns to user view, so "configure terminal" is typed again before each step.
     ['R1', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:1::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::1/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:2::/64 2001:db8:12::2', 'exit']],
     ['R2', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:2::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::2/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:1::/64 2001:db8:12::1', 'exit']],
   ],

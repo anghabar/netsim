@@ -72,7 +72,7 @@ export type Criterion =
   | (CriterionBase & { type: 'ospf-enabled'; device: string })
   | (CriterionBase & { type: 'ospf-adjacency'; a: string; b: string; area?: string })
   | (CriterionBase & { type: 'ospf-route'; device: string; prefix: string })
-  | (CriterionBase & { type: 'static-route'; device: string; prefix: string; nextHop: string })
+  | (CriterionBase & { type: 'static-route'; device: string; prefix: string; nextHop: string; preferenceAbove?: number })
   | (CriterionBase & { type: 'ipv6-route'; device: string; prefix: string; nextHop: string })
   | (CriterionBase & { type: 'ipv6-reachable'; from: string; address: string; expected: boolean })
   | (CriterionBase & { type: 'ip-reachable'; from: string; address: string; expected: boolean })

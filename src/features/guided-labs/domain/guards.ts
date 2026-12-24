@@ -109,9 +109,11 @@ export function parseCriterion(value: unknown): Criterion | null {
     case 'static-route': {
       const prefix = text(value, 'prefix', 18);
       const nextHop = text(value, 'nextHop', 15);
-      return device !== undefined && prefix !== undefined && isCidr(prefix) && nextHop !== undefined && parseIpv4(nextHop) !== null
-        ? { type, label, device, prefix, nextHop }
-        : null;
+      if (device === undefined || prefix === undefined || !isCidr(prefix)) return null;
+      if (nextHop === undefined || parseIpv4(nextHop) === null) return null;
+      if (value.preferenceAbove === undefined) return { type, label, device, prefix, nextHop };
+      const preferenceAbove = readNumber(value, 'preferenceAbove', { min: 0, max: 254, integer: true });
+      return preferenceAbove === undefined ? null : { type, label, device, prefix, nextHop, preferenceAbove };
     }
     case 'ipv6-route': {
       const prefix = text(value, 'prefix', 49);

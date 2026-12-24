@@ -23,6 +23,11 @@ import { Badge } from './UI/Badge';
 import { Progress } from './UI/Progress';
 import { Toggle } from './UI/Toggle';
 
+// Widths in pixels of the console panel, this window and the open sidebar.
+const CONSOLE_WIDTH = 600;
+const INSPECTOR_WIDTH = 360;
+const SIDEBAR_WIDTH = 336;
+
 /**
  * Inspector Panel - Pure Tailwind implementation.
  * Draggable floating panel for device/port configuration.
@@ -234,6 +239,10 @@ export function Inspector() {
   };
 
   if (!dev) return null;
+  // With a console open the inspector must not cover it: it sits to its left, or not at all.
+  // A port picked by the user is an explicit request and is always shown.
+  const room = window.innerWidth - CONSOLE_WIDTH - INSPECTOR_WIDTH - 12;
+  if (activeConsoleId && !selectedPort && room < SIDEBAR_WIDTH) return null;
   if (hidden) {
     return (
       <button
@@ -253,7 +262,7 @@ export function Inspector() {
   return (
     <div
       onMouseDown={focusFront}
-      style={{ left: pos.x, top: pos.y, zIndex }}
+      style={{ left: activeConsoleId && !selectedPort ? Math.min(pos.x, room) : pos.x, top: pos.y, zIndex }}
       className={cn(
         'fixed w-[360px] rounded-[2.5rem] flex flex-col max-h-[85vh] overflow-hidden transition-shadow duration-500',
         'glass-panel-dark border border-white/[0.08] shadow-[0_30px_60px_rgba(0,0,0,0.6)]',
