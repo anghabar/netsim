@@ -4,7 +4,7 @@ import { buildLab, readLab, solve, typeCommands } from './fixtures';
 
 const CASES = [
   { id: 'ospf-single-area', show: 'display ip routing-table', line: /^198\.51\.100\.0\/30\s+OSPF\s+10\s+2\s/ },
-  { id: 'cli-ospf-single-area', show: 'show ip route', line: /^O 198\.51\.100\.4\/30\s+\S+\s+110\s+2\s/ },
+  { id: 'cli-ospf-single-area', show: 'show ip route', line: /^O 198\.51\.100\.4\/30\s+\[110\/2\] via \S+, \S+/ },
 ] as const;
 
 describe.each(CASES)('routes learned through OSPF in $id', ({ id, show, line }) => {
@@ -25,6 +25,6 @@ describe.each(CASES)('routes learned through OSPF in $id', ({ id, show, line }) 
   it('are absent before OSPF is configured', () => {
     const built = buildLab(readLab(id));
     const router = built.devices.find((d) => d.hostname === 'R1')!;
-    expect(buildNetworkView(built.devices, built.cables).routingTable(router)).toEqual([]);
+    expect(buildNetworkView(built.devices, built.cables).routingTable(router).filter((r) => r.proto !== 'Direct')).toEqual([]);
   });
 });

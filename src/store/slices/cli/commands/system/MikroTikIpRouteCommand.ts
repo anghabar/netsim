@@ -5,7 +5,15 @@
  *          /ip route remove numbers=<n>
  */
 
+import type { RouteEntry } from '../../../../../types/NetworkTypes';
+import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+
+/** The numbered list `/ip route print` shows: connected networks first, then the stored routes. */
+const listedRoutes = ({ device, devices, cables }: CommandContext): RouteEntry[] => [
+  ...buildNetworkView(devices, cables).connectedRoutes(device),
+  ...(device.routingTable ?? []).filter((r) => r.proto !== 'Direct'),
+];
 
 /**
  * MikroTik Add IP Route
@@ -149,14 +157,15 @@ export class MikroTikIpRoutePrintCommand extends Command {
     output.push('Flags: D - dynamic, A - active, c - connect, S - static, r - rip, b - bgp');
     output.push(' #      DST-ADDRESS        GATEWAY            DISTANCE');
 
-    if (!device.routingTable || device.routingTable.length === 0) {
+    const table = listedRoutes(context);
+    if (table.length === 0) {
       output.push(' (no routes)');
     } else {
-      device.routingTable.forEach((route, index) => {
+      table.forEach((route, index) => {
         const flags = route.proto === 'Static' ? 'AS' :
                       route.proto === 'Direct' ? 'ADc' : 'AD';
         const dst = `${route.destination}/${route.mask}`.padEnd(18);
-        const gw = (route.nextHop || 'connected').padEnd(18);
+        const gw = ((route.proto === 'Direct' ? route.interface : route.nextHop) || 'connected').padEnd(18);
         const dist = route.pre.toString();
         output.push(` ${index.toString().padStart(2)} ${flags.padEnd(4)} ${dst} ${gw} ${dist}`);
       });
@@ -217,18 +226,19 @@ export class MikroTikIpRouteRemoveCommand extends Command {
       routeNum = parseInt(parts[3], 10);
     }
 
-    if (!device.routingTable || routeNum >= device.routingTable.length || routeNum < 0) {
+    const chosen = listedRoutes(context)[routeNum];
+    if (!chosen) {
       output.push('failure: no such item');
       return this.createOutput(output);
     }
 
     // Only remove static routes
-    if (device.routingTable[routeNum].proto !== 'Static') {
+    if (chosen.proto !== 'Static') {
       output.push('failure: cannot remove non-static route');
       return this.createOutput(output);
     }
 
-    device.routingTable.splice(routeNum, 1);
+    device.routingTable = (device.routingTable || []).filter((r) => r !== chosen);
     output.push(`[admin@${device.hostname}] >`);
 
     return this.createOutput(output, device);

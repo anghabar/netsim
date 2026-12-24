@@ -4,7 +4,8 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
-import { formatCiscoIpInterfaceBrief } from '../../formatters.js';
+import { formatVrpIpInterfaceBrief } from '../../formatters.js';
+import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 
 export class DisplayIpInterfaceBriefCommand extends Command {
     readonly name = 'display ip interface brief';
@@ -27,16 +28,8 @@ export class DisplayIpInterfaceBriefCommand extends Command {
         return { valid: true };
     }
 
-    execute(context: CommandContext): CommandResult {
-        // We can reuse the Cisco formatter as it provides the necessary columns (IP, Status, Protocol)
-        // In the future, we can implement a specific formatHuaweiIpInterfaceBrief if the visual style needs to match 100%
-        const output = formatCiscoIpInterfaceBrief(context.device);
-
-        // Replace header for Huawei consistency if needed, but the generic one is usually fine.
-        // Huawei usually: Interface IP Address/Mask Physical Protocol VPN ...
-        // The cisco formatter: Interface IP-Address OK? Method Status Protocol
-        // Let's stick to the reusable one for now to ensure functionality.
-
-        return this.createOutput(output, context.device);
+      execute(context: CommandContext): CommandResult {
+        const view = buildNetworkView(context.devices, context.cables);
+        return this.createOutput(formatVrpIpInterfaceBrief(context.device, view.linkUp), context.device);
     }
 }

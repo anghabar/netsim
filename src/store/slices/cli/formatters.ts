@@ -8,6 +8,7 @@ import { ipv6GlobalLines, ipv6InterfaceLines } from '../../../features/ipv6/doma
 import { natGlobalLines, natInterfaceLines } from '../../../features/nat/domain/natFormat';
 import { aclLines, ospfLines, portFeatureLines, stpLines } from './configLines';
 import { prefixToMask } from '../../../utils/ipv4';
+import { portLineUp } from '../../../utils/linkState';
 import { isRecord } from '../../../utils/guards';
 import { describeAddress } from './commands/ios/IosCommands';
 import { vlanNameOf } from './vlanNames';
@@ -144,41 +145,67 @@ export const formatCiscoVlanBrief = (dev: NetworkDevice): string[] => {
   return lines;
 };
 
+/** One row of the interface list: a physical port or a VLAN interface. */
+interface BriefRow {
+  name: string;
+  ip?: string;
+  prefix?: number;
+  shut: boolean;
+  up: boolean;
+}
+
+const briefRows = (dev: NetworkDevice, linkUp: (port: NetworkPort) => boolean): BriefRow[] => [
+  ...dev.ports.map(port => ({
+    name: port.name,
+    ip: port.config.ipAddress,
+    prefix: port.config.subnetMask,
+    shut: port.config.enabled === false,
+    up: linkUp(port),
+  })),
+  ...(dev.vlanifs ?? []).map(v => ({
+    name: `${dev.vendor === 'Cisco' ? 'Vlan' : 'Vlanif'}${v.vlanId}`,
+    ip: v.ipAddress,
+    prefix: v.subnetMask,
+    shut: v.enabled === false,
+    up: v.enabled !== false && (v.vlanId === 1 || dev.vlans.includes(v.vlanId)),
+  })),
+];
+
 /**
  * Format Cisco IP interface brief output
  */
-export const formatCiscoIpInterfaceBrief = (dev: NetworkDevice): string[] => {
-  const lines: string[] = [];
-  lines.push('Interface              IP-Address      OK? Method Status                Protocol');
-  dev.ports.forEach(port => {
-    const ip = port.config.ipAddress ?? 'unassigned';
-    const status = port.status === 'up' ? 'up' : 'down';
-    const protocol = status;
-    const method = port.config.ipAddress ? 'manual' : 'unset';
-    const ok = port.config.ipAddress ? 'YES' : 'NO';
-    lines.push(`${port.name.padEnd(22)} ${ip.padEnd(15)} ${ok.padEnd(3)} ${method.padEnd(6)} ${status.padEnd(20)} ${protocol}`);
-  });
-  (dev.vlanifs || []).forEach(vlanif => {
-    const ip = vlanif.ipAddress ?? 'unassigned';
-    const status = vlanif.enabled ? 'up' : 'down';
-    lines.push(`${vlanif.id.padEnd(22)} ${ip.padEnd(15)} YES    manual ${status}`);
-  });
+export const formatCiscoIpInterfaceBrief = (
+  dev: NetworkDevice,
+  linkUp: (port: NetworkPort) => boolean = port => portLineUp(port),
+): string[] => {
+  const lines = ['Interface              IP-Address      OK? Method Status                Protocol'];
+  for (const row of briefRows(dev, linkUp)) {
+    const status = row.shut ? 'administratively down' : row.up ? 'up' : 'down';
+    const protocol = row.up ? 'up' : 'down';
+    const method = row.ip ? 'manual' : 'unset';
+    const ok = row.ip ? 'YES' : 'NO';
+    lines.push(`${row.name.padEnd(22)} ${(row.ip ?? 'unassigned').padEnd(15)} ${ok.padEnd(3)} ${method.padEnd(6)} ${status.padEnd(21)} ${protocol}`);
+  }
+  return lines;
+};
+
+/** The same list in the columns of a VRP console. */
+export const formatVrpIpInterfaceBrief = (dev: NetworkDevice, linkUp: (port: NetworkPort) => boolean): string[] => {
+  const lines = [
+    '*down: administratively down',
+    'Interface              IP Address/Mask     Physical  Protocol',
+  ];
+  for (const row of briefRows(dev, linkUp)) {
+    const address = row.ip ? `${row.ip}/${row.prefix ?? 24}` : 'unassigned';
+    const physical = row.shut ? '*down' : row.up ? 'up' : 'down';
+    lines.push(`${row.name.padEnd(22)} ${address.padEnd(19)} ${physical.padEnd(9)} ${row.up ? 'up' : 'down'}`);
+  }
   return lines;
 };
 
 /**
  * Format Cisco IP route output
  */
-/** The network of an address for a prefix length, as dotted text. */
-const networkOf = (ip: string, prefix: number): string => {
-  const parts = ip.split('.').map(Number);
-  if (parts.length !== 4 || parts.some(part => Number.isNaN(part))) return ip;
-  const value = ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
-  const mask = prefix <= 0 ? 0 : (0xffffffff << (32 - Math.min(prefix, 32))) >>> 0;
-  const network = (value & mask) >>> 0;
-  return [24, 16, 8, 0].map(shift => (network >>> shift) & 255).join('.');
-};
-
 export const formatCiscoIpRoute = (dev: NetworkDevice): string[] => {
   const lines: string[] = [];
   const defaultRoute = dev.routingTable?.find(r => r.mask === 0);
@@ -186,17 +213,15 @@ export const formatCiscoIpRoute = (dev: NetworkDevice): string[] => {
     lines.push(`Gateway of last resort is ${defaultRoute.nextHop}`);
   }
   lines.push('Codes: C - connected, S - static, O - OSPF');
-  lines.push('Destination        Gateway           Flags Metric LocPrf Weight Path');
   (dev.routingTable || []).forEach(route => {
-    const code = route.proto === 'OSPF' ? 'O' : route.proto === 'Static' ? 'S' : 'C';
-    const dest = `${networkOf(route.destination, route.mask)}/${route.mask}`;
+    const dest = `${route.destination}/${route.mask}`.padEnd(18);
     if (route.proto === 'Direct') {
-      const port = dev.ports.find(p => p.id === route.interface);
-      lines.push(`C ${dest.padEnd(18)} is directly connected, ${port?.name ?? route.interface}`);
+      lines.push(`C ${dest} is directly connected, ${route.interface}`);
       return;
     }
-    const gateway = route.nextHop.padEnd(15);
-    lines.push(`${code} ${dest.padEnd(17)} ${gateway} ${route.pre.toString().padEnd(6)} ${route.cost.toString().padEnd(3)} ${route.nextHop}`);
+    const code = route.proto === 'OSPF' ? 'O' : route.proto === 'Static' ? 'S' : 'B';
+    const via = route.proto === 'OSPF' ? `, ${route.interface}` : '';
+    lines.push(`${code} ${dest} [${route.pre}/${route.cost}] via ${route.nextHop}${via}`);
   });
   if (!dev.routingTable?.length) {
     lines.push('No routing entries.');

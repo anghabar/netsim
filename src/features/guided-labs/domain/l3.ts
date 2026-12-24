@@ -93,6 +93,7 @@ export type IpReachability = ((
   /** The routes the device uses: one per destination, the best usable one, in table order. */
   activeRoutes: (device: NetworkDevice) => RouteEntry[];
   routingTable: (device: NetworkDevice) => RouteEntry[];
+  connectedRoutes: (device: NetworkDevice) => RouteEntry[];
 };
 
 export function createIpReachability(ctx: L3Context): IpReachability {
@@ -216,23 +217,39 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     return best.next ? { from: best.out, to: best.next } : null;
   };
 
-  /** The routes in use: a stored route counts when its exit interface is up and its next hop answers. */
+  /** The name a console prints for an interface. */
+  const ifaceName = (d: NetworkDevice, i: Iface): string =>
+    i.port?.name ?? `${d.vendor === 'Cisco' ? 'Vlan' : 'Vlanif'}${i.vlan}`;
+
+  /**
+   * Connected routes, worked out from the interfaces as they are now: they are
+   * never stored, so they follow an address, a shutdown or a removed cable.
+   */
+  const connectedRoutes = (d: NetworkDevice): RouteEntry[] => {
+    const nets = ifaces(d).map((i) => ({ net: i.net, prefix: i.prefix, ip: i.ip, name: ifaceName(d, i) }));
+    for (const trunk of d.ethTrunks ?? []) {
+      const { ipAddress: ip, subnetMask: prefix } = trunk;
+      if (!ip || typeof prefix !== 'number' || trunk.enabled === false) continue;
+      const net = networkOf(ip, prefix);
+      const up = d.ports.some((p) => trunk.members.includes(p.id) && ctx.isUp(p));
+      if (net !== null && up) nets.push({ net, prefix, ip, name: trunk.name });
+    }
+    return nets.map((n) => ({
+      destination: n.net, mask: n.prefix, proto: 'Direct', pre: CONNECTED_PREFERENCE, cost: 0, nextHop: n.ip, interface: n.name,
+    }));
+  };
+
+  /** The routes in use: a connected route while its interface is up, a static one while its next hop answers. */
   const activeRoutes = (d: NetworkDevice): RouteEntry[] => {
-    const table = d.routingTable ?? [];
+    // A stored connected route (older saves) is ignored: the interfaces say what is connected.
+    const table = [...connectedRoutes(d), ...(d.routingTable ?? []).filter((r) => r.proto !== 'Direct')];
     const mine = ifaces(d);
-    const directUsable = (r: RouteEntry): boolean => {
-      const port = d.ports.find((p) => p.id === r.interface || p.name === r.interface);
-      if (port) return ctx.isUp(port);
-      const vlanif = (d.vlanifs ?? []).find((v) => v.id === r.interface);
-      return vlanif ? vlanif.enabled !== false : true;
-    };
     const gatewayUsable = (r: RouteEntry): boolean => {
       if (typeof r.nextHop !== 'string') return false;
       const out = mine.find((i) => inside(r.nextHop, i.net, i.prefix));
       return out !== undefined && (neighbourWithIp(out, r.nextHop, new Map()) !== undefined || !addressOwned(r.nextHop));
     };
     const usable = (r: RouteEntry): boolean => {
-      if (r.proto === 'Direct') return directUsable(r);
       if (r.proto === 'Static') return gatewayUsable(r);
       return true;
     };
@@ -321,7 +338,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     return back !== null && back.device === from;
   };
 
-  /** The routing table as the consoles print it: the stored routes in use and those learned through OSPF. */
+  /** The routing table as the consoles print it, in address order. */
   const routingTable = (d: NetworkDevice): RouteEntry[] => {
     const mine = ifaces(d);
     const learned: RouteEntry[] = [];
@@ -335,7 +352,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
         pre: ospfPreference(d.vendor),
         cost: r.cost ?? 1,
         nextHop: r.nextHop,
-        interface: out.port?.name ?? `${d.vendor === 'Cisco' ? 'Vlan' : 'Vlanif'}${out.vlan}`,
+        interface: ifaceName(d, out),
       });
     }
     const rank = (r: RouteEntry) => ({ prefix: r.mask, pre: routePreference(r), metric: metricOf(r) });
@@ -343,8 +360,11 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     const stored = activeRoutes(d);
     // One route per destination; a stored route wins a tie, as in forwarding it is the lower preference.
     const added = learned.filter((o) => !stored.some((r) => same(r, o) && compareRoutes(rank(r), rank(o)) <= 0));
-    return [...stored.filter((r) => !added.some((o) => same(r, o))), ...added];
+    const order = (r: RouteEntry): number => parseIpv4(r.destination) ?? 0;
+    return [...stored.filter((r) => !added.some((o) => same(r, o))), ...added].sort(
+      (a, b) => order(a) - order(b) || a.mask - b.mask,
+    );
   };
 
-  return Object.assign(reachable, { activeRoutes, routingTable });
+  return Object.assign(reachable, { activeRoutes, routingTable, connectedRoutes });
 }

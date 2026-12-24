@@ -10,8 +10,9 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
 
     // Get connection status from store
     const cables = useNetworkStore(s => s.cables);
+    const devices = useNetworkStore(s => s.devices);
     const slots = isRouter ? 2 : isSwitch ? 24 : 1;
-    const ports = faceplatePorts(device, cables, slots).map(({ port, linked }) => ({ name: port.name, type: 'rj45', linked }));
+    const ports = faceplatePorts(device, cables, slots, devices).map(({ port, linked }) => ({ name: port.name, type: 'rj45', linked }));
     if (!isPC) ports.push({ name: 'Console', type: 'console', linked: false });
 
     return (

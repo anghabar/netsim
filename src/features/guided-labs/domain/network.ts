@@ -3,6 +3,7 @@ import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/Ne
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import { createIpReachability, type IpReachability, type OspfRoute } from './l3';
+import { portLineUp } from '../../../utils/linkState';
 import { ping6, type Ipv6PingResult, type Ipv6Topology } from '../../ipv6/domain/forwarding';
 
 /**
@@ -37,8 +38,12 @@ export interface NetworkView {
   ipReachable: IpReachability;
   /** The routes a device uses: one per destination, usable routes only (chosen in l3.ts). */
   activeRoutes: IpReachability['activeRoutes'];
-  /** What `show ip route` lists: the active routes and the ones learned through OSPF. */
+  /** What `show ip route` lists: connected, active stored and OSPF learned routes. */
   routingTable: IpReachability['routingTable'];
+  /** The networks of the interfaces that are up and have an address. */
+  connectedRoutes: IpReachability['connectedRoutes'];
+  /** Whether a physical port carries traffic: cabled and not shut down at either end. */
+  linkUp: (port: NetworkPort) => boolean;
   /** Devices and shared links as IPv6 forwarding sees them: the same layer 2 as IPv4. */
   ipv6Topology: Ipv6Topology;
   /** An IPv6 ping from the device to the address, request and reply, over IPv6 routes. */
@@ -53,11 +58,10 @@ const DEFAULT_DEAD = 40;
 
 export { canonicalPortName };
 
-const isUp = (port: NetworkPort): boolean => port.status === 'up' && port.config.enabled !== false;
 const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
 const isSwitch = (device: NetworkDevice): boolean => device.type === 'Switch';
 
-function carries(device: NetworkDevice, port: NetworkPort, vlan: number): boolean {
+function carries(device: NetworkDevice, port: NetworkPort, vlan: number, isUp: (p: NetworkPort) => boolean): boolean {
   if (!isUp(port)) return false;
   if (vlan !== 1 && !device.vlans.includes(vlan)) return false;
   if (port.config.mode === 'access') return nativeVlan(port) === vlan;
@@ -79,6 +83,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
   const byName = new Map(devices.map((d) => [d.hostname, d]));
 
   const links: Link[] = [];
+  const farEnd = new Map<NetworkPort, NetworkPort>();
   const peerOf = new Map<string, { device: NetworkDevice; port: NetworkPort }>();
   for (const cable of cables) {
     const x = byId.get(cable.sourceDeviceId);
@@ -87,10 +92,13 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     const py = y?.ports.find((p) => p.id === cable.targetPortId);
     if (!x || !y || !px || !py) continue;
     links.push({ x, px, y, py });
+    farEnd.set(px, py);
+    farEnd.set(py, px);
     peerOf.set(`${x.id}/${px.id}`, { device: y, port: py });
     peerOf.set(`${y.id}/${py.id}`, { device: x, port: px });
   }
   const key = (d: NetworkDevice, p: NetworkPort): string => `${d.id}/${p.id}`;
+  const isUp = (port: NetworkPort): boolean => portLineUp(port, farEnd.get(port));
 
   // ---- Spanning tree -------------------------------------------------------
   const stpSwitches = devices.filter((d) => isSwitch(d) && d.stpEnabled === true);
@@ -198,17 +206,17 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
       if (!peer || !isUp(port) || !isUp(peer.port)) continue;
       if (peer.device.id === b.id) return true;
       if (isSwitch(peer.device) && peer.port.config.mode === 'access' && !isBlocked(peer.device, peer.port)) {
-        if (carries(peer.device, peer.port, nativeVlan(peer.port))) enter(peer.device, nativeVlan(peer.port));
+        if (carries(peer.device, peer.port, nativeVlan(peer.port), isUp)) enter(peer.device, nativeVlan(peer.port));
       }
     }
     while (queue.length > 0) {
       const { sw, vlan } = queue.shift() as { sw: NetworkDevice; vlan: number };
       for (const port of sw.ports) {
-        if (!carries(sw, port, vlan) || isBlocked(sw, port)) continue;
+        if (!carries(sw, port, vlan, isUp) || isBlocked(sw, port)) continue;
         const peer = peerOf.get(key(sw, port));
         if (!peer || !isUp(peer.port)) continue;
         if (isSwitch(peer.device)) {
-          if (carries(peer.device, peer.port, vlan) && !isBlocked(peer.device, peer.port)) enter(peer.device, vlan);
+          if (carries(peer.device, peer.port, vlan, isUp) && !isBlocked(peer.device, peer.port)) enter(peer.device, vlan);
         } else if (peer.device.id === b.id && port.config.mode === 'access') {
           return true;
         }
@@ -396,6 +404,8 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     ipReachable: reachability,
     activeRoutes: reachability.activeRoutes,
     routingTable: reachability.routingTable,
+    connectedRoutes: reachability.connectedRoutes,
+    linkUp: isUp,
     ipv6Topology,
     ipv6Ping: (from, address) => {
       const result = ping6(ipv6Topology, from.id, address);
