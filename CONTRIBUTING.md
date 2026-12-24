@@ -56,7 +56,7 @@ Keep your branch up to date with `main` and keep each pull request focused on on
 
 ## Checks to run before opening a pull request
 
-Run all of these locally. Every one must finish without errors.
+Run all of these locally. The type checks, the unit tests and the Rust tests must finish without errors. `npm run lint` is not clean on `main` yet (it reports about 84 problems, and CI runs it as advisory), so a lint change should not add new problems to the files it touches.
 
 ```bash
 # Lint (warnings are treated as errors)
@@ -71,9 +71,12 @@ npx tsc --noEmit -p tsconfig.vitest.json
 # Unit tests
 npx vitest run
 
-# Rust core tests
+# Rust core tests (the command runs; the core has no Rust tests yet, so it reports 0 tests)
 cargo test --manifest-path wasm-core/Cargo.toml
 ```
+
+New to the project? [Your first lab](docs/your-first-lab.md) walks you through the
+setup and a lab that passes its tests.
 
 `npm run typecheck` and `npm test` are the package scripts for the type checks and the unit tests.
 
