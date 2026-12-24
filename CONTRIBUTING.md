@@ -30,7 +30,7 @@ cd netsim
 # Install the JavaScript dependencies
 npm install
 
-# Build the WebAssembly core (before the first run and after changes in wasm-core/)
+# Build the WebAssembly engine (before the first run and after changes in wasm-core/)
 npm run build:wasm
 
 # Start the development server
@@ -71,7 +71,7 @@ npx tsc --noEmit -p tsconfig.vitest.json
 # Unit tests
 npx vitest run
 
-# Rust core tests (the command runs; the core has no Rust tests yet, so it reports 0 tests)
+# Rust engine tests (the engine is built with the app; the simulation itself is TypeScript, in src/)
 cargo test --manifest-path wasm-core/Cargo.toml
 ```
 

@@ -1,5 +1,6 @@
 import { err, isRecord, ok, readArray, readEnum, readNumber, readString, type Result } from '../../../utils/guards';
 import { parseIpv4 } from '../../../utils/ipv4';
+import { parseIpv6, parsePrefix } from '../../ipv6/domain/address';
 import {
   CRITERION_TYPES,
   PORT_FEATURES,
@@ -108,8 +109,38 @@ export function parseCriterion(value: unknown): Criterion | null {
     case 'static-route': {
       const prefix = text(value, 'prefix', 18);
       const nextHop = text(value, 'nextHop', 15);
-      return device !== undefined && prefix !== undefined && isCidr(prefix) && nextHop !== undefined && parseIpv4(nextHop) !== null
+      if (device === undefined || prefix === undefined || !isCidr(prefix)) return null;
+      if (nextHop === undefined || parseIpv4(nextHop) === null) return null;
+      if (value.preferenceAbove === undefined) return { type, label, device, prefix, nextHop };
+      const preferenceAbove = readNumber(value, 'preferenceAbove', { min: 0, max: 254, integer: true });
+      return preferenceAbove === undefined ? null : { type, label, device, prefix, nextHop, preferenceAbove };
+    }
+    case 'ipv6-route': {
+      const prefix = text(value, 'prefix', 49);
+      const nextHop = text(value, 'nextHop', 45);
+      return device !== undefined && prefix !== undefined && nextHop !== undefined && parsePrefix(prefix).ok && parseIpv6(nextHop).ok
         ? { type, label, device, prefix, nextHop }
+        : null;
+    }
+    case 'ipv6-reachable': {
+      const from = text(value, 'from', 24);
+      const address = text(value, 'address', 45);
+      const expected = Object.prototype.hasOwnProperty.call(value, 'expected') ? value.expected : true;
+      return from !== undefined && address !== undefined && parseIpv6(address).ok && typeof expected === 'boolean'
+        ? { type, label, from, address, expected }
+        : null;
+    }
+    case 'dhcp-lease': {
+      const leaseDevice = text(value, 'device', 24);
+      const server = text(value, 'server', 24);
+      return leaseDevice !== undefined && server !== undefined ? { type, label, device: leaseDevice, server } : null;
+    }
+    case 'dhcp-excluded': {
+      const server = text(value, 'server', 24);
+      const start = text(value, 'start', 15);
+      const end = text(value, 'end', 15);
+      return server !== undefined && start !== undefined && end !== undefined && parseIpv4(start) !== null && parseIpv4(end) !== null
+        ? { type, label, server, start, end }
         : null;
     }
     case 'ip-reachable': {

@@ -85,7 +85,7 @@ export class CopyRunningConfigCommand extends Command {
   readonly vendor = 'cisco';
 
   canHandle(context: CommandContext): boolean {
-    const cmd = context.rawInput.toLowerCase();
+    const cmd = (context.normalizedCommand || context.rawInput).toLowerCase();
     return cmd.startsWith('copy running-config startup-config');
   }
 

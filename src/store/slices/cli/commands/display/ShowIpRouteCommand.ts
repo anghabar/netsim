@@ -4,6 +4,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatCiscoIpRoute } from '../../formatters.js';
+import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 
 export class ShowIpRouteCommand extends Command {
   readonly name = 'show ip route';
@@ -20,7 +21,9 @@ export class ShowIpRouteCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const output = formatCiscoIpRoute(context.device);
-    return this.createOutput(output, context.device);
+    const { device, devices, cables } = context;
+    const inUse = { ...device, routingTable: buildNetworkView(devices, cables).activeRoutes(device) };
+    const output = formatCiscoIpRoute(inUse);
+    return this.createOutput(output, device);
   }
 }

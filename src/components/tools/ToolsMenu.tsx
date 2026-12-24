@@ -18,6 +18,7 @@ export function ToolsMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
+        aria-label="Tools"
         className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 text-zinc-500 hover:text-white hover:bg-white/5"
       >
         <Wrench size={13} strokeWidth={2.5} />

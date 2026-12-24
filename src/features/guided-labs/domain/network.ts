@@ -1,7 +1,9 @@
+import { canonicalPortName } from '../../../utils/ipv4';
 import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/NetworkTypes';
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
-import { createIpReachability, type OspfRoute } from './l3';
+import { createIpReachability, type IpReachability, type OspfRoute } from './l3';
+import { ping6, type Ipv6PingResult, type Ipv6Topology } from '../../ipv6/domain/forwarding';
 
 /**
  * Derives protocol state (spanning tree, VLAN reachability, OSPF adjacencies and
@@ -30,7 +32,13 @@ export interface NetworkView {
   /** Prefixes ("198.51.100.0/24") a router learns from other routers, not its own. */
   ospfLearned: (device: NetworkDevice) => ReadonlySet<string>;
   /** A ping from the device to the address succeeds, request and reply, honouring routes and access lists. */
-  ipReachable: (from: NetworkDevice, address: string, service?: { protocol: string; port: number }) => boolean;
+  ipReachable: IpReachability;
+  /** The routes a device uses: one per destination, usable routes only (chosen in l3.ts). */
+  activeRoutes: IpReachability['activeRoutes'];
+  /** Devices and shared links as IPv6 forwarding sees them: the same layer 2 as IPv4. */
+  ipv6Topology: Ipv6Topology;
+  /** An IPv6 ping from the device to the address, request and reply, over IPv6 routes. */
+  ipv6Ping: (from: NetworkDevice, address: string) => Ipv6PingResult & { reason: string };
   /** Number of links of an Eth-Trunk on `device` that are bundled with a compatible Eth-Trunk on `peer`. */
   trunkLinks: (device: NetworkDevice, trunkId: string, peer: NetworkDevice) => number;
 }
@@ -39,14 +47,7 @@ const DEFAULT_STP_PRIORITY = 32768;
 const DEFAULT_HELLO = 10;
 const DEFAULT_DEAD = 40;
 
-/** "GigabitEthernet 0/0/1" and "GE0/0/1" name the same port. */
-export function canonicalPortName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\s+/g, '')
-    .replace(/^xgigabitethernet/, 'xge')
-    .replace(/^gigabitethernet/, 'ge');
-}
+export { canonicalPortName };
 
 const isUp = (port: NetworkPort): boolean => port.status === 'up' && port.config.enabled !== false;
 const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
@@ -378,8 +379,24 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     return Math.max(0, ...counts.values());
   };
 
+  const reachability = createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes });
+  const ipv6Topology: Ipv6Topology = {
+    devices: [...devices],
+    linked: (a, b) => {
+      const x = byId.get(a);
+      const y = byId.get(b);
+      return x !== undefined && y !== undefined && a !== b && l2Reachable(x, y);
+    },
+  };
   return {
-    ipReachable: createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes }),
+    ipReachable: reachability,
+    activeRoutes: reachability.activeRoutes,
+    ipv6Topology,
+    ipv6Ping: (from, address) => {
+      const result = ping6(ipv6Topology, from.id, address);
+      const reason = result.output.find((line) => line.includes('time out')) ?? result.output[0] ?? '';
+      return { ...result, reason: reason.trim() };
+    },
     trunkLinks,
     deviceByName: (name) => byName.get(name),
     portByName: (device, name) => {

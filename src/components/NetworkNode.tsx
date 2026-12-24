@@ -33,7 +33,7 @@ type PortItemProps = {
 export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   const { onPortClick, openConsole, removeDevice, selectedPort } = useNetworkStore();
 
-  const isRouter = data.model?.includes('Router') || data.model?.includes('ISR') || data.vendor === 'Router';
+  const isRouter = data.type === 'Router';
   const isPC = data.vendor === 'PC' || data.model === 'PC';
   const is24SfpOnly = data.model === 'NS-Switch-L3-24SFP';
   const isSwitch = !isRouter && !isPC;
@@ -45,8 +45,6 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
   const rj45Ports = ports.filter((p: any) => p?.type === 'RJ45');
   const sfpPorts = ports.filter((p: any) => p?.type === 'SFP');
-  const wanPorts = ports.filter((p: any) => p?.name?.startsWith('WAN'));
-  const lanPorts = ports.filter((p: any) => p?.name?.startsWith('LAN'));
 
   const geBlocks = isSwitch && !is24SfpOnly
     ? Array.from({ length: Math.ceil((rj45Ports?.length || 0) / 12) }, (_, i) => ({
@@ -230,23 +228,14 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
           {isRouter && (
             <div className="p-5 rounded-[2rem] bg-white/[0.03] border border-white/5">
-              <div className="flex gap-8">
-                <div className="flex-1">
-                  <span className="text-[9px] font-black text-netsim-pink tracking-[0.2em] block mb-3 uppercase">WAN Infrastructure</span>
-                  <div className="grid grid-cols-2 gap-3 bg-black/40 p-4 rounded-3xl border border-white/5">
-                    {wanPorts.map((p: any) => (
-                      <PortItem key={p.id} p={p} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === p.id} />
-                    ))}
+              <span className="text-[9px] font-black text-zinc-500 tracking-[0.2em] block mb-3 uppercase">Interfaces</span>
+              <div className="flex flex-wrap gap-4 bg-black/40 p-4 rounded-3xl border border-white/5">
+                {ports.map((p: any) => (
+                  <div key={p.id} className="flex flex-col items-center gap-1">
+                    <PortItem p={p} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === p.id} isSfp={p.type === 'SFP'} />
+                    <span className="text-[8px] font-mono text-zinc-400">{p.name}</span>
                   </div>
-                </div>
-                <div className="flex-[2.5]">
-                  <span className="text-[9px] font-black text-zinc-500 tracking-[0.2em] block mb-3 uppercase">Gigabit LAN Access</span>
-                  <div className="grid grid-cols-3 gap-3 bg-black/40 p-4 rounded-3xl border border-white/5">
-                    {lanPorts.map((p: any) => (
-                      <PortItem key={p.id} p={p} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === p.id} />
-                    ))}
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           )}

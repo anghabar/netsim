@@ -28,8 +28,8 @@ export class DisplayStpCommand extends Command {
     output.push('Port                 Role  Status    Flags                     Counters');
 
     device.ports.forEach(p => {
-      const role = p.stpRole.padEnd(5);
-      const status = p.stpStatus.padEnd(8);
+      const role = String(p.stpRole ?? '-').padEnd(5);
+      const status = String(p.stpStatus ?? '-').padEnd(8);
       const flags = formatStpFlags(p).padEnd(24);
       const counters = formatStpCounters(p);
 

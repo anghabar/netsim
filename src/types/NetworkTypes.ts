@@ -1,4 +1,5 @@
 // src/types/NetworkTypes.ts
+import type { IpNatState } from '../features/nat/domain/natModel';
 
 export type DeviceType = 'Switch' | 'Router' | 'PC' | 'AP' | 'Firewall' | 'Wireless';
 export type Vendor = 'Huawei' | 'Cisco' | 'D-Link' | 'NetSim' | 'PC' | 'Router' | 'Aruba' | 'MikroTik';
@@ -16,6 +17,7 @@ export type LinkStatus = 'up' | 'down';
 export type PortMode = 'access' | 'trunk' | 'hybrid' | 'routed';
 export type CliView =
   | 'user-view' | 'system-view' | 'interface-view' | 'bgp-view' | 'pool-view'
+  | 'ospf-view' | 'vlan-view'
   | 'zone-view' | 'aaa-view' | 'acl-view'
   // Security Policy Views
   | 'security-policy-view' | 'security-rule-view'
@@ -107,6 +109,8 @@ export interface PortConfig {
   ethTrunkId?: string;
   trunkId?: string;
   helperAddresses?: string[];
+  /** The argument text of each `ipv6 ...` line of the interface (see src/features/ipv6). */
+  ipv6Addresses?: string[];
   dhcpLease?: any;
   poePowered?: boolean;
   qinqTunnel?: any;
@@ -197,6 +201,8 @@ export interface NetworkDevice {
 
   // Logical State
   vlans: number[];
+  /** Names given to VLANs with `name` (Cisco) or `description` (Huawei) in VLAN view. */
+  vlanNames?: Array<{ id: number; name: string }>;
   consoleLogs: string[];
 
   // CLI & DHCP & Routing State
@@ -205,6 +211,7 @@ export interface NetworkDevice {
     currentInterfaceId?: string | null;
     currentPoolName?: string | null;
     bgpView?: string | null; // For BGP configuration mode
+    currentVlanId?: number | null; // The VLAN being configured in VLAN view
   };
   dhcpEnabled?: boolean;
   dhcpPools?: DhcpPool[];
@@ -222,16 +229,19 @@ export interface NetworkDevice {
   routerId?: string;
   stpPriority?: number;
   defaultGateway?: string;
+  ipv6UnicastRouting?: boolean;
+  ipv6Routes?: string[];
+  ipv6DefaultGateway?: string;
   vlanifs?: VlanInterface[];
 
   ethTrunks?: EthTrunk[];
   lldpNeighbors?: LldpNeighbor[];
   lastConfigSave?: number;
   hasInternet?: boolean;
-  natRules?: NatRule[];
   aclRules?: AclRule[];
   dnsServers?: string[];
-  natSessions?: NatSession[];
+  /** Cisco style NAT configuration and table (see src/features/nat). Absent on older saves. */
+  ipNat?: IpNatState;
   qosHistory?: QosHistoryEntry[];
   startupConfigVersion?: number;
   stpEnabled?: boolean;
@@ -524,33 +534,6 @@ export interface AclRule {
   interfaceId?: string;
   direction?: string;
   hits?: number;
-}
-
-export interface NatRule {
-  id: string;
-  type: 'static' | 'dynamic';
-  name?: string;
-  privateIp?: string;
-  publicIp?: string;
-  interfaceId?: string;
-  protocol?: string;
-  pat?: boolean;
-  publicPort?: number;
-  privatePort?: number;
-  hits?: number;
-}
-
-export interface NatSession {
-  id: string;
-  ruleId?: string;
-  type: string;
-  privateIp: string;
-  privatePort?: number;
-  publicIp?: string;
-  publicPort?: number;
-  protocol: string;
-  createdAt: number;
-  lastUsed: number;
 }
 
 export interface QosHistoryEntry {

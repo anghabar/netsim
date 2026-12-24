@@ -16,6 +16,7 @@ import { useNetworkStore } from '../../store/useNetworkStore';
 import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { UserProfile } from './UserProfile';
 import { cn } from '../../utils/cn';
+import { isActivationKey, openCategory, SIDEBAR_FRAME, startsCollapsed } from '../../utils/sidebarRules';
 import { Input } from './Input';
 
 /** Tab ids the simulator shell may pass; the sidebar renders 'devices' and 'quick'. */
@@ -177,7 +178,7 @@ const sfpModuleModels: readonly string[] = ['10G-SR', '10G-LR'];
 
 export default function Sidebar(props: SidebarProps) {
   const { sidebarTab, setSidebarTab, handleAddDevice } = props;
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => startsCollapsed(window.innerWidth));
   const [search, setSearch] = useState('');
   const [localView, setLocalView] = useState<SidebarView>('devices');
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
@@ -217,7 +218,7 @@ export default function Sidebar(props: SidebarProps) {
 
   return (
     <aside className={cn(
-      "fixed left-4 top-4 bottom-4 z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden",
+      `${SIDEBAR_FRAME} z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden`,
       isCollapsed ? "w-20" : "w-80",
       "glass-panel-dark border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[2rem]"
     )}>
@@ -316,7 +317,7 @@ export default function Sidebar(props: SidebarProps) {
                 key={cat.id}
                 className="p-3.5 rounded-2xl bg-white/[0.03] text-zinc-500 hover:text-netsim-cyan hover:bg-netsim-cyan/5 hover:shadow-[0_0_20px_rgba(41,217,255,0.1)] transition-all cursor-pointer border border-white/[0.02] hover:border-netsim-cyan/20 group relative"
                 title={cat.label}
-                onClick={() => { setIsCollapsed(false); selectView('devices'); toggleCategory(cat.id); }}
+                onClick={() => { setIsCollapsed(false); selectView('devices'); setOpenCategories(prev => openCategory(prev, cat.id)); }}
               >
                 <cat.icon size={20} className="group-hover:scale-110 transition-transform" />
                 <div className="absolute left-[-4px] w-1 h-0 bg-netsim-cyan rounded-r-full group-hover:h-5 top-1/2 -translate-y-1/2 transition-all shadow-[0_0_10px_rgba(41,217,255,0.8)]" />
@@ -374,6 +375,14 @@ export default function Sidebar(props: SidebarProps) {
                           draggable
                           onDragStart={(e) => handleAddStart(e, device)}
                           onClick={() => handleAddDevice?.(device.model)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Add ${device.label}`}
+                          onKeyDown={(e) => {
+                            if (!isActivationKey(e.key)) return;
+                            e.preventDefault();
+                            handleAddDevice?.(device.model);
+                          }}
                           className="group relative flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] hover:bg-netsim-cyan/[0.08] border border-white/[0.04] hover:border-netsim-cyan/30 cursor-grab active:cursor-grabbing transition-all duration-300"
                         >
                           <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.08] group-hover:border-netsim-cyan/30 group-hover:shadow-[0_0_15px_rgba(41,217,255,0.15)] transition-all">

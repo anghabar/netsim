@@ -1,0 +1,45 @@
+{
+  "formatVersion": 1,
+  "id": "nat-pat-small-office",
+  "title": "Internet access with PAT",
+  "level": "intermediate",
+  "minutes": 25,
+  "summary": "Let a small office with private addresses reach a server outside the network by translating its addresses on the router.",
+  "objectives": [
+    "Mark the inside and outside interfaces of a router",
+    "Translate many inside hosts to one outside address with interface overload",
+    "Use an access list to choose which hosts are translated"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Cisco-ISR-4321" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "SRV", "model": "PC" }
+    ],
+    "links": [
+      { "from": "R1:GE0/0/0", "to": "PC1:eth0" },
+      { "from": "R1:GE0/0/1", "to": "SRV:eth0" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "192.0.2.1", "prefix": 24 },
+      { "device": "R1", "port": "GE0/0/1", "ip": "203.0.113.1", "prefix": 24 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.10", "prefix": 24, "gateway": "192.0.2.1" },
+      { "device": "SRV", "port": "eth0", "ip": "203.0.113.10", "prefix": 24 }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "translate-the-office",
+      "title": "Let PC1 reach the server through PAT",
+      "description": "PC1 uses private addresses, so the server cannot reply to it. On R1, mark the LAN side as inside and the server side as outside, allow the office with an access list, and translate the office to the outside interface address (overload). Then PC1 can reach the server.",
+      "hints": [
+        "A private address is not routed on the Internet. The router must replace the source address of the office.",
+        "The inside interface is the one that faces PC1; the outside interface is the one that faces SRV.",
+        "Example on R1: configure terminal, access-list 1 permit 192.0.2.0 0.0.0.255, interface GE0/0/0, ip nat inside, exit, interface GE0/0/1, ip nat outside, exit, ip nat inside source list 1 interface GE0/0/1 overload"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "203.0.113.10", "expected": true, "label": "PC1 reaches the server (203.0.113.10)" }
+      ]
+    }
+  ]
+}

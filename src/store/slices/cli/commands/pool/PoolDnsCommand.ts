@@ -1,49 +1,36 @@
 /**
- * Pool DNS Command - Configure DNS for DHCP pool
- * Handles: dns-list <ip>
+ * Pool DNS command: `dns-list <ip> [<ip>]` (Huawei) or `dns-server <ip> [<ip>]` (Cisco).
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { ipToInt } from './dhcpMath.js';
+import { selectedPool, withPool } from './poolCommon.js';
 
 export class PoolDnsCommand extends Command {
   readonly name = 'dns-list';
-  readonly description = 'Configure DNS for DHCP pool';
+  readonly description = 'DNS servers handed out by the DHCP pool';
   readonly requiredView = ['pool-view'];
 
   canHandle(context: CommandContext): boolean {
-    return context.args[0]?.toLowerCase() === 'dns-list';
+    const first = context.args[0]?.toLowerCase();
+    return context.device.cliState.view === 'pool-view' && (first === 'dns-list' || first === 'dns-server');
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
-    const viewCheck = super.validate(context);
-    if (!viewCheck.valid) {
-      return viewCheck;
-    }
-
-    if (!context.args[1]) {
-      return { valid: false, error: 'Error: dns-list <ip>' };
-    }
-
+    const servers = context.args.slice(1);
+    if (servers.length === 0) return { valid: false, error: 'Error: dns-list <ip>' };
+    const bad = servers.find((ip) => ipToInt(ip) === null);
+    if (bad) return { valid: false, error: `Error: Invalid DNS server address '${bad}'` };
     return { valid: true };
   }
 
   execute(context: CommandContext): CommandResult {
-    const { device, args } = context;
-    const output: string[] = [];
-    const poolName = device.cliState.currentPoolName;
+    const { device } = context;
+    const pool = selectedPool(device);
+    if (!pool) return this.createError('No pool selected.');
 
-    if (!poolName || !device.dhcpPools) {
-      return this.createError('No pool selected.');
-    }
-
-    const pIdx = device.dhcpPools.findIndex(p => p.name === poolName);
-    if (pIdx === -1) {
-      return this.createError('Pool not found.');
-    }
-
-    device.dhcpPools[pIdx].dns = args[1];
-    output.push('Info: DNS set.');
-
-    return this.createOutput(output, device);
+    const servers = context.args.slice(1).join(' ');
+    const updated = withPool(device, pool.name, (p) => ({ ...p, dns: servers }));
+    return this.createOutput([`Info: DNS server set to ${servers}.`], updated);
   }
 }

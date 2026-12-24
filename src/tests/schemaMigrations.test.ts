@@ -56,8 +56,6 @@ const createV2Data = (): WorkspaceData => {
     devices: base.devices.map(d => ({
       ...d,
       aclRules: [],
-      natRules: [],
-      natSessions: []
     }))
   };
 };
@@ -89,8 +87,6 @@ describe('Schema Migrations', () => {
     // Check that v2 fields were added
     const device = result.data.devices[0];
     assert.ok(Array.isArray(device.aclRules), 'Should have aclRules array');
-    assert.ok(Array.isArray(device.natRules), 'Should have natRules array');
-    assert.ok(Array.isArray(device.natSessions), 'Should have natSessions array');
   });
 
   test('Migration 1→2: Preserves existing data', () => {
@@ -141,8 +137,6 @@ describe('Schema Migrations', () => {
 
     const device = result.data.devices[0];
     assert.equal(device.aclRules, undefined, 'Should remove aclRules');
-    assert.equal(device.natRules, undefined, 'Should remove natRules');
-    assert.equal(device.natSessions, undefined, 'Should remove natSessions');
   });
 
   test('Downgrade 3→2: Removes v3 fields', () => {

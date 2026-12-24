@@ -5,6 +5,22 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 
+/** "10 20", "10,20", "10 to 20", "10-20" or "all"; null when something else is in it. */
+export function parseVlanList(words: string[]): number[] | null {
+  const text = words.join(' ').toLowerCase().replace(/\s*(\bto\b|-)\s*/g, '-').replace(/,/g, ' ').trim();
+  if (text === 'all') return Array.from({ length: 4094 }, (_, i) => i + 1);
+  const ids: number[] = [];
+  for (const part of text.split(/\s+/)) {
+    const match = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (!match) return null;
+    const first = Number(match[1]);
+    const last = Number(match[2] ?? match[1]);
+    if (first < 1 || last > 4094 || first > last) return null;
+    for (let id = first; id <= last; id += 1) ids.push(id);
+  }
+  return ids;
+}
+
 export class PortTrunkAllowVlanCommand extends Command {
   readonly name = 'port trunk allow-pass vlan';
   readonly description = 'Configure allowed VLANs on trunk port';
@@ -26,8 +42,8 @@ export class PortTrunkAllowVlanCommand extends Command {
       return viewCheck;
     }
 
-    if (!context.args[4]) {
-      return { valid: false, error: 'Error: port trunk allow-pass vlan <vlan-ids>' };
+    if (!context.args[4] || parseVlanList(context.args.slice(4)) === null) {
+      return { valid: false, error: 'Error: port trunk allow-pass vlan <ids | id to id | all>' };
     }
 
     return { valid: true };
@@ -52,17 +68,12 @@ export class PortTrunkAllowVlanCommand extends Command {
       return this.createError('Interface not selected.');
     }
 
-    // Parse VLAN IDs from args[4] onwards
-    const vlanIds = args.slice(4)
-      .map(v => Number.parseInt(v, 10))
-      .filter(v => !Number.isNaN(v));
-
-    // Filter only valid VLANs that exist on the device
-    const validVlans = vlanIds.filter(v => device.vlans.includes(v));
+    // A VLAN may be allowed before it is created; it carries no frames until then.
+    const vlanIds = parseVlanList(args.slice(4)) ?? [];
 
     // Merge with existing allowed VLANs
     const existingVlans = device.ports[pIdx].config.allowedVlans || [];
-    device.ports[pIdx].config.allowedVlans = [...new Set([...existingVlans, ...validVlans])];
+    device.ports[pIdx].config.allowedVlans = [...new Set([...existingVlans, ...vlanIds])];
 
     output.push('Info: Done.');
     return this.createOutput(output, device);

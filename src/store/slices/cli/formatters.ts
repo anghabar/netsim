@@ -4,11 +4,36 @@
 
 import { NetworkDevice, NetworkPort, CliView } from '../../../types/NetworkTypes';
 import { CliVendorProfile, getVendorHelpLines } from '../../../utils/cliProfiles.js';
+import { ipv6GlobalLines, ipv6InterfaceLines } from '../../../features/ipv6/domain/runningConfig';
+import { natGlobalLines, natInterfaceLines } from '../../../features/nat/domain/natFormat';
+import { aclLines, ospfLines, portFeatureLines, stpLines } from './configLines';
+import { prefixToMask } from '../../../utils/ipv4';
+import { isRecord } from '../../../utils/guards';
+import { describeAddress } from './commands/ios/IosCommands';
+import { vlanNameOf } from './vlanNames';
 
 /**
  * Generate CLI prompt based on device state and view
  */
+/** Prompts of a Cisco device in its modes (the simulator has no enable password, so user mode is privileged). */
+const ciscoPrompt = (dev: NetworkDevice): string | undefined => {
+  switch (dev.cliState.view) {
+    case 'user-view': return `${dev.hostname}#`;
+    case 'system-view': return `${dev.hostname}(config)#`;
+    case 'interface-view': return `${dev.hostname}(config-if)#`;
+    case 'pool-view': return `${dev.hostname}(config-dhcp)#`;
+    case 'ospf-view':
+    case 'bgp-view': return `${dev.hostname}(config-router)#`;
+    case 'vlan-view': return `${dev.hostname}(config-vlan)#`;
+    default: return undefined;
+  }
+};
+
 export const getPrompt = (dev: NetworkDevice): string => {
+  if (dev.vendor === 'Cisco') {
+    const cisco = ciscoPrompt(dev);
+    if (cisco) return cisco;
+  }
   if (dev.cliState.view === 'user-view') return `<${dev.hostname}>`;
   if (dev.cliState.view === 'system-view') return `[${dev.hostname}]`;
   if (dev.cliState.view === 'interface-view') {
@@ -16,15 +41,42 @@ export const getPrompt = (dev: NetworkDevice): string => {
     return `[${dev.hostname}-${iface?.name ?? 'Interface'}]`;
   }
   if (dev.cliState.view === 'pool-view') return `[${dev.hostname}-ip-pool-${dev.cliState.currentPoolName}]`;
+  if (dev.cliState.view === 'ospf-view') return `[${dev.hostname}-router-ospf]`;
+  if (dev.cliState.view === 'vlan-view') return `[${dev.hostname}-vlan]`;
   return `<${dev.hostname}>`;
 };
+
+/** Commands of a Cisco device written the way the command set knows them. */
+const CISCO_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^hostname\s+/i, 'sysname '],
+  [/^end$/i, 'return'],
+  [/^exit$/i, 'quit'],
+  [/^switchport\s+mode\s+(access|trunk)$/i, 'port link-type $1'],
+  [/^switchport\s+access\s+vlan\s+/i, 'port default vlan '],
+  [/^spanning-tree\s+mode\s+rapid-pvst$/i, 'stp mode rstp'],
+  [/^spanning-tree\s+mode\s+pvst$/i, 'stp mode stp'],
+  [/^spanning-tree\s+mode\s+mst$/i, 'stp mode mstp'],
+  [/^no\s+shutdown$/i, 'undo shutdown'],
+  [/^no\s+ip\s+route\s+(?=\d)/i, 'undo ip route-static '],
+];
+
+/** Short words of the Cisco console, written in full before the lookups below. */
+const CISCO_WORDS: Record<string, string> = { sh: 'show', conf: 'configure' };
 
 /**
  * Normalize command input using vendor-specific aliases
  */
 export const normalizeCommand = (cmd: string, profile: CliVendorProfile): string => {
-  const trimmed = cmd.trim();
+  let trimmed = cmd.trim();
   if (!trimmed) return '';
+  if (profile.id === 'cisco') {
+    for (const [pattern, replacement] of CISCO_SPELLINGS) {
+      if (pattern.test(trimmed)) return trimmed.replace(pattern, replacement);
+    }
+    const [first, ...rest] = trimmed.split(/\s+/);
+    const full = CISCO_WORDS[first.toLowerCase()];
+    if (full) trimmed = [full, ...rest].join(' ');
+  }
   const lower = trimmed.toLowerCase();
   if (profile.aliases[lower]) {
     return profile.aliases[lower];
@@ -84,7 +136,7 @@ export const formatCiscoVlanBrief = (dev: NetworkDevice): string[] => {
   });
   const sortedVlans = Array.from(vlanSet).sort((a, b) => a - b);
   sortedVlans.forEach(vlan => {
-    const name = vlan === 1 ? 'default' : `VLAN${vlan}`;
+    const name = vlan === 1 ? 'default' : vlanNameOf(dev, vlan);
     const status = 'active';
     const ports = portsByVlan.get(vlan)?.join(', ') ?? '';
     lines.push(`${String(vlan).padEnd(4)} ${name.padEnd(32)} ${status.padEnd(8)} ${ports}`);
@@ -117,6 +169,16 @@ export const formatCiscoIpInterfaceBrief = (dev: NetworkDevice): string[] => {
 /**
  * Format Cisco IP route output
  */
+/** The network of an address for a prefix length, as dotted text. */
+const networkOf = (ip: string, prefix: number): string => {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some(part => Number.isNaN(part))) return ip;
+  const value = ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
+  const mask = prefix <= 0 ? 0 : (0xffffffff << (32 - Math.min(prefix, 32))) >>> 0;
+  const network = (value & mask) >>> 0;
+  return [24, 16, 8, 0].map(shift => (network >>> shift) & 255).join('.');
+};
+
 export const formatCiscoIpRoute = (dev: NetworkDevice): string[] => {
   const lines: string[] = [];
   const defaultRoute = dev.routingTable?.find(r => r.mask === 0);
@@ -127,7 +189,12 @@ export const formatCiscoIpRoute = (dev: NetworkDevice): string[] => {
   lines.push('Destination        Gateway           Flags Metric LocPrf Weight Path');
   (dev.routingTable || []).forEach(route => {
     const code = route.proto === 'OSPF' ? 'O' : route.proto === 'Static' ? 'S' : 'C';
-    const dest = `${route.destination}/${route.mask}`;
+    const dest = `${networkOf(route.destination, route.mask)}/${route.mask}`;
+    if (route.proto === 'Direct') {
+      const port = dev.ports.find(p => p.id === route.interface);
+      lines.push(`C ${dest.padEnd(18)} is directly connected, ${port?.name ?? route.interface}`);
+      return;
+    }
     const gateway = route.nextHop.padEnd(15);
     lines.push(`${code} ${dest.padEnd(17)} ${gateway} ${route.pre.toString().padEnd(6)} ${route.cost.toString().padEnd(3)} ${route.nextHop}`);
   });
@@ -137,27 +204,106 @@ export const formatCiscoIpRoute = (dev: NetworkDevice): string[] => {
   return lines;
 };
 
+/** OSPF as the Cisco running configuration writes it. */
+const ciscoOspfLines = (dev: NetworkDevice): string[] => {
+  if (!dev.ospfEnabled) return [];
+  const lines = ['router ospf 1'];
+  if (dev.routerId) lines.push(` router-id ${dev.routerId}`);
+  for (const entry of dev.ospfLsdb ?? []) {
+    if (isRecord(entry) && entry.type === 'network' && typeof entry.network === 'string' && typeof entry.wildcard === 'string') {
+      lines.push(` network ${entry.network} ${entry.wildcard} area ${String(entry.area ?? 0)}`);
+    }
+  }
+  return lines;
+};
+
+/** Extended access lists as the Cisco running configuration writes them, one list after another. */
+const ciscoAccessLines = (dev: NetworkDevice): string[] => {
+  const templates = (dev.aclRules ?? []).filter(rule => !rule.interfaceId);
+  const numbers = [...new Set(templates.map(rule => /^acl-(\d+)$/.exec(rule.name ?? '')?.[1]))]
+    .filter((number): number is string => number !== undefined)
+    .map(Number)
+    .sort((a, b) => a - b);
+  return numbers.flatMap(number =>
+    templates
+      .filter(rule => rule.name === `acl-${number}`)
+      .map(rule => {
+        const proto = rule.protocol === 'any' ? 'ip' : rule.protocol;
+        const eq = rule.dstPort !== undefined ? ` eq ${rule.dstPort}` : '';
+        return `access-list ${number} ${rule.action} ${proto} ${describeAddress(rule.srcCidr)} ${describeAddress(rule.dstCidr)}${eq}`;
+      }),
+  );
+};
+
+/** The access groups applied to one port, as interface lines. */
+const ciscoAccessGroupLines = (dev: NetworkDevice, portId: string): string[] => {
+  const lines: string[] = [];
+  for (const rule of dev.aclRules ?? []) {
+    const number = /^acl-(\d+)$/.exec(rule.name ?? '')?.[1];
+    if (rule.interfaceId !== portId || number === undefined) continue;
+    const line = ` ip access-group ${number} ${rule.direction ?? 'in'}`;
+    if (!lines.includes(line)) lines.push(line);
+  }
+  return lines;
+};
+
 /**
  * Format Cisco running-config output
  */
 export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
   const lines: string[] = [];
+  const mask = (prefix?: number) => prefixToMask(prefix ?? 24);
   lines.push('Building configuration...');
-  lines.push('Current configuration : 1.3.5');
+  lines.push('Current configuration:');
   lines.push(`hostname ${dev.hostname}`);
+  for (const vlan of dev.vlans.filter((v) => v !== 1)) {
+    lines.push(`vlan ${vlan}`);
+    const name = dev.vlanNames?.find((entry) => entry.id === vlan)?.name;
+    if (name !== undefined) lines.push(` name ${name}`);
+  }
+  lines.push(...stpLines(dev));
   dev.ports.forEach(port => {
     lines.push('');
     lines.push(`interface ${port.name}`);
     if (port.config.description) lines.push(` description ${port.config.description}`);
-    lines.push(port.status === 'down' ? ' shutdown' : ' no shutdown');
+    lines.push(port.config.enabled === false ? ' shutdown' : ' no shutdown');
     if (port.config.mode === 'access') {
-      lines.push(' switchport mode access');
-      if (port.config.vlan) lines.push(` switchport access vlan ${port.config.vlan}`);
+      // A port with an address is a routed port, not a switch port.
+      if (!port.config.ipAddress) {
+        lines.push(' switchport mode access');
+        if (port.config.vlan) lines.push(` switchport access vlan ${port.config.vlan}`);
+      }
     } else if (port.config.mode === 'trunk') {
       lines.push(' switchport mode trunk');
       if (port.config.allowedVlans?.length) lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
     }
+    if (port.config.ipAddress) lines.push(` ip address ${port.config.ipAddress} ${mask(port.config.subnetMask)}`);
+    lines.push(...ciscoAccessGroupLines(dev, port.id));
+    lines.push(...portFeatureLines(port));
+    lines.push(...ipv6InterfaceLines(port));
+    lines.push(...natInterfaceLines(dev.ipNat, port.id));
   });
+  for (const vlanif of dev.vlanifs ?? []) {
+    lines.push('');
+    lines.push(`interface ${vlanif.id}`);
+    if (vlanif.description) lines.push(` description ${vlanif.description}`);
+    if (vlanif.ipAddress) lines.push(` ip address ${vlanif.ipAddress} ${mask(vlanif.subnetMask)}`);
+    lines.push(vlanif.enabled === false ? ' shutdown' : ' no shutdown');
+  }
+  const rest: string[] = [];
+  for (const r of (dev.routingTable ?? []).filter((r) => r.proto === 'Static')) {
+    rest.push(`ip route ${r.destination} ${mask(r.mask)} ${r.nextHop}${r.pre !== undefined && r.pre !== 1 ? ` ${r.pre}` : ''}`);
+  }
+  if (dev.defaultGateway && dev.type !== 'PC') rest.push(`ip default-gateway ${dev.defaultGateway}`);
+  rest.push(...ciscoOspfLines(dev), ...ciscoAccessLines(dev));
+  if (rest.length) lines.push('', ...rest);
+  lines.push(...ipv6GlobalLines(dev));
+
+  const natLines = natGlobalLines(dev);
+  if (natLines.length) {
+    lines.push('');
+    lines.push(...natLines);
+  }
 
   if (dev.netconfEnabled) {
     lines.push('');
@@ -198,42 +344,6 @@ export const formatCiscoInterfaceStatusLines = (dev: NetworkDevice, filter?: str
 };
 
 /**
- * Format Cisco NAT translations output
- */
-export const formatCiscoNatLines = (dev: NetworkDevice): string[] => {
-  const lines: string[] = [];
-  const sessions = dev.natSessions || [];
-  if (!sessions.length) {
-    lines.push('No NAT translations active.');
-  } else {
-    lines.push('Inside Local        Inside Global        Protocol   Type');
-    sessions.forEach(session => {
-      const insideLocalIp = session.privateIp || '*';
-      const insideGlobalIp = session.publicIp || '*';
-      const insideLocal = `${insideLocalIp}${session.privatePort ? `:${session.privatePort}` : ''}`;
-      const insideGlobal = `${insideGlobalIp}${session.publicPort ? `:${session.publicPort}` : ''}`;
-      const proto = (session.protocol || 'any').toUpperCase();
-      lines.push(`${insideLocal.padEnd(18)} ${insideGlobal.padEnd(18)} ${proto.padEnd(9)} ${session.type.toUpperCase()}`);
-    });
-  }
-  const rules = dev.natRules || [];
-  if (rules.length) {
-    lines.push('');
-    lines.push('Configured NAT rules:');
-    rules.forEach(rule => {
-      const typeLabel = rule.type === 'static' ? 'STATIC' : 'DYNAMIC';
-      const privateSide = `${rule.privateIp ?? '*'}` + (rule.privatePort ? `:${rule.privatePort}` : '');
-      const publicSide = `${rule.publicIp}${rule.publicPort ? `:${rule.publicPort}` : ''}`;
-      lines.push(`${typeLabel.padEnd(8)} ${privateSide.padEnd(20)} -> ${publicSide}`);
-    });
-  }
-  if (!sessions.length && !rules.length) {
-    lines.push('No NAT rules configured.');
-  }
-  return lines;
-};
-
-/**
  * Format Cisco QoS history output
  */
 export const formatCiscoQosHistory = (dev: NetworkDevice): string[] => {
@@ -254,88 +364,60 @@ export const formatCiscoQosHistory = (dev: NetworkDevice): string[] => {
  * Format a generic running configuration for export
  */
 export const formatRunningConfig = (dev: NetworkDevice): string[] => {
+  // The export holds the same lines the console shows.
   if (dev.vendor === 'Cisco') return formatCiscoRunningConfig(dev);
-  const lines: string[] = [];
-  lines.push(`hostname ${dev.hostname}`);
-  lines.push(`model ${dev.model}`);
-  dev.ports.forEach(port => {
-    lines.push('');
-    lines.push(`interface ${port.name}`);
-    if (port.config.description) lines.push(` description ${port.config.description}`);
-    if (port.config.mode === 'access') {
-      lines.push(' switchport mode access');
-      if (port.config.vlan) lines.push(` switchport access vlan ${port.config.vlan}`);
-    } else if (port.config.mode === 'trunk') {
-      lines.push(' switchport mode trunk');
-      if (port.config.allowedVlans && port.config.allowedVlans.length) {
-        lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
-      }
-    } else if (port.config.mode === 'hybrid') {
-      lines.push(' switchport mode hybrid');
-    }
-    if (!port.config.enabled) {
-      lines.push(' shutdown');
-    } else {
-      lines.push(' no shutdown');
-    }
-    if (port.config.ipAddress) {
-      const mask = port.config.subnetMask ?? 24;
-      lines.push(` ip address ${port.config.ipAddress} ${mask}`);
-    }
-  });
-  (dev.vlanifs || []).forEach(vlanif => {
-    lines.push('');
-    lines.push(`interface ${vlanif.id}`);
-    lines.push(' ip address ' + (vlanif.ipAddress ?? 'unassigned'));
-    lines.push(vlanif.enabled ? ' undo shutdown' : ' shutdown');
-  });
-
-  if (dev.netconfEnabled) {
-    lines.push('');
-    lines.push('snetconf server enable');
-  }
-
-  return lines;
+  return formatHuaweiConfig(dev);
 };
 
 // ============================================================
 // Huawei-specific formatters
 // ============================================================
 
-/**
- * Format Huawei NAT translations output
- */
-export const formatHuaweiNatLines = (dev: NetworkDevice): string[] => {
-  const lines: string[] = [];
-  const sessions = dev.natSessions || [];
-  if (!sessions.length) {
-    lines.push('No NAT translations active.');
-  } else {
-    lines.push('Local               Global              Type');
-    sessions.forEach(session => {
-      const localIp = session.privateIp || '*';
-      const globalIp = session.publicIp || '*';
-      const local = `${localIp}${session.privatePort ? `:${session.privatePort}` : ''}`;
-      const global = `${globalIp}${session.publicPort ? `:${session.publicPort}` : ''}`;
-      lines.push(`${local.padEnd(19)} ${global.padEnd(19)} ${session.type}`);
-    });
+/** The Huawei (VRP) configuration, without DHCP and the closing `return`. */
+export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
+  const address = (ip: string, prefix?: number): string => ` ip address ${ip} ${prefixToMask(prefix ?? 24)}`;
+  const out = ['#', `sysname ${dev.hostname}`];
+  const vlans = dev.vlans.filter((v) => v !== 1);
+  if (vlans.length) out.push('#', `vlan batch ${vlans.join(' ')}`);
+  const stp = stpLines(dev);
+  if (stp.length) out.push('#', ...stp);
+  for (const trunk of dev.ethTrunks ?? []) {
+    out.push('#', `interface Eth-Trunk${trunk.id}`);
+    if (trunk.description) out.push(` description ${trunk.description}`);
+    if (trunk.enabled === false) out.push(' shutdown');
   }
-  const rules = dev.natRules || [];
-  if (rules.length) {
-    lines.push('');
-    lines.push('Configured NAT rules:');
-    rules.forEach(rule => {
-      const typeLabel = rule.type === 'static' ? 'static' : 'dynamic';
-      const privateSide = `${rule.privateIp ?? 'any'}${rule.privatePort ? `:${rule.privatePort}` : ''}`;
-      const publicSide = `${rule.publicIp}${rule.publicPort ? `:${rule.publicPort}` : ''}`;
-      lines.push(`${typeLabel.padEnd(8)} ${privateSide.padEnd(20)} -> ${publicSide}`);
-    });
+  for (const vlanif of dev.vlanifs ?? []) {
+    out.push('#', `interface ${vlanif.id}`);
+    if (vlanif.description) out.push(` description ${vlanif.description}`);
+    if (vlanif.ipAddress) out.push(address(vlanif.ipAddress, vlanif.subnetMask));
+    if (vlanif.enabled === false) out.push(' shutdown');
   }
-  if (!sessions.length && !rules.length) {
-    lines.push('No NAT rules configured.');
+  for (const port of dev.ports) {
+    const { mode, vlan, allowedVlans, ipAddress, subnetMask, enabled, description } = port.config;
+    const body: string[] = [];
+    if (description) body.push(` description ${description}`);
+    if (mode === 'trunk' || mode === 'hybrid') {
+      body.push(` port link-type ${mode}`);
+      if (allowedVlans?.length) body.push(` port trunk allow-pass vlan ${allowedVlans.join(' ')}`);
+    } else if (mode === 'access' && (vlan ?? 1) !== 1) {
+      body.push(' port link-type access', ` port default vlan ${vlan}`);
+    }
+    if (ipAddress) body.push(address(ipAddress, subnetMask));
+    body.push(...portFeatureLines(port), ...ipv6InterfaceLines(port), ...natInterfaceLines(dev.ipNat, port.id));
+    if (enabled === false) body.push(' shutdown');
+    if (body.length) out.push('#', `interface ${port.name}`, ...body);
   }
-  return lines;
+  const rest: string[] = [];
+  for (const r of (dev.routingTable ?? []).filter((r) => r.proto === 'Static')) {
+    const preference = r.pre !== undefined && r.pre !== 60 ? ` preference ${r.pre}` : '';
+    rest.push(`ip route-static ${r.destination} ${prefixToMask(r.mask)} ${r.nextHop}${preference}`);
+  }
+  rest.push(...ospfLines(dev), ...aclLines(dev), ...ipv6GlobalLines(dev), ...natGlobalLines(dev));
+  if (dev.netconfEnabled) rest.push('snetconf server enable');
+  if (rest.length) out.push('#', ...rest);
+  return out;
 };
+
 
 // ============================================================
 // STP formatters

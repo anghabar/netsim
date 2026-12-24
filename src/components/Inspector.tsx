@@ -10,10 +10,8 @@ import {
   Save,
   Monitor,
   Box,
-  Copy,
-  Zap
+  Copy
 } from 'lucide-react';
-// import { NetconfExecutor } from '../features/management/NetconfExecutor'; // Removed
 import { useNetworkStore } from '../store/useNetworkStore';
 import { useUiStore } from '../store/useUiStore';
 import { PortMode } from '../types/NetworkTypes';
@@ -24,6 +22,11 @@ import { Input } from './UI/Input';
 import { Badge } from './UI/Badge';
 import { Progress } from './UI/Progress';
 import { Toggle } from './UI/Toggle';
+
+// Widths in pixels of the console panel, this window and the open sidebar.
+const CONSOLE_WIDTH = 600;
+const INSPECTOR_WIDTH = 360;
+const SIDEBAR_WIDTH = 336;
 
 /**
  * Inspector Panel - Pure Tailwind implementation.
@@ -66,8 +69,6 @@ export function Inspector() {
   const [zIndex, setZIndex] = useState<number>(() => useUiStore.getState().windowZ['inspector'] ?? 1500);
   const [lastDeviceId, setLastDeviceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('status');
-  const [rpcInput, setRpcInput] = useState('<rpc message-id="101" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">\n  <get-config>\n    <source><running/></source>\n  </get-config>\n</rpc>');
-  const [rpcResponse, setRpcResponse] = useState('');
 
   const info = useMemo(() => {
     if (selectedPort) {
@@ -237,19 +238,11 @@ export function Inspector() {
     addToast(`Port ${port.name} updated`, 'success');
   };
 
-  const handleSendRpc = async () => {
-    if (!dev) return;
-    try {
-      // Stub for OSS because NetconfExecutor was removed
-      setRpcResponse("NETCONF simulator not available in Community Edition.");
-      addToast('NETCONF RPC executed (Stub)', 'success');
-    } catch (e) {
-      setRpcResponse(`Error: ${e}`);
-      addToast('RPC Failed', 'error');
-    }
-  };
-
   if (!dev) return null;
+  // With a console open the inspector must not cover it: it sits to its left, or not at all.
+  // A port picked by the user is an explicit request and is always shown.
+  const room = window.innerWidth - CONSOLE_WIDTH - INSPECTOR_WIDTH - 12;
+  if (activeConsoleId && !selectedPort && room < SIDEBAR_WIDTH) return null;
   if (hidden) {
     return (
       <button
@@ -269,7 +262,7 @@ export function Inspector() {
   return (
     <div
       onMouseDown={focusFront}
-      style={{ left: pos.x, top: pos.y, zIndex }}
+      style={{ left: activeConsoleId && !selectedPort ? Math.min(pos.x, room) : pos.x, top: pos.y, zIndex }}
       className={cn(
         'fixed w-[360px] rounded-[2.5rem] flex flex-col max-h-[85vh] overflow-hidden transition-shadow duration-500',
         'glass-panel-dark border border-white/[0.08] shadow-[0_30px_60px_rgba(0,0,0,0.6)]',
@@ -333,14 +326,6 @@ export function Inspector() {
           >
             Core
           </button>
-          {dev.netconfEnabled && (
-            <button
-              onClick={() => setActiveTab('netconf')}
-              className={cn("flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all", activeTab === 'netconf' ? "bg-amber-500 text-black shadow-lg" : "text-zinc-500 hover:text-zinc-300")}
-            >
-              NETCONF
-            </button>
-          )}
         </div>
       </div>
 
@@ -583,54 +568,12 @@ export function Inspector() {
           </div>
         )}
 
-        {activeTab === 'netconf' && (
-          <div className="space-y-6 animate-fade-in-up">
-            <div className="p-4 glass-card bg-amber-500/5 border-amber-500/20 rounded-3xl space-y-2">
-              <div className="flex items-center gap-2">
-                <Zap size={14} className="text-amber-500" />
-                <span className="text-[10px] font-black text-white uppercase tracking-widest">Automation Interface</span>
-              </div>
-              <p className="text-[10px] text-zinc-400">Send XML-over-SSH RPCs directly to the simulated management plane.</p>
-            </div>
-
-            <div className="space-y-3">
-              <span className="text-[10px] font-black text-zinc-500 uppercase px-1">XML RPC Payload</span>
-              <textarea
-                value={rpcInput}
-                onChange={e => setRpcInput(e.target.value)}
-                rows={8}
-                className="w-full bg-black/60 border border-white/10 rounded-2xl p-4 text-[11px] font-mono text-amber-200 focus:border-amber-500/50 focus:outline-none custom-scrollbar"
-                placeholder="<rpc>...</rpc>"
-              />
-              <Button
-                variant="premium"
-                onClick={handleSendRpc}
-                className="w-full rounded-2xl bg-amber-600 hover:bg-amber-500 shadow-neon-amber"
-              >
-                Execute RPC
-              </Button>
-            </div>
-
-            {rpcResponse && (
-              <div className="space-y-3">
-                <span className="text-[10px] font-black text-zinc-500 uppercase px-1">Server Response</span>
-                <div className="p-4 bg-zinc-900 border border-white/5 rounded-2xl max-h-48 overflow-y-auto custom-scrollbar">
-                  <pre className="text-[10px] font-mono text-emerald-400 whitespace-pre-wrap">{rpcResponse}</pre>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* FOOTER STATUS */}
       <div className="p-4 bg-black/40 border-t border-white/[0.05] flex justify-between items-center relative overflow-hidden">
         <div className="absolute inset-0 bg-netsim-cyan/5 blur-xl pointer-events-none" />
-        <div className="flex items-center gap-2 relative z-10">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Telemetry Active</span>
-        </div>
-        <span className="text-[9px] font-black text-zinc-700 uppercase relative z-10">NetSim.dev v2.5 SUPRA</span>
+        <span className="text-[9px] font-black text-zinc-700 uppercase relative z-10">NetSim Community Edition</span>
       </div>
     </div>
   );

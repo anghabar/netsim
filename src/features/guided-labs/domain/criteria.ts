@@ -1,6 +1,8 @@
 import type { NetworkCable, NetworkDevice } from '../../../types/NetworkTypes';
+import { hasIpv6Route } from '../../ipv6/domain/model';
 import { buildNetworkView, type NetworkView } from './network';
 import type { Criterion, CriterionResult, GuidedLab, LabCheckResult, TaskResult } from './types';
+import { excludedRanges, ipToInt } from '../../../store/slices/cli/commands/pool/dhcpMath';
 
 const pass = (criterion: Criterion): CriterionResult => ({ criterion, pass: true, detail: '' });
 const miss = (criterion: Criterion, detail: string): CriterionResult => ({ criterion, pass: false, detail });
@@ -107,9 +109,55 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
           r.mask === Number(length) &&
           r.nextHop === criterion.nextHop,
       );
-      return hit
+      if (!hit) return miss(criterion, `${d.hostname} has no static route to ${criterion.prefix} via ${criterion.nextHop}.`);
+      const above = criterion.preferenceAbove;
+      const tooLow =
+        above !== undefined &&
+        (d.routingTable ?? []).some(
+          (r) => r.proto === 'Static' && r.destination === network && r.nextHop === criterion.nextHop && r.pre <= above,
+        );
+      return tooLow
+        ? miss(criterion, `The route via ${criterion.nextHop} needs a preference higher than ${above} to be only a backup.`)
+        : pass(criterion);
+    }
+    case 'ipv6-route': {
+      const d = named(criterion.device);
+      if (!d) return miss(criterion, `${criterion.device} was not found.`);
+      return hasIpv6Route(d, criterion.prefix, criterion.nextHop)
         ? pass(criterion)
-        : miss(criterion, `${d.hostname} has no static route to ${criterion.prefix} via ${criterion.nextHop}.`);
+        : miss(criterion, `${d.hostname} has no IPv6 route to ${criterion.prefix} via ${criterion.nextHop}.`);
+    }
+    case 'ipv6-reachable': {
+      const from = named(criterion.from);
+      if (!from) return miss(criterion, `${criterion.from} was not found.`);
+      const result = view.ipv6Ping(from, criterion.address);
+      if (result.ok === criterion.expected) return pass(criterion);
+      return criterion.expected
+        ? miss(criterion, `${from.hostname} cannot reach ${criterion.address}: ${result.reason}.`)
+        : miss(criterion, `${from.hostname} can reach ${criterion.address}, which should not work.`);
+    }
+    case 'dhcp-lease': {
+      const client = named(criterion.device);
+      if (!client) return miss(criterion, `${criterion.device} was not found.`);
+      const server = named(criterion.server);
+      if (!server) return miss(criterion, `${criterion.server} was not found.`);
+      const address = client.ports[0]?.config.ipAddress;
+      const leased = !!address && (server.dhcpPools ?? []).some((pool) =>
+        (pool.leases ?? []).some((lease: { clientId?: string; ip?: string }) => lease.clientId === client.id && lease.ip === address));
+      return leased
+        ? pass(criterion)
+        : miss(criterion, `${client.hostname} has no address leased by ${server.hostname}.`);
+    }
+    case 'dhcp-excluded': {
+      const server = named(criterion.server);
+      if (!server) return miss(criterion, `${criterion.server} was not found.`);
+      const start = ipToInt(criterion.start);
+      const end = ipToInt(criterion.end);
+      const covered = start !== null && end !== null && (server.dhcpPools ?? []).some((pool) =>
+        excludedRanges(pool).some((range) => range.start <= start && range.end >= end));
+      return covered
+        ? pass(criterion)
+        : miss(criterion, `${server.hostname} does not exclude ${criterion.start} to ${criterion.end}.`);
     }
     case 'ip-reachable': {
       const d = named(criterion.from);

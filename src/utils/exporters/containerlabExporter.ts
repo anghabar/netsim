@@ -43,42 +43,6 @@ const mapPortName = (portLabel: string, _kind: string): string => {
     return portLabel.replace(/\//g, '-').replace(/\s+/g, '');
 };
 
-const toYaml = (obj: any, indent = 0): string => {
-    const spaces = '  '.repeat(indent);
-    let yaml = '';
-
-    if (Array.isArray(obj)) {
-        obj.forEach(item => {
-            yaml += `${spaces}- ${typeof item === 'object' ? toYaml(item, indent + 1).trim() : item}\n`;
-        });
-    } else if (typeof obj === 'object' && obj !== null) {
-        Object.keys(obj).forEach(key => {
-            const value = obj[key];
-            if (Array.isArray(value)) {
-                if (value.length === 0) {
-                    yaml += `${spaces}${key}: []\n`;
-                } else if (typeof value[0] === 'string') {
-                    // Optimized for links references ["a", "b"]
-                    yaml += `${spaces}${key}: [${value.map((v: string) => `"${v}"`).join(', ')}]\n`;
-                } else {
-                    yaml += `${spaces}${key}:\n${toYaml(value, indent + 1)}`;
-                }
-            } else if (typeof value === 'object' && value !== null) {
-                if (Object.keys(value).length === 0) {
-                    yaml += `${spaces}${key}: {}\n`;
-                } else {
-                    yaml += `${spaces}${key}:\n${toYaml(value, indent + 1)}`;
-                }
-            } else {
-                yaml += `${spaces}${key}: ${value}\n`;
-            }
-        });
-    } else {
-        return String(obj);
-    }
-    return yaml;
-};
-
 export const generateContainerlabConfig = (
     name: string,
     devices: NetworkDevice[],
@@ -105,8 +69,8 @@ export const generateContainerlabConfig = (
             image,
         };
 
-        if (dev.containerlab?.binds) nodeConfig.binds = dev.containerlab.binds;
-        if (dev.containerlab?.env) nodeConfig.env = dev.containerlab.env;
+        // Mounts and environment variables are never written: the app has no input
+        // for them, so they could only come from data the user did not type.
         if (dev.containerlab?.cmd) nodeConfig.cmd = dev.containerlab.cmd;
 
         clab.topology.nodes[safeName] = nodeConfig;
@@ -138,5 +102,6 @@ export const generateContainerlabConfig = (
         }
     });
 
-    return toYaml(clab);
+    // JSON is valid YAML, and it quotes every value: no name or setting can add a key.
+    return `${JSON.stringify(clab, null, 2)}\n`;
 };
