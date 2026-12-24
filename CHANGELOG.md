@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The colours of the interface are back.** Theme colours were not built into the app, so the active tab showed black text on a dark background.
 - Quick topologies: cards no longer overlap, cables keep off the device names, and names stay readable when you zoom out.
-- The node inspector and the tools menu stay on screen, also on a phone, and the rack view keeps all 42 units and their ports inside the frame.
+- The node inspector stays on screen, also on a phone, and the rack view keeps all 42 units and their ports inside the frame.
 - The OSPF labs check the area of every advertised network, LANs included, so a LAN that is missing or in the wrong area no longer passes.
 - A wrong OSPF network statement can be removed: `undo network` in Huawei style, `no network ... area` in Cisco style.
 - `display version` and `show version` answer with the NetSim version and the device model, without the software or copyright notice of another company.
