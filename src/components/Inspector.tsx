@@ -62,7 +62,16 @@ export function Inspector() {
     clabCmd: ''
   });
 
-  const [pos, setPos] = useState({ x: 12, y: 12 });
+  // The saved window position, or the default one at the right edge of the screen.
+  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('netsim-inspector-pos') ?? 'null');
+      if (parsed && typeof parsed.x === 'number' && typeof parsed.y === 'number') return { x: parsed.x, y: parsed.y };
+    } catch {
+      // A saved position that cannot be read is ignored; the default position is used.
+    }
+    return { x: window.innerWidth - 380, y: 80 };
+  });
   const dragOffset = useRef({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -125,28 +134,15 @@ export function Inspector() {
 
   // Position & Dragging Logic
   useEffect(() => {
-    const saved = localStorage.getItem('netsim-inspector-pos');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
-          setPos(parsed);
-          return;
-        }
-      } catch {
-        // A saved position that cannot be read is ignored; the default position is used.
-      }
-    }
-    const x = window.innerWidth - 380;
-    const y = 80;
-    setPos({ x, y });
-  }, []);
-
-  useEffect(() => {
     localStorage.setItem('netsim-inspector-pos', JSON.stringify(pos));
   }, [pos]);
 
-  useEffect(() => {
+  // The form and tab follow the selection; they are reset when the selection changes.
+  const selectionKey = info ? (info.port ? `port:${info.dev?.id}:${info.port.id}` : `device:${info.dev?.id}`) : '';
+  const [selectionSeen, setSelectionSeen] = useState<string | null>(null);
+  if (selectionKey !== selectionSeen) {
+    setSelectionSeen(selectionKey);
+    if (info) setHidden(false);
     if (info?.port) {
       setForm({
         description: info.port.config.description ?? '',
@@ -165,19 +161,17 @@ export function Inspector() {
     } else {
       setActiveTab('status');
     }
-  }, [info]);
+  }
 
-  useEffect(() => { if (info) setHidden(false); }, [info]);
-
-  useEffect(() => {
-    if (dev) {
-      setDeviceForm({
-        clabKind: dev.containerlab?.kind || '',
-        clabImage: dev.containerlab?.image || '',
-        clabCmd: dev.containerlab?.cmd || ''
-      });
-    }
-  }, [dev?.id]);
+  const [deviceFormFor, setDeviceFormFor] = useState<string | undefined>(undefined);
+  if (dev && dev.id !== deviceFormFor) {
+    setDeviceFormFor(dev.id);
+    setDeviceForm({
+      clabKind: dev.containerlab?.kind || '',
+      clabImage: dev.containerlab?.image || '',
+      clabCmd: dev.containerlab?.cmd || ''
+    });
+  }
 
   const handleSaveDevice = () => {
     if (!dev) return;

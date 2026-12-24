@@ -89,6 +89,17 @@ const commandDescriptions: Record<string, string> = {
   'interface': 'Configure interface'
 };
 
+/** The saved command history of one console; a missing or unreadable entry is an empty history. */
+function readConsoleHistory(key: string | null): string[] {
+  if (!key) return [];
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Console() {
   const {
     activeConsoleId, openConsoleIds, devices,
@@ -97,13 +108,14 @@ export default function Console() {
   } = useNetworkStore();
 
   const [input, setInput] = useState('');
-  const [matches, setMatches] = useState<AutocompleteItem[]>([]);
   const [matchIndex, setMatchIndex] = useState(0);
+  const [matchInput, setMatchInput] = useState('');
   const [picked, setPicked] = useState(false);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
-  const [showDropdown, setShowDropdown] = useState(false);
+  // The dropdown is shown for the typed text unless the learner closed it for that text.
+  const [dismissed, setDismissed] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
-  const [ghostSuggestion, setGhostSuggestion] = useState<string | null>(null);
+  const [historyLoadedFor, setHistoryLoadedFor] = useState<string | null | undefined>(undefined);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [panelWidth, setPanelWidth] = useState(600);
   const [isResizing, setIsResizing] = useState(false);
@@ -122,18 +134,12 @@ export default function Console() {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [activeDevice?.consoleLogs]);
 
-  // Load history from localStorage
-  useEffect(() => {
-    if (!historyKey) return;
-    try {
-      const raw = localStorage.getItem(historyKey);
-      // Each console has its own history.
-      setHistory(raw ? JSON.parse(raw) : []);
-      setHistoryIndex(null);
-    } catch {
-      // ignore
-    }
-  }, [historyKey]);
+  // Each console has its own history, loaded when the console changes.
+  if (historyKey !== historyLoadedFor) {
+    setHistoryLoadedFor(historyKey);
+    setHistory(readConsoleHistory(historyKey));
+    setHistoryIndex(null);
+  }
 
   // Sync profile
   useEffect(() => {
@@ -148,43 +154,39 @@ export default function Console() {
     [activeDevice]
   );
 
+  const activeView = activeDevice?.cliState.view;
   const baseSuggestions = useMemo(() => {
-    if (!vendorProfile || !activeDevice?.cliState.view) return [];
-    return getVendorBaseSuggestions(vendorProfile, activeDevice.cliState.view);
-  }, [vendorProfile, activeDevice?.cliState.view]);
+    if (!vendorProfile || !activeView) return [];
+    return getVendorBaseSuggestions(vendorProfile, activeView);
+  }, [vendorProfile, activeView]);
 
-  // Autocomplete & Ghost Suggestion
-  useEffect(() => {
-    if (!input.trim()) {
-      setMatches([]);
-      setShowDropdown(false);
-      setGhostSuggestion(null);
-      return;
-    }
+  // Autocomplete: derived from the typed text.
+  const matches = useMemo<AutocompleteItem[]>(() => {
+    if (!input.trim()) return [];
     const prefix = input.toLowerCase();
-    const list = baseSuggestions
+    return baseSuggestions
       .filter(cmd => cmd.toLowerCase().startsWith(prefix))
       .slice(0, 8)
       .map(cmd => ({
         command: cmd,
         description: commandDescriptions[cmd]
       }));
-
-    setMatches(list);
-    setMatchIndex(0);
-    setShowDropdown(list.length > 0 && input.length > 2);
-
-    if (list.length > 0) {
-      const firstMatch = list[0].command;
-      if (firstMatch.toLowerCase().startsWith(input.toLowerCase())) {
-        setGhostSuggestion(firstMatch.slice(input.length));
-      } else {
-        setGhostSuggestion(null);
-      }
-    } else {
-      setGhostSuggestion(null);
-    }
   }, [input, baseSuggestions]);
+
+  // A new text starts with the first suggestion and an open dropdown.
+  if (input !== matchInput) {
+    setMatchInput(input);
+    setMatchIndex(0);
+    setDismissed(false);
+  }
+
+  const showDropdown = matches.length > 0 && input.length > 2 && !dismissed;
+  const ghostSuggestion = useMemo<string | null>(() => {
+    const first = matches[0]?.command;
+    if (first === undefined || !first.toLowerCase().startsWith(input.toLowerCase())) return null;
+    const rest = first.slice(input.length);
+    return rest.length > 0 ? rest : null;
+  }, [matches, input]);
 
 
   useEffect(() => {
@@ -217,7 +219,7 @@ export default function Console() {
     setHistoryIndex(null);
     setPicked(false);
     setInput('');
-    setShowDropdown(false);
+    setDismissed(true);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -225,11 +227,10 @@ export default function Console() {
       if (ghostSuggestion) {
         e.preventDefault();
         setInput(input + ghostSuggestion);
-        setGhostSuggestion(null);
       } else if (matches.length > 0) {
         e.preventDefault();
         setInput(matches[matchIndex].command);
-        setShowDropdown(false);
+        setDismissed(true);
       }
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
@@ -246,7 +247,7 @@ export default function Console() {
     } else if (e.key === 'Enter' && enterTakesSuggestion(showDropdown, picked)) {
       e.preventDefault();
       setInput(matches[matchIndex].command);
-      setShowDropdown(false);
+      setDismissed(true);
       setPicked(false);
     } else if (e.key === 'l' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
@@ -492,7 +493,7 @@ export default function Console() {
                           )}
                           onClick={() => {
                             setInput(m.command);
-                            setShowDropdown(false);
+                            setDismissed(true);
                             inputRef.current?.focus();
                           }}
                         >
