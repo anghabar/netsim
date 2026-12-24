@@ -270,13 +270,6 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="h-8 w-px bg-white/5" />
-          <div className="flex flex-col items-end">
-            <span className="text-[8px] font-black text-zinc-800 uppercase tracking-[0.3em]">Hardware Auth</span>
-            <span className="text-[10px] italic font-black text-zinc-600">SUPRA-V2.5-QUALIFIED</span>
-          </div>
-        </div>
       </div>
     </div>
   );

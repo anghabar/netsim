@@ -18,7 +18,8 @@ import { FeaturePanelHost } from './components/tools/FeaturePanelHost';
 import { ShareLinkGate } from './features/share-link/ShareLinkGate';
 
 // Icons
-import { LayoutGrid, Map as MapIcon } from 'lucide-react';
+import { Keyboard, LayoutGrid, Map as MapIcon } from 'lucide-react';
+import { HotkeysModal } from './components/HotkeysModal';
 
 // Views
 import { RackView } from './components/Network/Rack/RackView';
@@ -135,6 +136,18 @@ function Simulator() {
 
           {/* Feature panels */}
           <ToolsMenu />
+
+          {/* Keyboard shortcuts: the only way to open the list */}
+          <button
+            type="button"
+            onClick={uiState.hotkeysModal.open}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts"
+            className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 text-zinc-500 hover:text-white hover:bg-white/5 bg-white/5 border border-white/5"
+          >
+            <Keyboard size={13} strokeWidth={2.5} aria-hidden="true" />
+            <span className="hidden lg:inline">Keys</span>
+          </button>
         </div>
 
         {/* Content Views */}
@@ -154,7 +167,6 @@ function Simulator() {
               showMiniMap={uiState.showMiniMap}
               devices={topologyActions.devices}
               activeConsoleId={activeConsoleId}
-              hotkeysModal={uiState.hotkeysModal}
               showOnboarding={false}
               completeOnboarding={() => { }}
               skipOnboarding={() => { }}
@@ -170,6 +182,8 @@ function Simulator() {
       />
 
       <FeaturePanelHost />
+
+      <HotkeysModal isOpen={uiState.hotkeysModal.isOpen} onClose={uiState.hotkeysModal.close} />
 
       <ShareLinkGate />
     </div>

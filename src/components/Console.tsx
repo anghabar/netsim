@@ -187,6 +187,21 @@ export default function Console() {
   }, [input, baseSuggestions]);
 
 
+  useEffect(() => {
+    if (!isResizing) return;
+    const handleMouseMove = (e: MouseEvent) => {
+      const newWidth = window.innerWidth - e.clientX;
+      setPanelWidth(Math.max(400, Math.min(1000, newWidth)));
+    };
+    const handleMouseUp = () => setIsResizing(false);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing]);
+
   if (!activeConsoleId && openConsoleIds.length === 0) return null;
 
   const persistHistory = (next: string[]) => {
@@ -263,28 +278,13 @@ export default function Console() {
     setIsResizing(true);
   };
 
-  useEffect(() => {
-    if (!isResizing) return;
-    const handleMouseMove = (e: MouseEvent) => {
-      const newWidth = window.innerWidth - e.clientX;
-      setPanelWidth(Math.max(400, Math.min(1000, newWidth)));
-    };
-    const handleMouseUp = () => setIsResizing(false);
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isResizing]);
-
   return (
     <div
       className={cn(
-        "flex flex-col bg-[#0b0c0d]/95 backdrop-blur-xl font-mono text-[13px] border-l border-white/[0.08] relative shadow-[-10px_0_30px_rgba(0,0,0,0.5)] transition-all",
+        "flex flex-col min-w-0 max-w-full bg-[#0b0c0d]/95 backdrop-blur-xl font-mono text-[13px] border-l border-white/[0.08] relative shadow-[-10px_0_30px_rgba(0,0,0,0.5)] transition-all",
         isFullHeight ? "h-screen" : "h-full"
       )}
-      style={{ width: panelWidth }}
+      style={{ width: panelWidth, maxWidth: '100%' }}
     >
       {/* Network Cable Background Decorator */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-netsim-cyan/5 blur-[120px] pointer-events-none rounded-full -mr-32 -mt-32" />
@@ -343,7 +343,7 @@ export default function Console() {
 
       {/* Breadcrumbs & Actions Area */}
       {activeDevice && (
-        <div className="flex justify-between items-center px-5 py-3 bg-white/[0.02] border-b border-white/[0.05] relative overflow-hidden">
+        <div className="flex flex-wrap justify-between items-center gap-2 px-5 py-3 bg-white/[0.02] border-b border-white/[0.05] relative overflow-hidden">
           <div className="flex items-center gap-3 text-[10px] z-10">
             <div className="flex items-center gap-2 px-2 py-1 bg-black/40 rounded-lg border border-white/[0.05]">
               <Monitor size={10} className="text-netsim-cyan" />
@@ -363,9 +363,9 @@ export default function Console() {
             )}
           </div>
 
-          <div className="flex items-center gap-5 z-10">
+          <div className="flex flex-wrap items-center gap-3 z-10 min-w-0">
             <Badge variant="cyan" size="sm" dot glow className="bg-netsim-cyan/10 border-netsim-cyan/20">
-              {vendorProfile?.label || 'GE-HUAWEI'}
+              {activeDevice.vendor === 'PC' ? 'PC terminal' : (vendorProfile?.label ?? 'Console')}
             </Badge>
 
             <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/5">
@@ -402,13 +402,12 @@ export default function Console() {
         ) : (
           <div className="reveal-animation">
             <div className="text-[11px] text-zinc-500 mb-8 p-4 glass-card border-l-netsim-cyan/50 bg-netsim-cyan/5">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-netsim-cyan font-black tracking-widest text-xs">NETSIM CLI OS v2.5.0_SUPRA</span>
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <span className="text-netsim-cyan font-black tracking-widest text-xs">NETSIM CONSOLE</span>
                 <span className="text-[9px] font-bold border border-white/10 px-2 py-0.5 rounded-full">{activeDevice.vendor.toUpperCase()} PLATFORM</span>
               </div>
               <div className="flex flex-col gap-1 text-[10px]">
                 <p className="opacity-80">CONNECTED: <span className="text-white">{new Date().toLocaleString()}</span></p>
-                <p className="opacity-80">ENCRYPTION: <span className="text-emerald-500 font-bold">AES-256 GCM</span></p>
                 <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help, &quot;display this&quot; for context-aware configuration.</p>
               </div>
             </div>
@@ -520,7 +519,6 @@ export default function Console() {
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
                       TERMINAL_READY
                     </span>
-                    <span>SESSION_TOKEN: <span className="text-zinc-400">NS-{activeDevice.id.slice(0, 6).toUpperCase()}</span></span>
                   </div>
                 </div>
               </form>
@@ -534,14 +532,12 @@ export default function Console() {
         <div className="flex gap-6 items-center">
           <div className="flex items-center gap-2">
             <div className="animate-traffic-flow bg-netsim-cyan h-[2px] w-8 rounded-full" />
-            <span>SYNC_NORMAL</span>
+            <span>Session in this browser</span>
           </div>
           <span className="text-zinc-800">|</span>
           <span>Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
         </div>
         <div className="flex gap-5">
-          <span className="text-netsim-cyan drop-shadow-[0_0_5px_rgba(41,217,255,0.3)]">VRP ARCHITECTURE</span>
-          <span className="text-zinc-700">|</span>
           <span className="hover:text-white cursor-pointer transition-colors group">
             Ctrl+L <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
           </span>

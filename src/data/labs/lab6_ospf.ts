@@ -1,7 +1,7 @@
 import { Lab, LabValidationContext } from '../../types/NetworkTypes.js';
 
 export const lab6: Lab = {
-    id: 'ospf-single-area',
+    id: 'ospf-single-area-classic',
     title: 'Dynamic Routing with OSPF',
     description: 'Configure OSPF in a single area to automate route exchange between multiple routers',
     difficulty: 'basic',

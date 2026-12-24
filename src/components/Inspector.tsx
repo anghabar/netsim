@@ -70,6 +70,13 @@ export function Inspector() {
   const [lastDeviceId, setLastDeviceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('status');
 
+  // Remember the last console device, so the inspector keeps showing it after the console closes.
+  const [seenConsoleId, setSeenConsoleId] = useState<string | null>(null);
+  if (activeConsoleId && activeConsoleId !== seenConsoleId) {
+    setSeenConsoleId(activeConsoleId);
+    setLastDeviceId(activeConsoleId);
+  }
+
   const info = useMemo(() => {
     if (selectedPort) {
       const dev = devices.find(d => d.id === selectedPort.deviceId);
@@ -78,13 +85,11 @@ export function Inspector() {
     }
     if (activeConsoleId) {
       const dev = devices.find(d => d.id === activeConsoleId);
-      setLastDeviceId(activeConsoleId);
       return { dev, port: undefined, kind: 'device' as const };
     }
     if (lastDeviceId) {
       const dev = devices.find(d => d.id === lastDeviceId);
       if (dev) return { dev, port: undefined, kind: 'device' as const };
-      else setLastDeviceId(null);
     }
     return null;
   }, [devices, selectedPort, activeConsoleId, lastDeviceId]);
@@ -128,7 +133,9 @@ export function Inspector() {
           setPos(parsed);
           return;
         }
-      } catch { }
+      } catch {
+        // A saved position that cannot be read is ignored; the default position is used.
+      }
     }
     const x = window.innerWidth - 380;
     const y = 80;
@@ -379,12 +386,12 @@ export function Inspector() {
             {/* Routing / Protocol Info */}
             <div className="space-y-3 p-4 glass-card bg-netsim-purple/5 border-netsim-purple/20 rounded-3xl">
               <span className="text-[10px] font-black text-netsim-purple uppercase tracking-widest flex items-center gap-2">
-                <ShieldCheck size={12} /> Live Telemetry
+                <ShieldCheck size={12} /> Routing status
               </span>
               <div className="grid grid-cols-2 gap-4 pt-1">
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-bold text-zinc-500 uppercase">OSPF Area</span>
-                  <span className="text-sm font-black text-white">{dev.ospfEnabled ? 'Area 0.0.0.0' : 'Disconnected'}</span>
+                  <span className="text-[9px] font-bold text-zinc-500 uppercase">OSPF</span>
+                  <span className="text-sm font-black text-white">{dev.ospfEnabled ? 'Running' : 'Not running'}</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[9px] font-bold text-zinc-500 uppercase">Route Entries</span>

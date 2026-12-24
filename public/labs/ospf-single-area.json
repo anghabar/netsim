@@ -62,8 +62,8 @@
         "Example on R1: ospf 1 area 0 network 192.0.2.0 0.0.0.3 and ospf 1 area 0 network 203.0.113.0 0.0.0.127. R2 has the two link networks (192.0.2.0/30 and 198.51.100.0/30). R3 has 198.51.100.0/30 and 203.0.113.128/25."
       ],
       "criteria": [
-        { "type": "ospf-adjacency", "a": "R1", "b": "R2", "label": "R1 and R2 are OSPF neighbours" },
-        { "type": "ospf-adjacency", "a": "R2", "b": "R3", "label": "R2 and R3 are OSPF neighbours" }
+        { "type": "ospf-adjacency", "a": "R1", "b": "R2", "area": 0, "label": "R1 and R2 are OSPF neighbours" },
+        { "type": "ospf-adjacency", "a": "R2", "b": "R3", "area": 0, "label": "R2 and R3 are OSPF neighbours" }
       ]
     },
     {

@@ -98,8 +98,13 @@ export function parseCriterion(value: unknown): Criterion | null {
     }
     case 'ospf-adjacency': {
       if (a === undefined || b === undefined) return null;
-      const area = text(value, 'area', 15);
-      if (area === undefined) return { type, label, a, b };
+      // The format documents the area as a number (0 or 1); a text form ("0") is accepted too.
+      const rawArea = value.area;
+      const area = typeof rawArea === 'number' && Number.isInteger(rawArea) && rawArea >= 0
+        ? String(rawArea)
+        : text(value, 'area', 15);
+      if (rawArea === undefined) return { type, label, a, b };
+      if (area === undefined) return null;
       return AREA_ID.test(area) ? { type, label, a, b, area } : null;
     }
     case 'ospf-route': {

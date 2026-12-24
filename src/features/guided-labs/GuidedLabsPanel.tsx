@@ -6,6 +6,7 @@ import { isLabInProgress } from '../../store/topologyAutosave';
 import { getActiveLab, setActiveLab } from './domain/activeLab';
 import { describeLoadError, LAB_LISTINGS, loadGuidedLab, type LabFetcher } from './domain/catalog';
 import { evaluateLab } from './domain/criteria';
+import { ALL_LABS } from '../../data/labs/index';
 import { loadActiveLab, loadProgress, recordCheck, saveActiveLab, saveProgress, type GuidedProgress } from './domain/progress';
 import { buildGuidedLabTopology } from './domain/setup';
 import type { GuidedLab, LabCheckResult } from './domain/types';
@@ -142,6 +143,36 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
             );
           })}
         </ul>
+        {ALL_LABS.length > 0 && (
+          <section aria-labelledby="scenario-labs-heading" className="space-y-2 border-t border-white/10 pt-3">
+            <h3 id="scenario-labs-heading" className="text-xs font-bold uppercase tracking-widest text-zinc-400">
+              Scenario labs
+            </h3>
+            <p className="text-xs leading-snug text-zinc-400">
+              Older labs that you finish by typing commands in the consoles. They open in their own window.
+            </p>
+            <ul className="space-y-2">
+              {ALL_LABS.map((scenario) => (
+                <li key={scenario.id} className="min-w-0 rounded-xl border border-white/10 bg-black/30 p-3">
+                  <p className="break-words text-sm font-semibold text-white">{scenario.title}</p>
+                  <p className="mt-1 break-words text-xs text-zinc-300">{scenario.description}</p>
+                  <button
+                    type="button"
+                    disabled={labRunning}
+                    onClick={() => {
+                      const store = useNetworkStore.getState();
+                      store.startLab(scenario.id, false);
+                      store.setShowLabsPanel(true);
+                    }}
+                    className="mt-2 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-50"
+                  >
+                    Open scenario lab
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     );
   }
