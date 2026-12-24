@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Modal } from './UI/Modal';
 import { Keyboard, X } from 'lucide-react';
 import { cn } from '../utils/cn';
@@ -8,7 +7,7 @@ interface HotkeysModalProps {
   onClose: () => void;
 }
 
-interface HotkeyGroup {
+export interface HotkeyGroup {
   title: string;
   shortcuts: {
     keys: string[];
@@ -16,40 +15,40 @@ interface HotkeyGroup {
   }[];
 }
 
-const hotkeyGroups: HotkeyGroup[] = [
+/** Every shortcut listed here is handled in the code (Hotkeys.tsx, Console.tsx, Modal.tsx). */
+export const hotkeyGroups: HotkeyGroup[] = [
   {
     title: 'General',
     shortcuts: [
-      { keys: ['Ctrl', 'K'], description: 'Open Command Palette' },
-      { keys: ['Ctrl', '?'], description: 'Show keyboard shortcuts' },
-      { keys: ['Ctrl', 'Shift', 'S'], description: 'Quick add switch' },
-      { keys: ['Escape'], description: 'Close active panel' },
+      { keys: ['Ctrl', 'Shift', 'S'], description: 'Add a switch to the canvas' },
+      { keys: ['Ctrl', 'A'], description: 'Select all devices and cables (not while typing)' },
+      { keys: ['Esc'], description: 'Close the open window or panel' },
     ],
   },
   {
-    title: 'Canvas Navigation',
+    title: 'Canvas',
     shortcuts: [
-      { keys: ['Ctrl', '0'], description: 'Fit View' },
-      { keys: ['Ctrl', '+'], description: 'Zoom in' },
+      { keys: ['Ctrl', '0'], description: 'Fit the whole network on screen' },
+      { keys: ['Ctrl', '='], description: 'Zoom in' },
       { keys: ['Ctrl', '-'], description: 'Zoom out' },
-      { keys: ['Click + Drag'], description: 'Pan Canvas' },
+      { keys: ['Drag'], description: 'Drag on an empty part of the canvas to move the view' },
     ],
   },
   {
     title: 'Devices',
     shortcuts: [
-      { keys: ['Double click'], description: 'Open CLI console' },
-      { keys: ['Click on port'], description: 'Select port' },
-      { keys: ['Drag port'], description: 'Create connection' },
+      { keys: ['Double-click'], description: 'Open the console of a device' },
+      { keys: ['Drag from a port'], description: 'Drag from one port to another to add a cable' },
     ],
   },
   {
-    title: 'CLI Console',
+    title: 'Console',
     shortcuts: [
-      { keys: ['Tab'], description: 'Autocomplete command' },
-      { keys: ['↑', '↓'], description: 'Command history' },
-      { keys: ['Ctrl', 'K'], description: 'Close console' },
-      { keys: ['Enter'], description: 'Execute command' },
+      { keys: ['Tab'], description: 'Complete the command you are typing' },
+      { keys: ['↑', '↓'], description: 'Go back and forward through earlier commands' },
+      { keys: ['Enter'], description: 'Run the command' },
+      { keys: ['Ctrl', 'L'], description: 'Clear the console output' },
+      { keys: ['Ctrl', 'C'], description: 'Clear the line you are typing' },
     ],
   },
 ];
@@ -70,9 +69,7 @@ function Kbd({ children }: { children: string }) {
   );
 }
 
-/**
- * Modern Hotkeys help modal - Pure Tailwind implementation.
- */
+/** Lists the keyboard shortcuts. Opened from the "Keyboard shortcuts" button in the top toolbar. */
 export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="full" showCloseButton={false}>
@@ -80,20 +77,20 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
       <div className="flex items-center justify-between -mx-6 -mt-4 px-6 py-4 bg-white/[0.02] border-b border-white/5">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-accent-500/10 border border-accent-500/20 rounded-xl">
-            <Keyboard className="w-6 h-6 text-accent-400" />
+            <Keyboard className="w-6 h-6 text-accent-400" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Keyboard Shortcuts</h2>
-            <p className="text-xs text-zinc-500">
-              Master NetSim with quick commands
-            </p>
+            <h2 className="text-lg font-bold text-white">Keyboard shortcuts</h2>
+            <p className="text-xs text-zinc-500">Quick keys for the canvas and the console</p>
           </div>
         </div>
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close keyboard shortcuts"
           className="p-2 rounded-lg text-zinc-500 hover:text-white hover:bg-white/5 transition-colors"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
 
@@ -105,25 +102,21 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
               {group.title}
             </h3>
             <div className="space-y-2">
-              {group.shortcuts.map((sh, i) => (
+              {group.shortcuts.map((sh) => (
                 <div
-                  key={i}
+                  key={sh.description}
                   className={cn(
                     'flex items-center justify-between gap-4',
                     'px-3 py-2 rounded-lg',
                     'bg-white/[0.03] border border-white/[0.03]'
                   )}
                 >
-                  <span className="text-xs font-medium text-zinc-400">
-                    {sh.description}
-                  </span>
-                  <div className="flex items-center gap-1">
+                  <span className="text-xs font-medium text-zinc-400">{sh.description}</span>
+                  <div className="flex items-center gap-1 shrink-0">
                     {sh.keys.map((k, j) => (
                       <span key={j} className="flex items-center">
                         <Kbd>{k}</Kbd>
-                        {j < sh.keys.length - 1 && (
-                          <span className="mx-1 text-zinc-600 text-[10px]">+</span>
-                        )}
+                        {j < sh.keys.length - 1 && <span className="mx-1 text-zinc-600 text-[10px]">+</span>}
                       </span>
                     ))}
                   </div>
@@ -133,40 +126,6 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
           </div>
         ))}
       </div>
-
-      {/* Footer */}
-      <div className="-mx-6 -mb-4 mt-6 px-6 py-3 bg-black/20 border-t border-white/5 text-center">
-        <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
-          Press{' '}
-          <span className="font-bold text-accent-400">CTRL + ?</span> to see
-          this help at any time
-        </p>
-      </div>
     </Modal>
   );
-}
-
-/**
- * Hook to manage Hotkeys Modal state and global listener.
- */
-export function useHotkeysModal() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === '?') {
-        e.preventDefault();
-        setIsOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
-
-  return {
-    isOpen,
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
-    toggle: () => setIsOpen((prev) => !prev),
-  };
 }

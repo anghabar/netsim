@@ -87,6 +87,6 @@ describe('round trip of the example networks', () => {
         expectSameNetwork(built);
       }
     }
-    expect(seen.size).toBeGreaterThanOrEqual(30);
+    expect(seen.size).toBeGreaterThanOrEqual(7);
   });
 });

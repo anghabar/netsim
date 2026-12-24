@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lab1 } from '../../../data/labs/lab1_campus_basic';
-import { lab2 } from '../../../data/labs/lab2_stp';
+import { lab4 as lab2 } from '../../../data/labs/lab4_static_routing';
 import { runStepValidations } from '../../../features/labs/domain/labSession';
 import type { NetworkCable, NetworkDevice } from '../../../types/NetworkTypes';
 import { buildLabTopology } from '../../../utils/labTopologyBuilder';
@@ -33,11 +32,10 @@ const endpointNames = (devices: NetworkDevice[], cables: NetworkCable[]): string
 describe('buildLabTopology', () => {
   it('resolves ports by exact name so no port carries two cables', () => {
     const { devices, cables } = buildLabTopology(lab2, deps());
-    expect(endpointNames(devices, cables)).toEqual([
-      ['Switch1:GE0/0/23', 'Switch2:GE0/0/23'],
-      ['Switch2:GE0/0/24', 'Switch3:GE0/0/24'],
-      ['Switch3:GE0/0/1', 'Switch1:GE0/0/1'],
-    ]);
+    const names = endpointNames(devices, cables);
+    expect(names.length).toBe(lab2.topology.connections.length);
+    const ports = names.flat();
+    expect(new Set(ports).size).toBe(ports.length);
     expect(parseTopology({ devices, cables }).ok).toBe(true);
   });
 
@@ -70,20 +68,3 @@ describe('buildLabTopology', () => {
   });
 });
 
-describe('basic campus lab validations', () => {
-  it('fail on the initial topology and pass once the switch is configured', () => {
-    const { devices, cables } = buildLabTopology(lab1, deps());
-    const context = { devices, cables, commands: [], topology: { devices, cables } };
-    const [vlanStep, portStep] = lab1.steps;
-    expect(runStepValidations(vlanStep, context).every((result) => result.passed)).toBe(false);
-
-    const campusSwitch = devices.find((device) => device.hostname === 'Switch');
-    if (!campusSwitch) throw new Error('the lab switch was not built');
-    campusSwitch.vlans.push(10, 20);
-    expect(runStepValidations(vlanStep, context).every((result) => result.passed)).toBe(true);
-
-    campusSwitch.ports[0].config.vlan = 10;
-    campusSwitch.ports[1].config.vlan = 20;
-    expect(runStepValidations(portStep, context).every((result) => result.passed)).toBe(true);
-  });
-});

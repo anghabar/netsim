@@ -14,7 +14,6 @@ import { cn } from '../../utils/cn';
 
 // Lazy load heavy panels
 const Console = lazy(() => import('../Console'));
-const HotkeysModal = lazy(() => import('../HotkeysModal').then(mod => ({ default: mod.HotkeysModal })));
 const Onboarding = lazy(() => import('../Onboarding').then(mod => ({ default: mod.Onboarding })));
 const Inspector = lazy(() => import('../Inspector').then(mod => ({ default: mod.Inspector })));
 // Removed: Automation, Replay, Flashcards panels
@@ -52,7 +51,6 @@ interface SimulatorCanvasProps {
     showMiniMap: boolean;
     devices: any[];
     activeConsoleId: string | null;
-    hotkeysModal: any;
     showOnboarding: boolean;
     completeOnboarding: () => void;
     skipOnboarding: () => void;
@@ -63,7 +61,7 @@ interface SimulatorCanvasProps {
 export default function SimulatorCanvas({
     nodes, edges, onNodesChange, onEdgeDoubleClick,
     shouldRenderMiniMap, showMiniMap, devices,
-    /* activeConsoleId, */ hotkeysModal,
+    /* activeConsoleId, */
     showOnboarding, completeOnboarding, skipOnboarding,
     handleAddDevice, onNodeDoubleClick
 }: SimulatorCanvasProps) {
@@ -238,8 +236,8 @@ export default function SimulatorCanvas({
             {hasOpenConsoles && (
                 <div
                     className={cn(
-                        'absolute right-0 top-0 bottom-0 z-[1100] animate-fade-in-right',
-                        'w-full md:w-[600px]',
+                        'absolute right-0 top-20 bottom-0 z-[1100] animate-fade-in-right',
+                        'w-full max-w-full md:w-[600px]',
                         'glass-panel-dark border-l border-white/10 shadow-[-30px_0_100px_rgba(0,0,0,0.8)]',
                         'flex flex-col overflow-clip'
                     )}
@@ -259,7 +257,6 @@ export default function SimulatorCanvas({
             </Suspense>
 
             <Suspense fallback={null}>
-                <HotkeysModal isOpen={hotkeysModal.isOpen} onClose={hotkeysModal.close} />
             </Suspense>
 
             {showOnboarding && (
