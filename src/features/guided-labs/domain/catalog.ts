@@ -45,6 +45,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'Make two LANs reach each other through a point-to-point link by writing static routes on both routers.',
   },
   {
+    id: 'backup-static-route',
+    title: 'Backup static route between two offices',
+    level: 'intermediate',
+    minutes: 30,
+    summary: 'Two links join the offices. Write static routes on both routers, then add a backup route with a higher preference that takes over when the main link is shut.',
+  },
+  {
     id: 'inter-vlan-routing',
     title: 'Routing between VLANs',
     level: 'beginner',

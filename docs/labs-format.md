@@ -122,10 +122,16 @@ OSPF is configured with single-line commands in system view:
 `network` entries in the device's `ospfLsdb`.
 
 - **IP reachability** (`domain/l3.ts`): a packet is followed hop by hop. A device
-  uses the longest matching prefix among its connected networks, the routes it
-  learned through OSPF, its static routes and its default gateway (on equal
-  prefix lengths the earlier of that list wins, and among static routes the
-  first one written). A static route to 0.0.0.0/0 acts as a default route. The next hop must be an address on a shared
+  uses the usable route with the longest matching prefix, then the lowest
+  preference, then the lowest metric. Connected networks have preference 0,
+  OSPF routes 10 on Huawei and 110 on other vendors, a static route the value
+  typed with `preference <1-255>` (default 60; the IOS form
+  `ip route <net> <mask> <next-hop> <distance>` defaults to 1), and a
+  host's default gateway 60. Equal routes keep the order they were written or
+  learned in, so the first one wins. A route is usable only when its exit
+  interface is up and, when its next hop is on a connected link, that next hop
+  is up; a next hop that no device owns is still used, and the packet is lost.
+  The routing table lists only the routes in use, one per destination. A static route to 0.0.0.0/0 acts as a default route. The next hop must be an address on a shared
   segment: a direct cable, switches in the same VLAN between the two, or a VLAN
   interface of the switch the host is cabled to. Access list rules are matched
   in order like the simulator does (first match; only `deny` blocks) on the
