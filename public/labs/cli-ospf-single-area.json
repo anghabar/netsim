@@ -60,7 +60,13 @@
       ],
       "criteria": [
         { "type": "ospf-adjacency", "a": "R1", "b": "R2", "area": 0, "label": "R1 and R2 are OSPF neighbours in area 0" },
-        { "type": "ospf-adjacency", "a": "R2", "b": "R3", "area": 0, "label": "R2 and R3 are OSPF neighbours in area 0" }
+        { "type": "ospf-adjacency", "a": "R2", "b": "R3", "area": 0, "label": "R2 and R3 are OSPF neighbours in area 0" },
+        { "type": "ospf-network", "device": "R1", "prefix": "198.51.100.0/30", "area": 0, "label": "R1 advertises 198.51.100.0/30 in area 0" },
+        { "type": "ospf-network", "device": "R1", "prefix": "192.0.2.0/24", "area": 0, "label": "R1 advertises its LAN 192.0.2.0/24 in area 0" },
+        { "type": "ospf-network", "device": "R2", "prefix": "198.51.100.0/30", "area": 0, "label": "R2 advertises 198.51.100.0/30 in area 0" },
+        { "type": "ospf-network", "device": "R2", "prefix": "198.51.100.4/30", "area": 0, "label": "R2 advertises 198.51.100.4/30 in area 0" },
+        { "type": "ospf-network", "device": "R3", "prefix": "198.51.100.4/30", "area": 0, "label": "R3 advertises 198.51.100.4/30 in area 0" },
+        { "type": "ospf-network", "device": "R3", "prefix": "203.0.113.0/24", "area": 0, "label": "R3 advertises its LAN 203.0.113.0/24 in area 0" }
       ]
     },
     {

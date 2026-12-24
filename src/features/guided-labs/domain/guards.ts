@@ -107,6 +107,17 @@ export function parseCriterion(value: unknown): Criterion | null {
       if (area === undefined) return null;
       return AREA_ID.test(area) ? { type, label, a, b, area } : null;
     }
+    case 'ospf-network': {
+      const prefix = text(value, 'prefix', 18);
+      // The area is a number in the format (0 or 1); a text form ("0") is accepted too.
+      const rawArea = value.area;
+      const area = typeof rawArea === 'number' && Number.isInteger(rawArea) && rawArea >= 0
+        ? String(rawArea)
+        : text(value, 'area', 15);
+      return device !== undefined && prefix !== undefined && isCidr(prefix) && area !== undefined && AREA_ID.test(area)
+        ? { type, label, device, prefix, area }
+        : null;
+    }
     case 'ospf-route': {
       const prefix = text(value, 'prefix', 18);
       return device !== undefined && prefix !== undefined && isCidr(prefix) ? { type, label, device, prefix } : null;

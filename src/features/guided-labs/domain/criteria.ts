@@ -91,6 +91,18 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
           : `${a.hostname} and ${b.hostname} are not OSPF neighbours in area ${criterion.area}.`,
       );
     }
+    case 'ospf-network': {
+      const d = named(criterion.device);
+      if (!d) return miss(criterion, `${criterion.device} was not found.`);
+      const area = view.ospfNetworkArea(d, criterion.prefix);
+      if (area === criterion.area) return pass(criterion);
+      return miss(
+        criterion,
+        area === undefined
+          ? `${d.hostname} does not advertise ${criterion.prefix} in OSPF.`
+          : `${d.hostname} advertises ${criterion.prefix} in area ${area}, not area ${criterion.area}.`,
+      );
+    }
     case 'ospf-route': {
       const d = named(criterion.device);
       if (!d) return miss(criterion, `${criterion.device} was not found.`);

@@ -31,6 +31,8 @@ export interface NetworkView {
   ospfAdjacent: (a: NetworkDevice, b: NetworkDevice, area?: string) => boolean;
   /** Prefixes ("198.51.100.0/24") a router learns from other routers, not its own. */
   ospfLearned: (device: NetworkDevice) => ReadonlySet<string>;
+  /** The OSPF area a router advertises a connected network in ("192.0.2.0/24"), or undefined when it does not. */
+  ospfNetworkArea: (device: NetworkDevice, cidr: string) => string | undefined;
   /** A ping from the device to the address succeeds, request and reply, honouring routes and access lists. */
   ipReachable: IpReachability;
   /** The routes a device uses: one per destination, usable routes only (chosen in l3.ts). */
@@ -414,5 +416,6 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
       );
     },
     ospfLearned,
+    ospfNetworkArea: (d, cidr) => (partsOf.get(d.id) ?? []).find((p) => p.cidr === cidr)?.area,
   };
 }
