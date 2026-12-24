@@ -8,6 +8,7 @@ import { describeLoadError, LAB_LISTINGS, loadGuidedLab, type LabFetcher } from 
 import { evaluateLab } from './domain/criteria';
 import { COMMAND_STYLE_LABEL, commandStylesOf, type CommandStyle } from './domain/commandStyle';
 import { ALL_LABS } from '../../data/labs/index';
+import { openScenarioLab } from './openScenarioLab';
 import { loadActiveLab, loadProgress, recordCheck, saveActiveLab, saveProgress, type GuidedProgress } from './domain/progress';
 import { buildGuidedLabTopology } from './domain/setup';
 import type { GuidedLab, LabCheckResult } from './domain/types';
@@ -25,7 +26,7 @@ function ResultMark({ pass }: { pass: boolean | null }) {
   );
 }
 
-export default function GuidedLabsPanel(_props: FeaturePanelProps) {
+export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const [progress, setProgress] = useState<GuidedProgress>(() => loadProgress(useNetworkStore.getState().runtime.storage));
   const [lab, setLab] = useState<GuidedLab | null>(
     () => getActiveLab() ?? loadActiveLab(useNetworkStore.getState().runtime.storage),
@@ -94,6 +95,18 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
     setLab(loaded.value);
     setResult(null);
     setHints({});
+  };
+
+  const startScenario = (id: string): void => {
+    const { devices, cables } = useNetworkStore.getState();
+    // Same rule as the guided labs: replacing a non-empty canvas needs a second click.
+    if ((devices.length > 0 || cables.length > 0) && confirmId !== `scenario:${id}`) {
+      setConfirmId(`scenario:${id}`);
+      return;
+    }
+    setConfirmId(null);
+    openScenarioLab(id);
+    onClose();
   };
 
   const check = (): void => {
@@ -186,7 +199,7 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
               Scenario labs
             </h3>
             <p className="text-xs leading-snug text-zinc-400">
-              Older labs that you finish by typing commands in the consoles. They open in their own window.
+              Older labs that you finish by typing commands in the consoles. Each one loads its topology and shows its steps.
             </p>
             <ul className="space-y-2">
               {ALL_LABS.map((scenario) => (
@@ -196,14 +209,10 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
                   <button
                     type="button"
                     disabled={labRunning}
-                    onClick={() => {
-                      const store = useNetworkStore.getState();
-                      store.startLab(scenario.id, false);
-                      store.setShowLabsPanel(true);
-                    }}
+                    onClick={() => startScenario(scenario.id)}
                     className="mt-2 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-50"
                   >
-                    Open scenario lab
+                    {confirmId === `scenario:${scenario.id}` ? 'Replace canvas and start' : 'Open scenario lab'}
                   </button>
                 </li>
               ))}
