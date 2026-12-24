@@ -31,9 +31,9 @@
       "title": "Address the port that faces PC1",
       "description": "Give the router port that faces PC1 the address 192.0.2.1 with a mask of 255.255.255.0, and make sure the port is switched on.",
       "hints": [
-        "Select the port first: interface GigabitEthernet0/0/0",
-        "Set the address and the mask: ip address 192.0.2.1 255.255.255.0",
-        "A port that is switched off does not answer. Enter no shutdown on it, then check with show ip interface brief."
+        "Type configure terminal, then select the port: interface GigabitEthernet0/0/0",
+        "Set the address and the mask: configure terminal, then interface GigabitEthernet0/0/0, then ip address 192.0.2.1 255.255.255.0",
+        "A port that is switched off does not answer. Type configure terminal, then interface GigabitEthernet0/0/0, then no shutdown, then end, and check with show ip interface brief."
       ],
       "criteria": [
         { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.1", "label": "PC1 reaches the router address 192.0.2.1" }
@@ -44,7 +44,7 @@
       "title": "Address the port that faces PC2",
       "description": "Give the other router port the address 198.51.100.1 with a mask of 255.255.255.0, and switch it on.",
       "hints": [
-        "Use the same steps on the other port: interface GigabitEthernet0/0/1",
+        "Use the same steps on the other port: configure terminal, then interface GigabitEthernet0/0/1",
         "The address is 198.51.100.1 and the mask is 255.255.255.0."
       ],
       "criteria": [

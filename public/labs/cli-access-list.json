@@ -33,9 +33,9 @@
       "title": "Block PC1 from the server network",
       "description": "PC1 at 192.0.2.10 must not reach the network 198.51.100.0/24. Write an extended access list with two entries: deny PC1 to that network, then permit all other IP traffic. Apply it to the port that PC1 uses, for traffic coming in.",
       "hints": [
-        "Entries use the list number 110: access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255",
-        "Keep the second entry: access-list 110 permit ip any any",
-        "Apply it on the port that PC1 is connected to, in the in direction: interface GigabitEthernet0/0/0, then ip access-group 110 in"
+        "Entries use the list number 110: configure terminal, then access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255",
+        "Keep the second entry: configure terminal, then access-list 110 permit ip any any",
+        "Apply it on the port that PC1 is connected to, in the in direction: configure terminal, then interface GigabitEthernet0/0/0, then ip access-group 110 in"
       ],
       "criteria": [
         { "type": "ip-reachable", "from": "PC1", "address": "198.51.100.10", "expected": false, "label": "PC1 cannot reach PC2 (198.51.100.10)" }

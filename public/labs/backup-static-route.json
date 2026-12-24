@@ -54,7 +54,7 @@
       "description": "Do the same on R2 for 198.51.100.0/24, through R1 at 192.0.2.1 on the main link.",
       "hints": [
         "Mirror the route on R1: the destination is the first office LAN and the next hop is R1's main link address.",
-        "Example on R2: ip route-static 198.51.100.0 24 192.0.2.1"
+        "Example on R2: system-view, then ip route-static 198.51.100.0 24 192.0.2.1"
       ],
       "criteria": [
         { "type": "static-route", "device": "R2", "prefix": "198.51.100.0/24", "nextHop": "192.0.2.1", "label": "R2 has a route to 198.51.100.0/24 via 192.0.2.1" }
@@ -66,7 +66,7 @@
       "description": "Add a second route to 203.0.113.0/24 through R2 at 192.0.2.6, on the backup link GE0/0/1. Give it preference 120. A route with a higher preference number is used only when the route with the lower number cannot be used.",
       "hints": [
         "The same destination can have two static routes with different next hops.",
-        "Add the preference at the end: ip route-static 203.0.113.0 24 192.0.2.6 preference 120",
+        "Add the preference at the end: system-view, then ip route-static 203.0.113.0 24 192.0.2.6 preference 120",
         "Check with display ip routing-table: only the main route should be listed for 203.0.113.0/24."
       ],
       "criteria": [
@@ -79,7 +79,7 @@
       "description": "Do the same on R2 for 198.51.100.0/24: a backup through R1 at 192.0.2.5 with preference 120.",
       "hints": [
         "The reply needs a route back as well, so R2 needs its own backup.",
-        "Example on R2: ip route-static 198.51.100.0 24 192.0.2.5 preference 120"
+        "Example on R2: system-view, then ip route-static 198.51.100.0 24 192.0.2.5 preference 120"
       ],
       "criteria": [
         { "type": "static-route", "device": "R2", "prefix": "198.51.100.0/24", "nextHop": "192.0.2.5", "preferenceAbove": 60, "label": "R2 has a backup route to 198.51.100.0/24 via 192.0.2.5" }

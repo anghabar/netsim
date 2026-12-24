@@ -44,7 +44,7 @@
       "description": "Put GE0/0/1 (PC1) in VLAN 10 and GE0/0/2 (PC2) in VLAN 20.",
       "hints": [
         "Both ports must be access ports.",
-        "Example: interface GE0/0/1, then port link-type access, then port default vlan 10"
+        "Example: system-view, then interface GE0/0/1, then port link-type access, then port default vlan 10"
       ],
       "criteria": [
         { "type": "port-access-vlan", "device": "SW1", "port": "GE0/0/1", "vlan": 10, "label": "GE0/0/1 is an access port in VLAN 10" },
@@ -57,7 +57,7 @@
       "description": "Each PC already points at a gateway: 192.0.2.1 for VLAN 10 and 198.51.100.1 for VLAN 20. Create a VLAN interface for each VLAN with that address and a /24 mask.",
       "hints": [
         "A VLAN interface is the switch's own address inside a VLAN. It is also the gateway hosts of that VLAN use.",
-        "Example: interface vlanif10, then ip address 192.0.2.1 24, then quit, and the same for vlanif20 with 198.51.100.1 24"
+        "Example: system-view, then interface vlanif10, then ip address 192.0.2.1 24, then quit, and the same for vlanif20 with 198.51.100.1 24"
       ],
       "criteria": [
         { "type": "vlanif-address", "device": "SW1", "vlan": 10, "address": "192.0.2.1", "prefix": 24, "label": "VLAN 10 interface is 192.0.2.1/24" },

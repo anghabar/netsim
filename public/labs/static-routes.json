@@ -51,7 +51,7 @@
       "description": "A ping needs a reply. Give R2 a route to 198.51.100.0/24 through R1 at 192.0.2.1.",
       "hints": [
         "The request can arrive and still fail: the reply has to find its way back.",
-        "Example on R2: ip route-static 198.51.100.0 24 192.0.2.1 (a mask such as 255.255.255.0 works too)"
+        "Example on R2: system-view, then ip route-static 198.51.100.0 24 192.0.2.1 (a mask such as 255.255.255.0 works too)"
       ],
       "criteria": [
         { "type": "static-route", "device": "R2", "prefix": "198.51.100.0/24", "nextHop": "192.0.2.1", "label": "R2 has a route to 198.51.100.0/24 via 192.0.2.1" }

@@ -72,7 +72,7 @@
       "hints": [
         "Rules are matched in order and the first match wins. Traffic that matches no rule is allowed.",
         "So you need two rules: first a permit for TCP port 80, then a deny for everything else to that server.",
-        "Example on R1: acl rule add WEB-OK permit GE0/0/1 in protocol=tcp dstport=80 src=192.0.2.0/24 dst=198.51.100.10/32 and then acl rule add DENY-REST deny GE0/0/1 in src=192.0.2.0/24 dst=198.51.100.10/32"
+        "Example on R1: system-view, then acl rule add WEB-OK permit GE0/0/1 in protocol=tcp dstport=80 src=192.0.2.0/24 dst=198.51.100.10/32 and then acl rule add DENY-REST deny GE0/0/1 in src=192.0.2.0/24 dst=198.51.100.10/32"
       ],
       "criteria": [
         {

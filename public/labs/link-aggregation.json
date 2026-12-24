@@ -41,7 +41,7 @@
       "description": "Add GE0/0/1 and GE0/0/2 to Eth-Trunk 1 on both switches.",
       "hints": [
         "Members are added from the port, not from the group.",
-        "Example: interface GE0/0/1, then eth-trunk 1, then quit, and the same for GE0/0/2"
+        "Example: system-view, then interface GE0/0/1, then eth-trunk 1, then quit, and the same for GE0/0/2"
       ],
       "criteria": [
         { "type": "eth-trunk-members", "device": "SW1", "trunk": "1", "count": 2, "label": "SW1 Eth-Trunk 1 has two member ports" },

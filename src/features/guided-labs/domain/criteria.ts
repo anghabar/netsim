@@ -145,7 +145,7 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
       const result = view.ipv6Ping(from, criterion.address);
       if (result.ok === criterion.expected) return pass(criterion);
       return criterion.expected
-        ? miss(criterion, `${from.hostname} cannot reach ${criterion.address}: ${result.reason}.`)
+        ? miss(criterion, `${from.hostname} cannot reach ${criterion.address}: ${result.reason.replace(/\.+$/, '')}.`)
         : miss(criterion, `${from.hostname} can reach ${criterion.address}, which should not work.`);
     }
     case 'dhcp-lease': {
