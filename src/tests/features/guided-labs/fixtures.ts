@@ -13,6 +13,7 @@ export const LAB_FILE_IDS = [
   'spanning-tree-root',
   'ospf-single-area',
   'static-routes',
+  'backup-static-route',
   'inter-vlan-routing',
   'edge-port-protection',
   'access-list-block-host',
@@ -98,6 +99,10 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   'static-routes': [
     ['R1', ['system-view', 'ip route-static 203.0.113.0 24 192.0.2.2', 'return']],
     ['R2', ['system-view', 'ip route-static 198.51.100.0 255.255.255.0 192.0.2.1', 'return']],
+  ],
+  'backup-static-route': [
+    ['R1', ['system-view', 'ip route-static 203.0.113.0 24 192.0.2.2', 'ip route-static 203.0.113.0 24 192.0.2.6 preference 120', 'return']],
+    ['R2', ['system-view', 'ip route-static 198.51.100.0 24 192.0.2.1', 'ip route-static 198.51.100.0 24 192.0.2.5 preference 120', 'return']],
   ],
   'inter-vlan-routing': [
     ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface vlanif10', 'ip address 192.0.2.1 24', 'quit', 'interface vlanif20', 'ip address 198.51.100.1 24', 'quit', 'return']],
