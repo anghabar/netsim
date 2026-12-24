@@ -121,14 +121,15 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
                 'relative whitespace-nowrap text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
                 // Names over 8 characters are the only ones that may be cut.
                 name.length > 8 && 'overflow-x-clip',
-                // Read by screen readers, but takes no room: the body shows the name.
-                nameInBody && 'sr-only'
+                // The body shows the name. This one keeps its line, so the header does not change height.
+                nameInBody && 'invisible'
               )}
               style={headerNameStyle}
             >
               {name}
             </h3>
-            <div className={cn('node-detail flex items-center gap-2', !nameInBody && 'mt-1')}>
+            {/* Moved up by half the hidden name line and its margin, to sit in the middle of the header. */}
+            <div className={cn('node-detail flex items-center gap-2 mt-1', nameInBody && 'relative -top-[9px]')}>
               <span className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">{modelLabel}</span>
               <Badge variant={isRouter ? 'purple' : 'cyan'} className="text-[8px] h-4 px-1.5 font-black uppercase">
                 {data.model}
@@ -197,9 +198,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         </div>
 
         {nameInBody && (
-          // The header keeps the name for screen readers; this is the readable copy.
           <div
-            aria-hidden="true"
             data-name-overlay
             className="pointer-events-none absolute inset-x-3 top-10 h-[108px] flex items-center justify-center"
           >
