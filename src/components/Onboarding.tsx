@@ -9,8 +9,6 @@ import {
   Terminal,
   Beaker,
   Network,
-  Bot,
-  Settings,
 } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { Button } from './shadcn-ui/button';
@@ -68,27 +66,9 @@ const onboardingSteps: OnboardingStep[] = [
     color: 'text-pink-500',
   },
   {
-    id: 'ai-copilot',
-    title: 'AI Copilot',
-    description:
-      'A network expert by your side. Detects errors in your topology and answers theoretical questions instantly.',
-    target: '[aria-label="Toggle AI Chat"]',
-    icon: <Bot className="w-8 h-8" />,
-    color: 'text-cyan-500',
-  },
-  {
-    id: 'settings',
-    title: 'Customization & API',
-    description:
-      'Integrate your own OpenAI or Anthropic keys in settings to unlock the most advanced AI models.',
-    target: '[href="/settings"]',
-    icon: <Settings className="w-8 h-8" />,
-    color: 'text-slate-400',
-  },
-  {
     id: 'ready',
     title: 'All Set',
-    description: 'Ctrl+K for quick actions, Ctrl+? for help. The network is yours!',
+    description: 'Open a guided lab from the sidebar, or drag a device to the canvas and start.',
     icon: <Sparkles className="w-8 h-8" />,
     color: 'text-amber-500',
   },

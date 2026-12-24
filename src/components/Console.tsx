@@ -543,7 +543,7 @@ export default function Console() {
           <span className="text-netsim-cyan drop-shadow-[0_0_5px_rgba(41,217,255,0.3)]">VRP ARCHITECTURE</span>
           <span className="text-zinc-700">|</span>
           <span className="hover:text-white cursor-pointer transition-colors group">
-            Ctrl+K <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
+            Ctrl+L <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
           </span>
         </div>
       </div>

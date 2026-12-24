@@ -7,13 +7,12 @@
   [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0)
   [![Version](https://img.shields.io/badge/version-1.1.0-blue.svg?style=flat-square)](https://github.com/anghabar/netsim/releases)
   [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
-  [![Rust](https://img.shields.io/badge/Engine-Rust/WASM-orange?style=flat-square&logo=rust)](https://www.rust-lang.org/)
   [![TypeScript](https://img.shields.io/badge/UI-TypeScript-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 
   <p>
-    <strong>Engineered for High-Performance Network Labs.</strong><br>
-    A deterministic simulation engine written in <b>Rust</b> and compiled to <b>WebAssembly</b>.<br>
-    Zero virtualization. Zero latency. 100% Browser-native.
+    <strong>Network labs in your browser.</strong><br>
+    The simulation is written in TypeScript and runs in the page.<br>
+    No virtual machines, no server, no account.
   </p>
 
   [**Try it in your browser**](https://app.netsim.dev) • [**Releases**](https://github.com/anghabar/netsim/releases) • [**Report Bug**](https://github.com/anghabar/netsim/issues) • [**Request Feature**](https://github.com/anghabar/netsim/issues)
@@ -23,9 +22,9 @@
 
 ## 🚀 Overview
 
-**NetSim Community Edition** is an open-source network simulator that runs entirely in your browser. Starting with **v1.1.0**, the core simulation logic has been migrated from TypeScript to **Rust/WebAssembly** to achieve near-native execution speeds and deterministic protocol behavior.
+**NetSim Community Edition** is an open-source network simulator that runs entirely in your browser. You draw a network, type commands in the console of each device and see what the network does. It needs no virtual machines and no backend server.
 
-It provides a high-performance, client-side network simulation environment that runs entirely in your browser, bypassing the need for heavy VMs or backend servers.
+The simulation (switching, VLANs, spanning tree, routing, NAT, DHCP and the command line) is written in TypeScript. The repository also holds a Rust engine in `wasm-core/`, compiled to WebAssembly and loaded by the app, which does not run the simulation today.
 
 **Try it in your browser: https://app.netsim.dev** (hosted build of this repository, nothing to install).
 
@@ -35,14 +34,13 @@ It provides a high-performance, client-side network simulation environment that 
 
 ---
 
-## ✨ Key Features (v1.1.0 WASM Core)
+## ✨ Key Features
 
-* **🦀 Rust-Powered Engine:** High-performance core handling packet switching and complex routing logic with memory safety.
-* **🌐 100% Client-Side:** Runs entirely in your browser using WebAssembly. Zero latency, zero data egress.
-* **🔌 Multi-Vendor CLI:** Native support for Cisco (IOS) and Huawei (VRP) command syntaxes.
-* **🔒 Privacy First:** Your topologies and configurations never leave your machine.
-* **🔋 Built-in Labs:** Ready-to-use scenarios for STP, OSPF, and VLAN practice.
-* **🛠️ Modern Stack:** Built with React 19, Rust, and React Flow.
+* **🔌 Command line:** a subset of Huawei VRP and Cisco IOS style commands.
+* **🔋 Guided labs:** step by step scenarios that check what you configured.
+* **🌐 Client side:** the whole app is static files that run in your browser.
+* **🔒 Privacy:** your topologies and configurations stay on your machine unless you export or share them.
+* **🛠️ Stack:** React 19, TypeScript and React Flow.
 
 ---
 
@@ -60,7 +58,7 @@ It provides a high-performance, client-side network simulation environment that 
 
 * **Node.js** 20.19+ or 22.12+ (required by the Vite 7 toolchain) with npm.
 * **Rust** stable toolchain, installed with [rustup](https://rustup.rs/).
-* **[wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)**, used to compile the core to WebAssembly.
+* **[wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)**, used to compile the Rust engine to WebAssembly.
 
 ### Use it without installing anything
 
@@ -78,7 +76,7 @@ cd netsim
 # 3. Install the JavaScript dependencies
 npm install
 
-# 4. Build the WebAssembly core
+# 4. Build the WebAssembly engine
 #    (needed before the first run and after every change in wasm-core/)
 npm run build:wasm
 
@@ -97,20 +95,21 @@ The development server prints the local address to open (by default `http://loca
 | `npm test` | Runs the unit tests with Vitest. |
 | `npm run typecheck` | Type-checks the TypeScript sources. |
 | `npm run lint` | Runs ESLint over the project. |
-| `npm run build` | Builds the WebAssembly core and the production bundle into `dist/`. |
+| `npm run build` | Builds the WebAssembly engine and the production bundle into `dist/`. |
 
 The Rust tests run with `cargo test --manifest-path wasm-core/Cargo.toml`.
 
 ## 🏗️ Architecture
 
-NetSim utilizes a decoupled architecture where a high-speed Rust core manages the network state, exposed to a React frontend via a typed WebAssembly bridge.
+NetSim is a single page application. The network lives in a Zustand store, the simulation is TypeScript code that reads and updates it, and React Flow draws it.
 
 | Layer | Technology | Description |
 | :--- | :--- | :--- |
-| **Core Engine** | Rust + WASM | Logic for OSPF, BGP, STP, and CLI parsing. |
-| **State Management** | Zustand | Syncs the WASM state with the UI components. |
-| **Visualization** | React Flow | Interactive node-based topology editor. |
-| **Interface** | Tailwind CSS | Responsive, dark-themed professional UI. |
+| **Simulation and command line** | TypeScript | Switching, VLANs, spanning tree, routing, NAT, DHCP and command parsing, in `src/`. |
+| **State** | Zustand | Holds devices, cables and console output. |
+| **Canvas** | React Flow | Interactive node based topology editor. |
+| **Interface** | React and Tailwind CSS | Panels, console and dialogs. |
+| **Rust engine** | Rust and WebAssembly | In `wasm-core/`. Built and loaded with the app; it does not run the simulation today. |
 
 ## 🔒 Privacy
 
@@ -126,7 +125,7 @@ We welcome contributions! Please follow these steps:
 1.  Read our [Code of Conduct](CODE_OF_CONDUCT.md) to maintain a professional environment.
 2.  Read the [contributing guide](CONTRIBUTING.md): it covers the development setup, the checks to run before a pull request and the project policies.
 3.  Fork the repo and create your branch as `<type>/<topic-in-english>`.
-4.  Run the checks listed in the contributing guide, including `cargo test` for the Rust core.
+4.  Run the checks listed in the contributing guide, including `cargo test` for the Rust engine.
 5.  Open a Pull Request and sign the [contributor licence agreement](CLA.md) by replying to the bot comment (one time only).
 
 ## 📄 License
