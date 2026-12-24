@@ -2,7 +2,7 @@ import { canonicalPortName } from '../../../utils/ipv4';
 import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/NetworkTypes';
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
-import { createIpReachability, type OspfRoute, type Probe } from './l3';
+import { createIpReachability, type IpReachability, type OspfRoute, type Probe } from './l3';
 
 /**
  * Derives protocol state (spanning tree, VLAN reachability, OSPF adjacencies and
@@ -30,12 +30,9 @@ export interface NetworkView {
   /** Prefixes ("198.51.100.0/24") a router learns from other routers, not its own. */
   ospfLearned: (device: NetworkDevice) => ReadonlySet<string>;
   /** A ping from the device to the address succeeds, request and reply, honouring routes and access lists. */
-  ipReachable: (
-    from: NetworkDevice,
-    address: string,
-    service?: { protocol: string; port: number },
-    probe?: Probe,
-  ) => boolean;
+  ipReachable: IpReachability;
+  /** The routes a device uses: one per destination, usable routes only (chosen in l3.ts). */
+  activeRoutes: IpReachability['activeRoutes'];
   /** Number of links of an Eth-Trunk on `device` that are bundled with a compatible Eth-Trunk on `peer`. */
   trunkLinks: (device: NetworkDevice, trunkId: string, peer: NetworkDevice) => number;
 }
@@ -374,8 +371,10 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     return Math.max(0, ...counts.values());
   };
 
+  const reachability = createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes });
   return {
-    ipReachable: createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes }),
+    ipReachable: reachability,
+    activeRoutes: reachability.activeRoutes,
     trunkLinks,
     deviceByName: (name) => byName.get(name),
     portByName: (device, name) => {

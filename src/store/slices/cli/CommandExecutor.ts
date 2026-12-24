@@ -50,6 +50,7 @@ import { IpAddressCommand } from './commands/interface/IpAddressCommand';
 import { LacpModeCommand } from './commands/interface/LacpModeCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
 import { ArubaIpRouteCommand, ArubaNoIpRouteCommand } from './commands/system/ArubaIpRouteCommand';
+import { IosIpRouteCommand } from './commands/system/IosIpRouteCommand';
 import { ArubaRouterOspfCommand, ArubaOspfNetworkCommand, ArubaOspfRouterIdCommand } from './commands/system/ArubaOspfCommand';
 import { MikroTikIpRouteAddCommand, MikroTikIpRoutePrintCommand, MikroTikIpRouteRemoveCommand } from './commands/system/MikroTikIpRouteCommand';
 import { MikroTikOspfInstanceAddCommand, MikroTikOspfNetworkAddCommand, MikroTikOspfInstancePrintCommand, MikroTikOspfNeighborPrintCommand, MikroTikOspfInterfaceAddCommand } from './commands/system/MikroTikOspfCommand';
@@ -86,6 +87,7 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new EvpnCommand());
 
     // Register Aruba CX commands
+    globalCommandRegistry.register(new IosIpRouteCommand());
     globalCommandRegistry.register(new ArubaIpRouteCommand());
     globalCommandRegistry.register(new ArubaNoIpRouteCommand());
     globalCommandRegistry.register(new ArubaRouterOspfCommand());

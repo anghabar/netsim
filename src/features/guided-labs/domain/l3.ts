@@ -2,12 +2,24 @@ import type { NetworkDevice, NetworkPort, RouteEntry } from '../../../types/Netw
 import { findRuleMatch } from '../../../store/slices/cli/helpers';
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
+import {
+  compareRoutes,
+  CONNECTED_PREFERENCE,
+  ospfPreference,
+  routePreference,
+  VRP_STATIC_PREFERENCE,
+} from '../../../utils/routing/preference';
 
 /**
  * IPv4 reachability derived from interface addresses, VLAN interfaces, static
- * routes, default gateways and access lists. A packet is followed hop by hop:
- * longest-prefix match, then the next hop must be a neighbour on a shared
- * subnet. Pure: it reads the topology it is given and nothing else.
+ * routes, default gateways and access lists. A packet is followed hop by hop.
+ *
+ * This file is the one place that chooses a route. The choice is the same for
+ * the lab checks, ping, traceroute and the routing table: a route is usable
+ * only when its exit interface is up and its next hop is a neighbour on that
+ * interface; among usable routes the longest prefix wins, then the lowest
+ * preference, then the lowest metric. Equal routes keep their order.
+ * Pure: it reads the topology it is given and nothing else.
  */
 
 export interface L3Context {
@@ -45,6 +57,9 @@ interface Iface {
 
 const MAX_HOPS = 16;
 
+/** A default gateway on a host has the preference of a VRP static route. */
+const GATEWAY_PREFERENCE = VRP_STATIC_PREFERENCE;
+
 const inside = (ip: string, net: string, prefix: number): boolean => {
   const mine = networkOf(ip, prefix);
   return mine !== null && mine === net;
@@ -56,9 +71,17 @@ export interface Probe {
   onHop: (address: string) => void;
 }
 
-export function createIpReachability(
-  ctx: L3Context,
-): (from: NetworkDevice, address: string, service?: { protocol: string; port: number }, probe?: Probe) => boolean {
+export type IpReachability = ((
+  from: NetworkDevice,
+  address: string,
+  service?: { protocol: string; port: number },
+  probe?: Probe,
+) => boolean) & {
+  /** The routes the device uses: one per destination, the best usable one, in table order. */
+  activeRoutes: (device: NetworkDevice) => RouteEntry[];
+};
+
+export function createIpReachability(ctx: L3Context): IpReachability {
   const ifacesOf = (device: NetworkDevice): Iface[] => {
     const out: Iface[] = [];
     if (device.type !== 'Switch') {
@@ -112,35 +135,94 @@ export function createIpReachability(
     return undefined;
   };
 
+  /** Whether some device has this address on an interface, up or down. A next hop that nobody owns is left as it was: the packet is lost. */
+  const addressOwned = (ip: string): boolean =>
+    ctx.devices.some((d) => d.ports.some((p) => p.config.ipAddress === ip) || (d.vlanifs ?? []).some((v) => v.ipAddress === ip));
+
   interface Candidate {
     prefix: number;
+    pre: number;
+    metric: number;
+    /** Connected interface the destination is on; null for a route through a next hop */
     via: Iface | null;
     nextHop: string;
   }
   const staticRoutes = (d: NetworkDevice): RouteEntry[] =>
     (d.routingTable ?? []).filter((r) => isRecord(r) && r.proto === 'Static');
 
+  /** The metric of a stored route: its cost when it is a number. */
+  const metricOf = (r: RouteEntry): number => (typeof r.cost === 'number' ? r.cost : 0);
+
   /** One forwarding step: where the packet goes next, or null when it cannot go on. */
   const step = (d: NetworkDevice, dst: string): { from: Iface; to: Iface } | null => {
     const mine = ifaces(d);
     const found: Candidate[] = [];
-    for (const i of mine) if (inside(dst, i.net, i.prefix)) found.push({ prefix: i.prefix, via: i, nextHop: dst });
+    for (const i of mine) {
+      if (inside(dst, i.net, i.prefix)) found.push({ prefix: i.prefix, pre: CONNECTED_PREFERENCE, metric: 0, via: i, nextHop: dst });
+    }
     for (const r of ctx.ospfRoutes?.(d) ?? []) {
-      if (inside(dst, r.net, r.prefix)) found.push({ prefix: r.prefix, via: null, nextHop: r.nextHop });
+      if (inside(dst, r.net, r.prefix)) {
+        found.push({ prefix: r.prefix, pre: ospfPreference(d.vendor), metric: 0, via: null, nextHop: r.nextHop });
+      }
     }
     for (const r of staticRoutes(d)) {
       if (typeof r.destination !== 'string' || typeof r.nextHop !== 'string' || typeof r.mask !== 'number') continue;
       const net = networkOf(r.destination, r.mask);
-      if (net !== null && inside(dst, net, r.mask)) found.push({ prefix: r.mask, via: null, nextHop: r.nextHop });
+      if (net !== null && inside(dst, net, r.mask)) {
+        found.push({ prefix: r.mask, pre: routePreference(r), metric: metricOf(r), via: null, nextHop: r.nextHop });
+      }
     }
-    if (d.defaultGateway) found.push({ prefix: 0, via: null, nextHop: d.defaultGateway });
-    found.sort((a, b) => b.prefix - a.prefix);
-    const best = found[0];
-    if (best === undefined) return null;
-    const out = best.via ?? mine.find((i) => inside(best.nextHop, i.net, i.prefix));
-    if (!out) return null;
-    const next = neighbourWithIp(out, best.nextHop);
-    return next ? { from: out, to: next } : null;
+    if (d.defaultGateway) {
+      found.push({ prefix: 0, pre: GATEWAY_PREFERENCE, metric: 0, via: null, nextHop: d.defaultGateway });
+    }
+
+    // Only candidates that can be used: the next hop must be a neighbour on an
+    // up interface. A connected route is kept even if the far host does not
+    // answer; that case ends the packet, as it always did.
+    const usable: Array<{ candidate: Candidate; out: Iface; next: Iface | undefined }> = [];
+    for (const candidate of found) {
+      const out = candidate.via ?? mine.find((i) => inside(candidate.nextHop, i.net, i.prefix));
+      if (!out) continue;
+      const next = neighbourWithIp(out, candidate.nextHop);
+      if (!next && candidate.via === null && addressOwned(candidate.nextHop)) continue;
+      usable.push({ candidate, out, next });
+    }
+    if (usable.length === 0) return null;
+    // Array.prototype.sort is stable, so equal routes keep the order built above.
+    usable.sort((a, b) => compareRoutes(a.candidate, b.candidate));
+    const best = usable[0];
+    return best.next ? { from: best.out, to: best.next } : null;
+  };
+
+  /** The routes in use: a stored route counts when its exit interface is up and its next hop answers. */
+  const activeRoutes = (d: NetworkDevice): RouteEntry[] => {
+    const table = d.routingTable ?? [];
+    const mine = ifaces(d);
+    const directUsable = (r: RouteEntry): boolean => {
+      const port = d.ports.find((p) => p.id === r.interface || p.name === r.interface);
+      if (port) return ctx.isUp(port);
+      const vlanif = (d.vlanifs ?? []).find((v) => v.id === r.interface);
+      return vlanif ? vlanif.enabled !== false : true;
+    };
+    const gatewayUsable = (r: RouteEntry): boolean => {
+      if (typeof r.nextHop !== 'string') return false;
+      const out = mine.find((i) => inside(r.nextHop, i.net, i.prefix));
+      return out !== undefined && (neighbourWithIp(out, r.nextHop) !== undefined || !addressOwned(r.nextHop));
+    };
+    const usable = (r: RouteEntry): boolean => {
+      if (r.proto === 'Direct') return directUsable(r);
+      if (r.proto === 'Static') return gatewayUsable(r);
+      return true;
+    };
+    const rank = (r: RouteEntry) => ({ prefix: r.mask, pre: routePreference(r), metric: metricOf(r) });
+    const best = new Map<string, RouteEntry>();
+    for (const r of table) {
+      if (!usable(r)) continue;
+      const key = `${r.destination}/${r.mask}`;
+      const current = best.get(key);
+      if (!current || compareRoutes(rank(r), rank(current)) < 0) best.set(key, r);
+    }
+    return table.filter((r) => best.get(`${r.destination}/${r.mask}`) === r);
   };
 
   const owns = (d: NetworkDevice, ip: string): boolean => ifaces(d).some((i) => i.ip === ip);
@@ -173,7 +255,12 @@ export function createIpReachability(
   };
 
   /** A ping succeeds when the request arrives and the reply finds its way back. */
-  return (from, address, service, probe) => {
+  const reachable = (
+    from: NetworkDevice,
+    address: string,
+    service?: { protocol: string; port: number },
+    probe?: Probe,
+  ): boolean => {
     const own = (probe && step(from, address)?.from) ?? ifaces(from)[0];
     if (!own) return false;
     const request: Flow = service ? { protocol: service.protocol, srcPort: CLIENT_PORT, dstPort: service.port } : {};
@@ -181,4 +268,6 @@ export function createIpReachability(
     const target = send(from, own.ip, address, request, probe?.onHop);
     return target !== null && send(target, address, own.ip, reply) === from;
   };
+
+  return Object.assign(reachable, { activeRoutes });
 }
