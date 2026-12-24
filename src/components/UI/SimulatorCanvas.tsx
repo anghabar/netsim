@@ -241,7 +241,7 @@ export default function SimulatorCanvas({
                         'absolute right-0 top-0 bottom-0 z-[1100] animate-fade-in-right',
                         'w-full md:w-[600px]',
                         'glass-panel-dark border-l border-white/10 shadow-[-30px_0_100px_rgba(0,0,0,0.8)]',
-                        'flex flex-col overflow-hidden'
+                        'flex flex-col overflow-clip'
                     )}
                 >
                     <Suspense fallback={<LoadingFallback />}>

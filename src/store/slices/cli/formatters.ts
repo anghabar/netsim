@@ -232,7 +232,7 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
   const lines: string[] = [];
   const mask = (prefix?: number) => prefixToMask(prefix ?? 24);
   lines.push('Building configuration...');
-  lines.push('Current configuration : 1.3.5');
+  lines.push('Current configuration:');
   lines.push(`hostname ${dev.hostname}`);
   for (const vlan of dev.vlans.filter((v) => v !== 1)) lines.push(`vlan ${vlan}`);
   lines.push(...stpLines(dev));

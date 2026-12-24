@@ -29,6 +29,8 @@ export const Avatar: React.FC<AvatarProps> = ({
         xl: 'w-16 h-16 text-lg',
     };
 
+    const iconSizes = { xs: 12, sm: 16, md: 20, lg: 24, xl: 32 };
+
     const variants = {
         cyan: 'from-netsim-cyan to-blue-600',
         purple: 'from-netsim-purple to-indigo-600',
@@ -65,7 +67,7 @@ export const Avatar: React.FC<AvatarProps> = ({
                         className="w-full h-full object-cover"
                     />
                 ) : (
-                    fallback || <User size={parseInt(sizes[size]) * 0.5} />
+                    fallback || <User size={iconSizes[size]} />
                 )}
             </div>
 
