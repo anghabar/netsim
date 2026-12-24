@@ -110,12 +110,12 @@ function fieldTable(spec: Partial<Record<Kind, string>>): ReadonlyMap<string, Ki
 }
 
 const DEVICE_FIELDS = fieldTable({
-  str: 'id type status vendor hostname model macAddress routerId defaultGateway stpMode',
+  str: 'id type status vendor hostname model macAddress routerId defaultGateway stpMode ipv6DefaultGateway',
   num: 'stpPriority lastConfigSave startupConfigVersion',
-  bool: 'dhcpEnabled ospfEnabled hasInternet stpEnabled netconfEnabled restconfEnabled',
+  bool: 'dhcpEnabled ospfEnabled hasInternet stpEnabled netconfEnabled restconfEnabled ipv6UnicastRouting',
   rec: 'position cliState containerlab bgpConfig netconfConfig restconfConfig',
   recs: 'ports dhcpPools routingTable ospfNeighbors vlanifs ethTrunks lldpNeighbors natRules aclRules natSessions qosHistory vxlanVnis bridgeDomains',
-  strs: 'consoleLogs dnsServers',
+  strs: 'consoleLogs dnsServers ipv6Routes',
   nums: 'vlans',
   json: 'candidateState ospfLsdb ospfTimers ospfRole securityState',
 });
@@ -137,7 +137,7 @@ const CONFIG_FIELDS = fieldTable({
   num: 'vlan subnetMask bpduGuardHits loopGuardHits bpduFilterHits',
   bool: 'enabled bpduGuard bpduFilter portFast loopGuard loopDetectEnabled bpduGuarded bpduFiltered loopDetected loopGuarded poePowered',
   rec: 'qos qosUsage',
-  strs: 'helperAddresses',
+  strs: 'helperAddresses ipv6Addresses',
   nums: 'allowedVlans',
   json: 'portSecurity loopLastEvent dhcpLease qinqTunnel',
 });
