@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work the way the documentation or a lab says it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please do not paste real device configurations or credentials; use made-up values such as `192.0.2.10`.
+        Security problems are not reported here: see [SECURITY.md](https://github.com/anghabar/netsim/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest topology or the exact CLI commands that show the problem. A lab name is ideal.
+      placeholder: |
+        1. Open the Guided labs panel and start "VLANs and trunking".
+        2. In SW1 type: ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Shown in the README badge, or the commit you ran with `git rev-parse HEAD`.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you run it?
+      options:
+        - Hosted app (app.netsim.dev)
+        - Local development server (npm run dev)
+        - Built files served by another web server
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: "for example Firefox 130 on Linux"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, console messages or an exported topology file (check it has no secrets first).

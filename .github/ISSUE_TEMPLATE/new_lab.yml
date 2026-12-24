@@ -1,0 +1,48 @@
+name: New guided lab
+description: Propose a guided lab for a topic that is not covered yet.
+labels: ["lab"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Guided labs are checked by the state of the simulated network, not by the commands typed. Read [docs/labs-format.md](https://github.com/anghabar/netsim/blob/main/docs/labs-format.md) before you propose one, and see [your first lab](https://github.com/anghabar/netsim/blob/main/docs/your-first-lab.md).
+  - type: input
+    id: topic
+    attributes:
+      label: Topic
+      placeholder: "for example: static routes with a backup path"
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Level
+      options:
+        - beginner
+        - intermediate
+        - advanced
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What will the learner do, and what is the goal state?
+      description: Describe the finished network in plain words. Which devices, which links, which addresses from the reserved ranges.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Which checks can prove it is solved?
+      description: Use the criteria listed in docs/labs-format.md (for example vlan-exists, ospf-adjacency, ip-reachable). If a check you need does not exist, say so.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: The lab text is vendor neutral (no trademarks or certification names in the title or the summary).
+          required: true
+        - label: I will add a console solution and tests for the solved and the unsolved state.
+          required: true
