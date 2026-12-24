@@ -83,6 +83,8 @@ When it fails, the checker adds a short observation such as "SW2 has no VLAN 10"
 | `static-route` | `device`, `prefix`, `nextHop` | The device has that static route. |
 | `ipv6-route` | `device`, `prefix` (`2001:db8:2::/64`), `nextHop` | The device has that IPv6 static route (`ipv6 route`). |
 | `ipv6-reachable` | `from`, `address`, `expected` (default `true`) | An IPv6 ping from the device to the address works, request and reply, through `ipv6 unicast-routing` on the routers and IPv6 static routes. See `src/features/ipv6/README.md`. |
+| `dhcp-lease` | `device`, `server` | The device holds an address that the server has on lease to it. |
+| `dhcp-excluded` | `server`, `start`, `end` | One excluded range of a pool on the server covers every address from `start` to `end`. |
 | `ip-reachable` | `from`, `address`, `expected` (default `true`) | A ping from the device to the address works, request and reply, following connected networks, static routes, default gateways, VLAN interfaces and access lists. |
 | `service-reachable` | `from`, `address`, `protocol` (`tcp` or `udp`), `port`, `expected` (default `true`) | Like `ip-reachable`, but the request is a TCP or UDP flow to that port (from a high source port) and the reply comes back from it, so access list rules that match a protocol or port apply. |
 | `vlanif-address` | `device`, `vlan`, `address`, `prefix` | The VLAN interface has that address. |
@@ -142,8 +144,9 @@ OSPF is configured with single-line commands in system view:
   `service-reachable` flow also matches `protocol=` and `dstport=` / `srcport=`.
 - **Link aggregation**: see `eth-trunk-up` above.
 
-The simulator does not model DHCP leases (the address allocation helper is a
-stub), so there is no DHCP lab.
+DHCP leases are read from the pools of the server: `dhclient` on a PC takes an
+address from a pool on its own switched network. There is no DHCP relay. A share
+link does not carry leases, so a PC has to ask again after a link is opened.
 
 The feature also registers commands that the command library already contained
 but the executor did not register (see `feature.commands.ts`): `port link-type`,

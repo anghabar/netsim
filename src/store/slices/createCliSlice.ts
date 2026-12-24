@@ -1,4 +1,5 @@
 // CLI Slice - Network Simulator Command Line Interface
+import { dhcpConfigLines } from './cli/commands/pool/dhcpConfig';
 import { StateCreator } from 'zustand';
 import type {
   NetworkDevice,
@@ -58,7 +59,7 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
 
   const buildDeviceRunningConfigSection = (dev: NetworkDevice): string[] => {
     const header = [`# Device ${dev.hostname} (${dev.model})`, `vendor ${dev.vendor}`];
-    return [...header, ...formatRunningConfig(dev)];
+    return [...header, ...formatRunningConfig(dev), ...dhcpConfigLines(dev)];
   };
 
   const buildRunningConfigText = (devices: NetworkDevice[]): string => {

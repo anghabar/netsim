@@ -14,6 +14,7 @@ export const LAB_FILE_IDS = [
   'ospf-single-area',
   'static-routes',
   'backup-static-route',
+  'dhcp-basics',
   'inter-vlan-routing',
   'edge-port-protection',
   'access-list-block-host',
@@ -80,14 +81,22 @@ export async function typeCommands(built: Built, hostname: string, commands: rea
   if (!device) throw new Error(`no device ${hostname}`);
   const lines: string[] = [];
   for (const command of commands) {
+    const current = built.devices.find((d) => d.hostname === hostname) ?? device;
     const result = await executeCliCommand(
       command,
-      device,
+      current,
       built.devices,
       built.cables,
       (id) => built.devices.find((d) => d.id === id),
       () => undefined,
     );
+    // Apply the results the way the console does: the device, then other devices the command changed
+    const replace = (updated: NetworkDevice): void => {
+      const index = built.devices.findIndex((d) => d.id === updated.id);
+      if (index !== -1) built.devices[index] = updated;
+    };
+    if (result.device) replace(result.device);
+    result.deviceUpdates?.forEach((updated) => replace(updated));
     lines.push(...result.output);
   }
   return lines;
@@ -105,6 +114,11 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
     ['SW1', ['system-view', 'stp enable', 'return']],
     ['SW2', ['system-view', 'stp enable', 'stp root primary', 'return']],
     ['SW3', ['system-view', 'stp enable', 'return']],
+  ],
+  'dhcp-basics': [
+    ['R1', ['system-view', 'dhcp enable', 'ip pool LAN1', 'gateway-list 198.51.100.1', 'network 198.51.100.0 mask 255.255.255.0', 'dns-list 8.8.8.8', 'excluded-ip-address 198.51.100.1 198.51.100.10', 'quit', 'return']],
+    ['PC1', ['dhclient']],
+    ['PC2', ['dhclient']],
   ],
   'static-routes': [
     ['R1', ['system-view', 'ip route-static 203.0.113.0 24 192.0.2.2', 'return']],

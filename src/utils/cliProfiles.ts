@@ -261,10 +261,8 @@ const huaweiAliases: Record<string, string> = {
 };
 
 const ciscoAliases: Record<string, string> = {
-  'sh ip int br': 'display ip interface brief',
-  'show ip interface brief': 'display ip interface brief',
-  'sh vlan brief': 'display vlan',
-  'show vlan brief': 'display vlan',
+  'sh ip int br': 'show ip interface brief',
+  'sh vlan brief': 'show vlan brief',
   'show ip route': 'display ip routing-table',
   'show running-config': 'display current-configuration',
   'copy running-config startup-config': 'save',

@@ -18,12 +18,16 @@ import { SHARE_LIMITS } from '../../../features/share-link/domain/shareLink';
 import { deviceFactory } from '../../../store/slices/createTopologySlice';
 import type { Lab } from '../../../types/NetworkTypes';
 import { buildLabTopology } from '../../../utils/labTopologyBuilder';
-import { buildLab, LAB_FILE_IDS, readLab, solve } from '../guided-labs/fixtures';
+import { buildLab, LAB_FILE_IDS, readLab, solve, typeCommands } from '../guided-labs/fixtures';
 import { BASE, canonical, linkOf, opened, sequentialIds } from './helpers';
+
+/** A link never carries DHCP leases, so they are not part of what has to survive. */
+const withoutLeases = <T,>(topology: T): T =>
+  JSON.parse(JSON.stringify(topology, (key, value: unknown) => (key === 'leases' ? undefined : value))) as T;
 
 /** Every example also fits in one message of a chat app with a 2,000 character limit. */
 const expectSameNetwork = (topology: unknown): void => {
-  expect(canonical(opened(topology))).toEqual(canonical(topology));
+  expect(canonical(opened(topology))).toEqual(canonical(withoutLeases(topology)));
   expect(linkOf(topology).startsWith(`${BASE}#t=1.`)).toBe(true);
   expect(linkOf(topology).length).toBeLessThan(SHARE_LIMITS.longLinkLength);
 };
@@ -47,7 +51,13 @@ describe('round trip of the example networks', () => {
     const after = opened(built);
     const verdict = (t: typeof built) =>
       evaluateLab(lab, t.devices, t.cables).tasks.map((task) => [task.taskId, task.results.map((r) => r.pass)]);
-    expect(verdict(after)).toEqual(verdict(built));
+    // The PCs keep their addresses, but the server has no lease on record until they ask again.
+    if (id === 'dhcp-basics') {
+      await typeCommands(after, 'PC1', ['dhclient']);
+      await typeCommands(after, 'PC2', ['dhclient']);
+    } else {
+      expect(verdict(after)).toEqual(verdict(built));
+    }
     expect(evaluateLab(lab, after.devices, after.cables).pass).toBe(true);
   });
 

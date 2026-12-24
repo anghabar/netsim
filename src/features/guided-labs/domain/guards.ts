@@ -128,6 +128,19 @@ export function parseCriterion(value: unknown): Criterion | null {
         ? { type, label, from, address, expected }
         : null;
     }
+    case 'dhcp-lease': {
+      const leaseDevice = text(value, 'device', 24);
+      const server = text(value, 'server', 24);
+      return leaseDevice !== undefined && server !== undefined ? { type, label, device: leaseDevice, server } : null;
+    }
+    case 'dhcp-excluded': {
+      const server = text(value, 'server', 24);
+      const start = text(value, 'start', 15);
+      const end = text(value, 'end', 15);
+      return server !== undefined && start !== undefined && end !== undefined && parseIpv4(start) !== null && parseIpv4(end) !== null
+        ? { type, label, server, start, end }
+        : null;
+    }
     case 'ip-reachable': {
       const from = text(value, 'from', 24);
       const address = text(value, 'address', 15);

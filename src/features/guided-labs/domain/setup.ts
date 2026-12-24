@@ -25,7 +25,7 @@ export function buildGuidedLabTopology(
 ): Result<{ devices: NetworkDevice[]; cables: NetworkCable[] }, SetupError> {
   const devices: NetworkDevice[] = [];
   const byName = new Map<string, NetworkDevice>();
-  lab.setup.devices.forEach((spec) => {
+  lab.setup.devices.forEach((spec, index) => {
     const device = deviceFactory(spec.model, freePosition(devices.map((d) => d.position)), deps);
     device.hostname = spec.name;
     // Fixed addresses, lowest first, so the spanning-tree starting state does not depend on chance.

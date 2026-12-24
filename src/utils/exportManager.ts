@@ -25,6 +25,7 @@ export interface ExportedTopology {
             }[];
             vlans?: number[];
             dhcpEnabled?: boolean;
+            dhcpPools?: any[];
             ospfEnabled?: boolean;
         };
     }[];
@@ -52,6 +53,7 @@ export class ExportManager {
                 config: {
                     vlans: dev.vlans,
                     dhcpEnabled: dev.dhcpEnabled,
+                    dhcpPools: dev.dhcpPools,
                     ospfEnabled: dev.ospfEnabled,
                     ports: dev.ports.map(p => ({
                         name: p.name,
@@ -146,6 +148,7 @@ export class ExportManager {
                     ports: ports,
                     vlans: d.config?.vlans || [1],
                     dhcpEnabled: d.config?.dhcpEnabled,
+                    dhcpPools: d.config?.dhcpPools,
                     ospfEnabled: d.config?.ospfEnabled,
                     consoleLogs: [],
                     cliState: { view: 'user-view' },

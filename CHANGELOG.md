@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- DHCP server pools and the PC command `dhclient`, with excluded addresses, static bindings and a guided lab. DHCP relay is not included.
 - NAT and PAT in the Cisco style console: inside and outside interfaces, pools, static entries, interface overload, standard access lists, show and clear commands, and running-config output. See docs/features/nat.md.
 
 ## [1.1.0] - 2026-01-17

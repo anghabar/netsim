@@ -19,9 +19,13 @@ import { TracerouteCommand } from './commands/pc/TracerouteCommand';
 import { RouteCommand } from './commands/pc/RouteCommand';
 import { SysnameCommand } from './commands/system/SysnameCommand';
 import { DisplayConfigurationCommand } from './commands/display/DisplayConfigurationCommand';
+import { DhcpEnableCommand, IpPoolCommand } from './commands/system/index';
+import { PoolNetworkCommand, PoolGatewayCommand, PoolDnsCommand, PoolExcludedIpCommand, PoolLeaseCommand, PoolStaticBindCommand, DisplayDhcpCommand } from './commands/pool/index';
+import { DhclientCommand } from './commands/pc/DhclientCommand';
 import { VlanCommand } from './commands/network/VlanCommand';
 import { BridgeDomainCommand } from './commands/network/BridgeDomainCommand';
 import { VxlanVniCommand } from './commands/network/VxlanVniCommand';
+import { DescriptionCommand } from './commands/interface/DescriptionCommand';
 import { SystemViewCommand, ReturnCommand, EnableCommand } from './commands/navigation/SystemViewCommand';
 import { InterfaceCommand } from './commands/navigation/InterfaceCommand';
 import {
@@ -69,12 +73,25 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new RouteCommand());
     globalCommandRegistry.register(new SysnameCommand());
     globalCommandRegistry.register(new DisplayConfigurationCommand());
+
+    // DHCP server and client
+    globalCommandRegistry.register(new DhcpEnableCommand());
+    globalCommandRegistry.register(new IpPoolCommand());
+    globalCommandRegistry.register(new PoolNetworkCommand());
+    globalCommandRegistry.register(new PoolGatewayCommand());
+    globalCommandRegistry.register(new PoolDnsCommand());
+    globalCommandRegistry.register(new PoolExcludedIpCommand());
+    globalCommandRegistry.register(new PoolLeaseCommand());
+    globalCommandRegistry.register(new PoolStaticBindCommand());
+    globalCommandRegistry.register(new DisplayDhcpCommand());
+    globalCommandRegistry.register(new DhclientCommand());
     globalCommandRegistry.register(new VlanCommand());
     globalCommandRegistry.register(new BridgeDomainCommand());
     globalCommandRegistry.register(new VxlanVniCommand());
     globalCommandRegistry.register(new SystemViewCommand());
     globalCommandRegistry.register(new ReturnCommand());
     globalCommandRegistry.register(new EnableCommand());
+    globalCommandRegistry.register(new DescriptionCommand());
     globalCommandRegistry.register(new InterfaceCommand());
     globalCommandRegistry.register(new DisplayInterfaceCommand());
     globalCommandRegistry.register(new ShutdownCommand());
@@ -195,6 +212,9 @@ export async function executeCliCommand(
     }
   }
 
+  // The echoed line shows the view the command was typed in, not the one it leads to.
+  const prompt = getPrompt(device);
+
   // Build command context
   const context: CommandContext = {
     device: targetDevice,
@@ -243,8 +263,8 @@ export async function executeCliCommand(
   try {
     const result = await Promise.resolve(command.execute(context));
 
-    if (!result.output[0]?.includes(getPrompt(device))) {
-      result.output.unshift(`${getPrompt(device)} ${cmdInput}`);
+    if (!result.output[0]?.includes(prompt)) {
+      result.output.unshift(`${prompt} ${cmdInput}`);
     }
 
     if (pipeCmdRaw && result.output.length > 1) {

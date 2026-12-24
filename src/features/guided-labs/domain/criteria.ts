@@ -2,6 +2,7 @@ import type { NetworkCable, NetworkDevice } from '../../../types/NetworkTypes';
 import { hasIpv6Route } from '../../ipv6/domain/model';
 import { buildNetworkView, type NetworkView } from './network';
 import type { Criterion, CriterionResult, GuidedLab, LabCheckResult, TaskResult } from './types';
+import { excludedRanges, ipToInt } from '../../../store/slices/cli/commands/pool/dhcpMath';
 
 const pass = (criterion: Criterion): CriterionResult => ({ criterion, pass: true, detail: '' });
 const miss = (criterion: Criterion, detail: string): CriterionResult => ({ criterion, pass: false, detail });
@@ -127,6 +128,29 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
       return criterion.expected
         ? miss(criterion, `${from.hostname} cannot reach ${criterion.address}: ${result.reason}.`)
         : miss(criterion, `${from.hostname} can reach ${criterion.address}, which should not work.`);
+    }
+    case 'dhcp-lease': {
+      const client = named(criterion.device);
+      if (!client) return miss(criterion, `${criterion.device} was not found.`);
+      const server = named(criterion.server);
+      if (!server) return miss(criterion, `${criterion.server} was not found.`);
+      const address = client.ports[0]?.config.ipAddress;
+      const leased = !!address && (server.dhcpPools ?? []).some((pool) =>
+        (pool.leases ?? []).some((lease: { clientId?: string; ip?: string }) => lease.clientId === client.id && lease.ip === address));
+      return leased
+        ? pass(criterion)
+        : miss(criterion, `${client.hostname} has no address leased by ${server.hostname}.`);
+    }
+    case 'dhcp-excluded': {
+      const server = named(criterion.server);
+      if (!server) return miss(criterion, `${criterion.server} was not found.`);
+      const start = ipToInt(criterion.start);
+      const end = ipToInt(criterion.end);
+      const covered = start !== null && end !== null && (server.dhcpPools ?? []).some((pool) =>
+        excludedRanges(pool).some((range) => range.start <= start && range.end >= end));
+      return covered
+        ? pass(criterion)
+        : miss(criterion, `${server.hostname} does not exclude ${criterion.start} to ${criterion.end}.`);
     }
     case 'ip-reachable': {
       const d = named(criterion.from);

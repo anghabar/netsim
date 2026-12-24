@@ -76,6 +76,8 @@ export type Criterion =
   | (CriterionBase & { type: 'ipv6-route'; device: string; prefix: string; nextHop: string })
   | (CriterionBase & { type: 'ipv6-reachable'; from: string; address: string; expected: boolean })
   | (CriterionBase & { type: 'ip-reachable'; from: string; address: string; expected: boolean })
+  | (CriterionBase & { type: 'dhcp-lease'; device: string; server: string })
+  | (CriterionBase & { type: 'dhcp-excluded'; server: string; start: string; end: string })
   | (CriterionBase & {
       type: 'service-reachable';
       from: string;
@@ -122,6 +124,8 @@ export const CRITERION_TYPES: readonly CriterionType[] = [
   'ipv6-route',
   'ipv6-reachable',
   'ip-reachable',
+  'dhcp-lease',
+  'dhcp-excluded',
   'service-reachable',
   'vlanif-address',
   'eth-trunk-mode',

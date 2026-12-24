@@ -5,6 +5,7 @@
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { validateIpAddress, validateSubnetMask, validateArgumentCount } from '../../validators/index.js';
 import { maskToPrefix, parseIpv4, prefixToMask } from '../../../../../utils/ipv4';
+import { DhclientCommand } from './DhclientCommand';
 
 interface Addressing {
   ip: string;
@@ -108,51 +109,9 @@ export class IpCommand extends Command {
       return this.createOutput(output, device);
     }
 
-    // ip dhcp
+    // ip dhcp: same client as dhclient
     if (subCmd === 'dhcp') {
-      const { cables, devices, utils } = context;
-      const cable = cables.find(c => c.sourceDeviceId === device.id || c.targetDeviceId === device.id);
-
-      if (!cable) {
-        output.push('Error: No link.');
-        return this.createOutput(output, device);
-      }
-
-      const serverId = cable.sourceDeviceId === device.id ? cable.targetDeviceId : cable.sourceDeviceId;
-      const server = devices.find(d => d.id === serverId);
-
-      if (!server?.dhcpEnabled || !server.dhcpPools || server.dhcpPools.length === 0) {
-        output.push('Error: No DHCP server.');
-        return this.createOutput(output, device);
-      }
-
-      const pool = server.dhcpPools[0];
-      const nextIp = utils.getNextIp(pool.network, pool.mask, pool.usedIps || [], pool.gateway);
-
-      if (!nextIp) {
-        output.push('Error: DHCP pool exhausted.');
-        return this.createOutput(output, device);
-      }
-
-      // Set IP from DHCP
-      nic.config.ipAddress = nextIp;
-      nic.config.subnetMask = pool.mask;
-      pool.usedIps.push(nextIp);
-
-      // Update routing table
-      device.routingTable = (device.routingTable || []).filter(r => r.interface !== nic.name);
-      device.routingTable.push({
-        destination: utils.getNetworkAddress(nextIp, pool.mask),
-        mask: pool.mask,
-        proto: 'Direct',
-        pre: 0,
-        cost: 0,
-        nextHop: '127.0.0.1',
-        interface: nic.name
-      });
-
-      output.push(`DHCP ACK: ${nextIp}/${pool.mask} gw ${pool.gateway}`);
-      return this.createOutput(output, device);
+      return new DhclientCommand().execute(context);
     }
 
     output.push('Error: Unknown IP subcommand. Use: ip address <ip> <mask> [gateway], ip show, ip dhcp');

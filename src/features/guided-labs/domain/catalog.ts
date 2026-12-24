@@ -38,6 +38,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'Bring up OSPF neighbours and learn every network on every router.',
   },
   {
+    id: 'dhcp-basics',
+    title: 'Give addresses with DHCP',
+    level: 'beginner',
+    minutes: 20,
+    summary: 'Turn on the DHCP server of a router and let two PCs take their addresses from a pool, with one range kept back.',
+  },
+  {
     id: 'static-routes',
     title: 'Static routes between two routers',
     level: 'beginner',
