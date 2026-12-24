@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
+import { Download, Link2, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
 import type { FeaturePanelProps } from '../../featureRegistry';
 import { useNetworkStore } from '../../../store/useNetworkStore';
 import type { TopologyFileExport } from '../domain/topologyFile';
+import { buildShareLink, describeShareError, SHARE_LIMITS, type ShareLink } from '../../share-link/domain/shareLink';
 import { describeWorkspaceError, WORKSPACE_LIMITS, type WorkspaceError } from '../domain/workspaceModel';
 import type { TopologyFileSource, WorkspaceExportSource } from '../feature.slice';
 
@@ -24,6 +25,19 @@ function exportMessage(file: TopologyFileExport): string {
   return file.sensitiveIncluded
     ? `Exported ${file.fileName}. Warning: it contains ${values} in clear text.`
     : `Exported ${file.fileName}. ${values} left out of the file.`;
+}
+
+function linkMessage(link: ShareLink, copied: boolean): string {
+  const notes = [
+    copied ? `Link copied (${link.url.length} characters).` : 'Copy the link from the box below.',
+    'Anyone who has it can see this network, including names and descriptions.',
+  ];
+  if (link.secretsLeftOut > 0) notes.push(`${plural(link.secretsLeftOut, 'secret value')} left out.`);
+  if (link.containerSettingsLeftOut > 0) notes.push('Container settings left out.');
+  if (link.url.length > SHARE_LIMITS.longLinkLength) {
+    notes.push('It is too long for one message in some chat apps; there, send the exported file instead.');
+  }
+  return notes.join(' ');
 }
 
 function startDownload(fileName: string, text: string): string {
@@ -51,6 +65,7 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
   const [includeSensitive, setIncludeSensitive] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [status, setStatus] = useState<Status>(null);
+  const [shownLink, setShownLink] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
   const downloads = useRef(new Map<ReturnType<typeof setTimeout>, string>());
@@ -92,6 +107,23 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
     }, REVOKE_DELAY_MS);
     downloads.current.set(timer, url);
     done(exportMessage(result.value));
+  };
+
+  const handleCopyLink = (topology: unknown): void => {
+    const result = buildShareLink(topology, `${window.location.origin}${window.location.pathname}`);
+    setShownLink(result.ok ? result.value.url : null);
+    if (!result.ok) return setStatus({ tone: 'error', text: describeShareError(result.error) });
+    const link = result.value;
+    // The clipboard is missing on plain http and can be refused; the box below is the fallback.
+    void Promise.resolve()
+      .then(() => navigator.clipboard.writeText(link.url))
+      .then(
+        () => true,
+        () => false,
+      )
+      .then((copied) => {
+        if (mounted.current) done(linkMessage(link, copied));
+      });
   };
 
   const handleImport = (file: TopologyFileSource): void => {
@@ -160,6 +192,17 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
         >
           <Download size={12} /> Export current
         </button>
+        <button
+          type="button"
+          disabled={!hasDevices}
+          className={BUTTON}
+          onClick={() => {
+            const { devices, cables } = useNetworkStore.getState();
+            handleCopyLink({ devices, cables });
+          }}
+        >
+          <Link2 size={12} /> Copy link
+        </button>
         <input
           ref={fileInput}
           type="file"
@@ -200,6 +243,15 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
       >
         {status?.text}
       </p>
+      {shownLink !== null && (
+        <input
+          readOnly
+          value={shownLink}
+          aria-label="Link to this network"
+          onFocus={(event) => event.currentTarget.select()}
+          className={INPUT}
+        />
+      )}
       {skipped > 0 ? (
         <p className="text-[11px] text-amber-300">
           {plural(skipped, 'stored entry')} failed validation and {skipped === 1 ? 'was' : 'were'} ignored.
@@ -239,6 +291,14 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
                   onClick={() => handleExport({ kind: 'snapshot', id: snapshot.id })}
                 >
                   <Download size={12} /> Export
+                </button>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  aria-label={`Copy link to ${snapshot.name}`}
+                  onClick={() => handleCopyLink(snapshot.topology)}
+                >
+                  <Link2 size={12} /> Copy link
                 </button>
                 <button
                   type="button"
