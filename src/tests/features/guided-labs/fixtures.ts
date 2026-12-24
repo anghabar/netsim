@@ -21,6 +21,11 @@ export const LAB_FILE_IDS = [
   'default-route',
   'fix-the-broken-network',
   'acl-allow-web-only',
+  'troubleshoot-wrong-prefix',
+  'troubleshoot-access-port-vlan',
+  'troubleshoot-missing-return-route',
+  'same-subnet-hosts',
+  'switch-management-address',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -133,6 +138,22 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
     ['R1', ['system-view', 'ospf 1 router-id 1.1.1.1', 'ospf 1 area 0 network 192.0.2.0 0.0.0.3', 'ospf 1 area 0 network 203.0.113.0 0.0.0.127', 'return']],
     ['R2', ['system-view', 'ospf 1 router-id 2.2.2.2', 'ospf 1 area 0 network 192.0.2.0 0.0.0.3', 'ospf 1 area 0 network 198.51.100.0 0.0.0.3', 'return']],
     ['R3', ['system-view', 'ospf 1 router-id 3.3.3.3', 'ospf 1 area 0 network 198.51.100.0 0.0.0.3', 'ospf 1 area 0 network 203.0.113.128 0.0.0.127', 'return']],
+  ],
+  'troubleshoot-wrong-prefix': [
+    ['PC1', ['ip set 192.0.2.200 24']],
+  ],
+  'troubleshoot-access-port-vlan': [
+    ['SW1', ['system-view', 'interface GE0/0/2', 'port default vlan 10', 'quit', 'return']],
+  ],
+  'troubleshoot-missing-return-route': [
+    ['R2', ['system-view', 'ip route-static 192.0.2.0 24 198.51.100.1', 'return']],
+  ],
+  'same-subnet-hosts': [
+    ['PC2', ['ip set 192.0.2.12 24']],
+    ['PC3', ['ip set 198.51.100.13 24']],
+  ],
+  'switch-management-address': [
+    ['SW1', ['system-view', 'interface vlanif10', 'ip address 192.0.2.2 24', 'quit', 'return']],
   ],
 };
 
