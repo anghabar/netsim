@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { topologyGrew } from '../utils/topology/replaced';
+import { rendersOnlyVisible, topologyGrew } from '../utils/topology/replaced';
 import { buildLab, readLab } from './features/guided-labs/fixtures';
 
 describe('loading a lab', () => {
@@ -11,6 +11,11 @@ describe('loading a lab', () => {
       );
       expect(covering).toEqual([a]);
     }
+  });
+
+  it('draws every device of a small topology, so fitting the view includes it', () => {
+    expect(rendersOnlyVisible(12)).toBe(false);
+    expect(rendersOnlyVisible(150)).toBe(true);
   });
 
   it('asks for a new view when devices appear, not when one is removed', () => {

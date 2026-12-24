@@ -1,4 +1,5 @@
 import { FitOnNewDevice } from './FitOnNewDevice';
+import { rendersOnlyVisible } from '../../utils/topology/replaced';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
 import { Suspense, lazy, useState, useCallback } from 'react';
 import ReactFlow, { Background, Controls, MiniMap, ReactFlowProvider } from 'reactflow';
@@ -182,6 +183,7 @@ export default function SimulatorCanvas({
                     onDrop={onDrop}
                     onDragOver={onDragOver}
                     fitView
+                    fitViewOptions={{ padding: 0.6, maxZoom: 0.8 }}
                     snapToGrid
                     proOptions={{ hideAttribution: true }}
                     minZoom={0.05}
@@ -190,7 +192,7 @@ export default function SimulatorCanvas({
                     nodesDraggable={true}
                     nodesConnectable={true}
                     selectNodesOnDrag={false}
-                    onlyRenderVisibleElements={true}
+                    onlyRenderVisibleElements={rendersOnlyVisible(devices.length)}
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
