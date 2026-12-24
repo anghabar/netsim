@@ -1,8 +1,9 @@
+import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
 import { rendersOnlyVisible } from '../../utils/topology/replaced';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
 import { Suspense, lazy, useState, useCallback } from 'react';
-import ReactFlow, { Background, Controls, MiniMap, ReactFlowProvider } from 'reactflow';
+import ReactFlow, { Background, Controls, ReactFlowProvider } from 'reactflow';
 import { NetworkNode } from '../NetworkNode';
 import NetworkCable from '../NetworkCable';
 import SmartEdge from '../edges/SmartEdge';
@@ -194,7 +195,10 @@ export default function SimulatorCanvas({
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
-                    <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
+                    <FitOnNewDevice
+                        ids={devices.map((d: { id: string }) => d.id).join(' ')}
+                        miniMap={shouldRenderMiniMap}
+                    />
                     {devices.length === 0 && <EmptyCanvasHint />}
                     <Background
                         color="#ffffff"
@@ -206,7 +210,7 @@ export default function SimulatorCanvas({
                     <Controls className="!bg-black/60 !backdrop-blur-xl !border-white/10 !rounded-2xl !p-1 !shadow-2xl" />
 
                     {shouldRenderMiniMap && (
-                        <MiniMap
+                        <CanvasMiniMap
                             className="minimap-custom !bg-black/40 !backdrop-blur-3xl !border-white/10 !rounded-[2rem] !shadow-2xl overflow-hidden"
                             nodeColor={miniMapNodeColor}
                             nodeStrokeColor={miniMapNodeStrokeColor}

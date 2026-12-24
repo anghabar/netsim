@@ -7,6 +7,7 @@ import { cn } from '../utils/cn';
 import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
+import { cardWidth, PORTS_PER_STACK } from '../utils/cardSize';
 
 type PortBlockProps = {
   label: string;
@@ -47,9 +48,9 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   const sfpPorts = ports.filter((p: any) => p?.type === 'SFP');
 
   const geBlocks = isSwitch && !is24SfpOnly
-    ? Array.from({ length: Math.ceil((rj45Ports?.length || 0) / 12) }, (_, i) => ({
-      label: `GE Stack ${i * 12 + 1}-${Math.min((i + 1) * 12, rj45Ports.length)}`,
-      ports: rj45Ports.slice(i * 12, (i + 1) * 12)
+    ? Array.from({ length: Math.ceil((rj45Ports?.length || 0) / PORTS_PER_STACK) }, (_, i) => ({
+      label: `GE Stack ${i * PORTS_PER_STACK + 1}-${Math.min((i + 1) * PORTS_PER_STACK, rj45Ports.length)}`,
+      ports: rj45Ports.slice(i * PORTS_PER_STACK, (i + 1) * PORTS_PER_STACK)
     }))
     : [];
 
@@ -61,7 +62,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     : [];
 
   const modelLabel = isRouter ? 'Layer 3 Router' : isPC ? 'Host Node' : 'Layer 3 Switch';
-  const nodeWidth = (isPC ? 280 : isRouter ? 560 : is24SfpOnly ? 820 : (geBlocks.length > 2 ? 880 : 640));
+  const nodeWidth = cardWidth(data);
 
   return (
     <div

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   ChevronRight,
@@ -22,10 +23,10 @@ import { Input } from './UI/Input';
 import { Badge } from './UI/Badge';
 import { Progress } from './UI/Progress';
 import { Toggle } from './UI/Toggle';
+import { FLOATING_LAYER_ID, INSPECTOR_MARGIN, INSPECTOR_WIDTH, inspectorBounds } from '../utils/inspectorLayout';
 
-// Widths in pixels of the console panel, this window and the open sidebar.
+// Widths in pixels of the console panel and the open sidebar.
 const CONSOLE_WIDTH = 600;
-const INSPECTOR_WIDTH = 360;
 const SIDEBAR_WIDTH = 336;
 
 /**
@@ -70,8 +71,14 @@ export function Inspector() {
     } catch {
       // A saved position that cannot be read is ignored; the default position is used.
     }
-    return { x: window.innerWidth - 380, y: 80 };
+    return { x: Math.max(INSPECTOR_MARGIN, window.innerWidth - INSPECTOR_WIDTH - 20), y: 80 };
   });
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  useEffect(() => {
+    const onResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const dragOffset = useRef({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -185,21 +192,23 @@ export function Inspector() {
     addToast('Containerlab configuration saved', 'success');
   };
 
-  const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
-
   const dock = (side: 'left' | 'right') => {
-    const x = side === 'left' ? 24 : Math.max(24, window.innerWidth - 380);
-    const y = 80;
-    setPos({ x, y });
+    // Docked left, it sits at the left edge of the canvas, not over the sidebar.
+    const canvasLeft = document.querySelector('main')?.getBoundingClientRect().left ?? 0;
+    const targetX = side === 'left' ? canvasLeft + 24 : window.innerWidth - INSPECTOR_WIDTH - 20;
+    const box = inspectorBounds({ x: targetX, y: 80 }, window.innerWidth, window.innerHeight);
+    setPos({ x: box.left, y: box.top });
   };
 
   useEffect(() => {
     const handleMove = (e: MouseEvent) => {
       if (!dragging) return;
-      setPos({
-        x: clamp(e.clientX - dragOffset.current.x, 8, window.innerWidth - 380),
-        y: clamp(e.clientY - dragOffset.current.y, 8, window.innerHeight - 100)
-      });
+      const box = inspectorBounds(
+        { x: e.clientX - dragOffset.current.x, y: e.clientY - dragOffset.current.y },
+        window.innerWidth,
+        window.innerHeight,
+      );
+      setPos({ x: box.left, y: box.top });
     };
     const handleUp = () => setDragging(false);
     window.addEventListener('mousemove', handleMove);
@@ -240,12 +249,14 @@ export function Inspector() {
   };
 
   if (!dev) return null;
+  const layer = document.getElementById(FLOATING_LAYER_ID) ?? document.body;
   // With a console open the inspector must not cover it: it sits to its left, or not at all.
   // A port picked by the user is an explicit request and is always shown.
-  const room = window.innerWidth - CONSOLE_WIDTH - INSPECTOR_WIDTH - 12;
+  const box = inspectorBounds(pos, viewport.width, viewport.height);
+  const room = viewport.width - CONSOLE_WIDTH - box.width - 12;
   if (activeConsoleId && !selectedPort && room < SIDEBAR_WIDTH) return null;
   if (hidden) {
-    return (
+    return createPortal(
       <button
         onClick={() => setHidden(false)}
         className={cn(
@@ -256,16 +267,18 @@ export function Inspector() {
       >
         <Settings2 size={16} />
         Open Inspector
-      </button>
+      </button>,
+      layer
     );
   }
 
-  return (
+  const left = activeConsoleId && !selectedPort ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
+  return createPortal(
     <div
       onMouseDown={focusFront}
-      style={{ left: activeConsoleId && !selectedPort ? Math.min(pos.x, room) : pos.x, top: pos.y, zIndex }}
+      style={{ left, top: box.top, width: box.width, maxHeight: box.maxHeight, zIndex }}
       className={cn(
-        'fixed w-[360px] rounded-[2.5rem] flex flex-col max-h-[85vh] overflow-hidden transition-shadow duration-500',
+        'fixed w-[360px] max-w-[calc(100vw-16px)] rounded-[2.5rem] flex flex-col overflow-hidden transition-shadow duration-500',
         'glass-panel-dark border border-white/[0.08] shadow-[0_30px_60px_rgba(0,0,0,0.6)]',
         dragging && "shadow-neon-cyan/20 ring-1 ring-netsim-cyan/30"
       )}
@@ -576,6 +589,7 @@ export function Inspector() {
         <div className="absolute inset-0 bg-netsim-cyan/5 blur-xl pointer-events-none" />
         <span className="text-[9px] font-black text-zinc-700 uppercase relative z-10">NetSim Community Edition</span>
       </div>
-    </div>
+    </div>,
+    layer
   );
 }

@@ -169,7 +169,7 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
       dragMomentum={false}
       role="region"
       aria-label={`Active lab: ${lab.title}`}
-      className="fixed right-6 top-24 z-40 flex w-96 flex-col overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900/95 shadow-2xl backdrop-blur-md"
+      className="fixed right-6 top-24 z-[70] flex w-96 flex-col overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900/95 shadow-2xl backdrop-blur-md"
     >
       <header className="flex cursor-move items-center justify-between gap-2 border-b border-zinc-700 p-3">
         <div className="min-w-0">
