@@ -15,6 +15,7 @@ import {
 
 import { PingCommand } from './commands/pc/PingCommand';
 import { IpCommand } from './commands/pc/IpCommand';
+import { TracerouteCommand } from './commands/pc/TracerouteCommand';
 import { VlanCommand } from './commands/network/VlanCommand';
 import { BridgeDomainCommand } from './commands/network/BridgeDomainCommand';
 import { VxlanVniCommand } from './commands/network/VxlanVniCommand';
@@ -60,6 +61,7 @@ export function initializeCommandRegistry(): void {
     // Register core commands
     globalCommandRegistry.register(new PingCommand());
     globalCommandRegistry.register(new IpCommand());
+    globalCommandRegistry.register(new TracerouteCommand());
     globalCommandRegistry.register(new VlanCommand());
     globalCommandRegistry.register(new BridgeDomainCommand());
     globalCommandRegistry.register(new VxlanVniCommand());

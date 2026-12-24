@@ -1,29 +1,20 @@
 /**
- * Ping Command - PC ping functionality
+ * Ping Command - connectivity test from any device
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { validateIpAddress, validateArgumentCount } from '../../validators/index.js';
-import { traceQosPath, computeQosDelay, summarizeQosTrace } from '../../helpers.js';
+import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 
-// Helper to extract DSCP value from args
-const getDscpFromArgs = (args: string[]): number | undefined => {
-  const dscpIdx = args.findIndex(a => a.toLowerCase() === 'dscp');
-  if (dscpIdx >= 0 && args[dscpIdx + 1]) {
-    const val = parseInt(args[dscpIdx + 1], 10);
-    return isNaN(val) ? undefined : val;
-  }
-  return undefined;
-};
+const COUNT = 4;
 
 export class PingCommand extends Command {
   readonly name = 'ping';
   readonly description = 'Send ICMP echo requests to test connectivity';
-  readonly vendor = null; // Available for all vendors (PC)
+  readonly vendor = null; // Available on every device
 
   canHandle(context: CommandContext): boolean {
-    const isPc = context.device.vendor === 'PC' || context.device.model === 'PC';
-    return isPc && context.args[0]?.toLowerCase() === 'ping';
+    return context.args[0]?.toLowerCase() === 'ping';
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
@@ -32,8 +23,7 @@ export class PingCommand extends Command {
       return argCheck;
     }
 
-    const targetIp = context.args[1];
-    const ipCheck = validateIpAddress(targetIp);
+    const ipCheck = validateIpAddress(context.args[1]);
     if (!ipCheck.valid) {
       return { valid: false, error: `Invalid target IP: ${ipCheck.error}` };
     }
@@ -42,72 +32,41 @@ export class PingCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const { device, devices, cables, args, highlightTraffic, utils } = context;
+    const { device, devices, cables, args, highlightTraffic } = context;
     const targetIp = args[1];
-    const dscpValue = getDscpFromArgs(args);
-    const nic = device.ports[0];
+    const output: string[] = [`  PING ${targetIp}: 56 data bytes`];
 
-    const output: string[] = [
-      `  PING ${targetIp}: 56 data bytes`
-    ];
+    // The same rules as the lab checks: cables, VLANs, subnets, routes and access lists.
+    // Switches and routers send from the interface that faces the target.
+    const hops: string[] = [];
+    const replied = buildNetworkView(devices, cables).ipReachable(device, targetIp, undefined, {
+      onHop: (address) => hops.push(address),
+    });
 
-    // Find target device
-    let targetDeviceId: string | null = null;
-    for (const d of devices) {
-      const hasPortIp = d.ports.some(p => p.config.ipAddress === targetIp);
-      const hasVlanifIp = (d.vlanifs || []).some(v => v.ipAddress === targetIp);
-      if (hasPortIp || hasVlanifIp) {
-        targetDeviceId = d.id;
-        break;
-      }
+    const known = devices.some(
+      (d) =>
+        d.ports.some((p) => p.config.ipAddress === targetIp) ||
+        (d.vlanifs ?? []).some((v) => v.ipAddress === targetIp),
+    );
+    const failure = known ? '  Request time out (No route to host).' : '  Request time out (Host unreachable).';
+    for (let i = 0; i < COUNT; i += 1) {
+      output.push(replied ? `  Reply from ${targetIp}: bytes=56 time=${1 + (i % 2)} ms` : failure);
     }
-
-    if (!targetDeviceId) {
-      output.push('  Request time out (Host unreachable).');
-      return this.createOutput(output, device);
-    }
-
-    // Find path
-    const path = utils.findPath(
-      device.id,
-      targetDeviceId,
-      cables,
-      devices,
-      nic.config.vlan ?? 1
+    output.push('  --- ping statistics ---');
+    output.push(
+      replied
+        ? `    ${COUNT} packet(s) transmitted, ${COUNT} packet(s) received, 0.00% packet loss`
+        : `    ${COUNT} packet(s) transmitted, 0 packet(s) received, 100.00% packet loss`,
     );
 
-    if (!path) {
-      output.push('  Request time out (No route to host).');
-      return this.createOutput(output, device);
+    if (replied) {
+      highlightTraffic([], {
+        path: [],
+        srcDeviceId: device.id,
+        srcIp: device.ports[0]?.config.ipAddress,
+        dstIp: targetIp,
+      });
     }
-
-    // Trace QoS and compute delay
-    const qosTrace = traceQosPath(path, devices, cables, device.id, dscpValue);
-    const qosDelay = Math.round(computeQosDelay(qosTrace));
-    const qosSummary = summarizeQosTrace(qosTrace);
-
-    const firstTime = 20 + qosDelay;
-    const secondTime = 20 + qosDelay + 2;
-
-    output.push(`  Reply from ${targetIp}: bytes=56 time=${firstTime} ms`);
-    output.push(`  Reply from ${targetIp}: bytes=56 time=${secondTime} ms`);
-
-    if (qosSummary) {
-      output.push(`  ${qosSummary}`);
-    }
-
-    output.push('  --- ping statistics ---');
-    output.push('    1 packet(s) transmitted, 1 packet(s) received, 0.00% packet loss');
-
-    // Highlight traffic
-    highlightTraffic(path, {
-      path,
-      srcDeviceId: device.id,
-      dstDeviceId: targetDeviceId ?? undefined,
-      srcIp: nic.config.ipAddress,
-      dstIp: targetIp,
-      summary: qosSummary ?? undefined
-    });
 
     return this.createOutput(output, device);
   }
