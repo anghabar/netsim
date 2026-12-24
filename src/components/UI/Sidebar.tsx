@@ -16,7 +16,7 @@ import { useNetworkStore } from '../../store/useNetworkStore';
 import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { UserProfile } from './UserProfile';
 import { cn } from '../../utils/cn';
-import { isActivationKey, openCategory, startsCollapsed } from '../../utils/sidebarRules';
+import { isActivationKey, openCategory, SIDEBAR_FRAME, startsCollapsed } from '../../utils/sidebarRules';
 import { Input } from './Input';
 
 /** Tab ids the simulator shell may pass; the sidebar renders 'devices' and 'quick'. */
@@ -218,7 +218,7 @@ export default function Sidebar(props: SidebarProps) {
 
   return (
     <aside className={cn(
-      "fixed left-4 top-4 bottom-4 z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden",
+      `${SIDEBAR_FRAME} z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden`,
       isCollapsed ? "w-20" : "w-80",
       "glass-panel-dark border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[2rem]"
     )}>

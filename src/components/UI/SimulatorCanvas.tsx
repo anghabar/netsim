@@ -183,7 +183,7 @@ export default function SimulatorCanvas({
                     onDrop={onDrop}
                     onDragOver={onDragOver}
                     fitView
-                    fitViewOptions={{ padding: 0.6, maxZoom: 0.8 }}
+                    fitViewOptions={{ padding: 0.3, maxZoom: 0.8 }}
                     snapToGrid
                     proOptions={{ hideAttribution: true }}
                     minZoom={0.05}
