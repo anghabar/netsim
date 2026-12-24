@@ -15,6 +15,7 @@ import { Toasts } from './components/Toasts';
 import { LabsPanelEnhanced } from './features/labs/components/LabsPanelEnhanced';
 import { ToolsMenu } from './components/tools/ToolsMenu';
 import { FeaturePanelHost } from './components/tools/FeaturePanelHost';
+import { ShareLinkGate } from './features/share-link/ShareLinkGate';
 
 // Icons
 import { LayoutGrid, Map as MapIcon } from 'lucide-react';
@@ -169,6 +170,8 @@ function Simulator() {
       />
 
       <FeaturePanelHost />
+
+      <ShareLinkGate />
     </div>
   );
 }
