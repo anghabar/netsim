@@ -15,8 +15,24 @@ export const NAME_FONT_SIZE: Record<Exclude<ZoomTier, 'near'>, number> = {
   farthest: 90,
 };
 
-/** Average width of an upper case letter in the card font, as a fraction of the font size. */
-const LETTER_WIDTH = 0.72;
+/** Room for the name in the body of a host card, in canvas pixels. */
+export const HOST_NAME_ROOM = 232;
+
+/**
+ * Width of an upper case name as a multiple of the font size. It assumes a wide heavy font,
+ * so that the name is still whole where the preferred font is not installed.
+ */
+export function nameWidthEm(name: string): number {
+  let em = 0;
+  for (const letter of name) {
+    if (letter === 'W') em += 1.12;
+    else if (letter === 'M') em += 1.02;
+    else if (/[0-9]/.test(letter)) em += 0.72;
+    else if (/[IJ .,:_-]/.test(letter)) em += 0.5;
+    else em += 0.86;
+  }
+  return em;
+}
 
 export function zoomTier(zoom: number): ZoomTier {
   if (zoom < FARTHEST_ZOOM) return 'farthest';
@@ -26,6 +42,6 @@ export function zoomTier(zoom: number): ZoomTier {
 }
 
 /** The tier's size, made smaller when a long name would not fit in the room it has. */
-export function nameFontSize(tier: Exclude<ZoomTier, 'near'>, length: number, room: number): number {
-  return Math.min(NAME_FONT_SIZE[tier], Math.floor(room / (Math.max(length, 1) * LETTER_WIDTH)));
+export function nameFontSize(tier: Exclude<ZoomTier, 'near'>, name: string, room: number): number {
+  return Math.min(NAME_FONT_SIZE[tier], Math.floor(room / Math.max(nameWidthEm(name), 1)));
 }

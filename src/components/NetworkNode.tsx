@@ -8,7 +8,7 @@ import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { cardWidth, PORTS_PER_STACK } from '../utils/cardSize';
-import { nameFontSize, zoomTier } from '../utils/cardName';
+import { HOST_NAME_ROOM, nameFontSize, zoomTier } from '../utils/cardName';
 
 type PortBlockProps = {
   label: string;
@@ -75,7 +75,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     tier === 'near' || isPC
       ? undefined
       : {
-          fontSize: Math.max(14, nameFontSize(tier, name.length, headerRoom)),
+          fontSize: Math.max(14, nameFontSize(tier, name, headerRoom)),
           lineHeight: '14px',
           maxWidth: headerRoom,
           top: hideDetail ? 10 : 0,
@@ -118,14 +118,17 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           <div className="flex flex-col">
             <h3
               className={cn(
-                'relative whitespace-nowrap overflow-x-clip text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
-                nameInBody && 'invisible'
+                'relative whitespace-nowrap text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
+                // Names over 8 characters are the only ones that may be cut.
+                name.length > 8 && 'overflow-x-clip',
+                // Read by screen readers, but takes no room: the body shows the name.
+                nameInBody && 'sr-only'
               )}
               style={headerNameStyle}
             >
               {name}
             </h3>
-            <div className="node-detail flex items-center gap-2 mt-1">
+            <div className={cn('node-detail flex items-center gap-2', !nameInBody && 'mt-1')}>
               <span className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">{modelLabel}</span>
               <Badge variant={isRouter ? 'purple' : 'cyan'} className="text-[8px] h-4 px-1.5 font-black uppercase">
                 {data.model}
@@ -192,6 +195,22 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
             </div>
           ))}
         </div>
+
+        {nameInBody && (
+          // The header keeps the name for screen readers; this is the readable copy.
+          <div
+            aria-hidden="true"
+            data-name-overlay
+            className="pointer-events-none absolute inset-x-3 top-10 h-[108px] flex items-center justify-center"
+          >
+            <span
+              className={cn('whitespace-nowrap font-black tracking-tight text-white leading-tight', name.length > 8 && 'max-w-full truncate')}
+              style={{ fontSize: nameFontSize(tier, name, HOST_NAME_ROOM) }}
+            >
+              {name}
+            </span>
+          </div>
+        )}
 
         {/* Port Matrix */}
         <div className="flex-1 relative">
@@ -266,18 +285,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           )}
 
           {isPC && (
-            <div className="relative py-8 px-6 text-center rounded-[2rem] bg-white/[0.03] border border-white/5 group/pc">
-              {nameInBody && (
-                // The header keeps the name for screen readers; this is the readable copy.
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-4 h-[108px] flex items-center justify-center">
-                  <span
-                    className="max-w-full truncate font-black tracking-tight text-white leading-tight"
-                    style={{ fontSize: nameFontSize(tier, name.length, 210) }}
-                  >
-                    {name}
-                  </span>
-                </div>
-              )}
+            <div className="py-8 px-6 text-center rounded-[2rem] bg-white/[0.03] border border-white/5 group/pc">
               <div className={cn(nameInBody && 'invisible', 'w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover/pc:bg-netsim-cyan/10 transition-colors')}>
                 <Monitor size={24} className="text-zinc-500 group-hover/pc:text-netsim-cyan transition-colors" />
               </div>
