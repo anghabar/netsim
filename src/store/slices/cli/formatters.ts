@@ -4,6 +4,7 @@
 
 import { NetworkDevice, NetworkPort, CliView } from '../../../types/NetworkTypes';
 import { CliVendorProfile, getVendorHelpLines } from '../../../utils/cliProfiles.js';
+import { ipv6GlobalLines, ipv6InterfaceLines } from '../../../features/ipv6/domain/runningConfig';
 
 /**
  * Generate CLI prompt based on device state and view
@@ -175,7 +176,9 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
       lines.push(' switchport mode trunk');
       if (port.config.allowedVlans?.length) lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
     }
+    lines.push(...ipv6InterfaceLines(port));
   });
+  lines.push(...ipv6GlobalLines(dev));
 
   if (dev.netconfEnabled) {
     lines.push('');

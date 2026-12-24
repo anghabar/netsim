@@ -23,7 +23,12 @@ export class PingCommand extends Command {
       return argCheck;
     }
 
-    const ipCheck = validateIpAddress(context.args[1]);
+    const targetIp = context.args[1];
+    // An IPv6 target (it contains a colon) is checked by the IPv6 walk in execute.
+    if (targetIp.includes(':')) {
+      return { valid: true };
+    }
+    const ipCheck = validateIpAddress(targetIp);
     if (!ipCheck.valid) {
       return { valid: false, error: `Invalid target IP: ${ipCheck.error}` };
     }
@@ -34,6 +39,13 @@ export class PingCommand extends Command {
   execute(context: CommandContext): CommandResult {
     const { device, devices, cables, args, highlightTraffic } = context;
     const targetIp = args[1];
+    if (targetIp.includes(':')) {
+      const v6 = buildNetworkView(devices, cables).ipv6Ping(device, targetIp);
+      if (v6.path && v6.path.length > 1) {
+        highlightTraffic(v6.path, { path: v6.path, srcDeviceId: device.id, dstDeviceId: v6.path[v6.path.length - 1], dstIp: targetIp });
+      }
+      return this.createOutput(v6.output, device);
+    }
     const output: string[] = [`  PING ${targetIp}: 56 data bytes`];
 
     // The same rules as the lab checks: cables, VLANs, subnets, routes and access lists.

@@ -223,10 +223,29 @@ fn generate_running_config(device: &NetworkDevice) -> String {
         if !port.config.enabled {
             lines.push(" shutdown".to_string());
         }
-        
+
+        for entry in port.config.ipv6_addresses.as_deref().unwrap_or(&[]) {
+            if entry == "enable" {
+                lines.push(" ipv6 enable".to_string());
+            } else {
+                lines.push(format!(" ipv6 address {}", entry));
+            }
+        }
+
         lines.push("!".to_string());
     }
-    
+
+    // IPv6 forwarding and static routes
+    if device.ipv6_unicast_routing.unwrap_or(false) {
+        lines.push("ipv6 unicast-routing".to_string());
+    }
+    for route in device.ipv6_routes.as_deref().unwrap_or(&[]) {
+        lines.push(format!("ipv6 route {}", route));
+    }
+    if device.ipv6_unicast_routing.unwrap_or(false) || device.ipv6_routes.as_ref().map_or(false, |r| !r.is_empty()) {
+        lines.push("!".to_string());
+    }
+
     // OSPF
     if device.ospf_enabled.unwrap_or(false) {
         lines.push("router ospf 1".to_string());
@@ -244,6 +263,64 @@ fn generate_running_config(device: &NetworkDevice) -> String {
     lines.push("end".to_string());
     
     lines.join("\n")
+}
+
+#[cfg(test)]
+mod ipv6_running_config_tests {
+    use super::generate_running_config;
+    use crate::types::network::{DeviceType, NetworkDevice, NetworkPort, PortConfig, PortMode, PortType, LinkStatus, Vendor};
+
+    fn router() -> NetworkDevice {
+        NetworkDevice {
+            id: "r1".to_string(),
+            device_type: DeviceType::Router,
+            vendor: Vendor::Cisco,
+            hostname: "R1".to_string(),
+            model: "Cisco-ISR-4321".to_string(),
+            ports: vec![NetworkPort {
+                id: "p1".to_string(),
+                name: "GE0/0/1".to_string(),
+                port_type: PortType::RJ45,
+                status: LinkStatus::Up,
+                config: PortConfig {
+                    vlan: None,
+                    allowed_vlans: None,
+                    mode: PortMode::Routed,
+                    ip_address: None,
+                    subnet_mask: None,
+                    enabled: true,
+                    description: None,
+                    ipv6_addresses: Some(vec!["2001:db8:1::1/64".to_string(), "enable".to_string()]),
+                },
+                connected_cable_id: None,
+            }],
+            vlans: vec![],
+            ospf_enabled: None,
+            bgp_enabled: None,
+            dhcp_enabled: None,
+            ipv6_unicast_routing: Some(true),
+            ipv6_routes: Some(vec!["2001:db8:2::/64 2001:db8:12::2".to_string()]),
+        }
+    }
+
+    #[test]
+    fn lists_ipv6_interface_and_device_lines() {
+        let text = generate_running_config(&router());
+        assert!(text.contains(" ipv6 address 2001:db8:1::1/64"));
+        assert!(text.contains(" ipv6 enable"));
+        assert!(text.contains("ipv6 unicast-routing"));
+        assert!(text.contains("ipv6 route 2001:db8:2::/64 2001:db8:12::2"));
+    }
+
+    #[test]
+    fn older_device_without_ipv6_fields_prints_no_ipv6_lines() {
+        let mut dev = router();
+        dev.ipv6_unicast_routing = None;
+        dev.ipv6_routes = None;
+        dev.ports[0].config.ipv6_addresses = None;
+        let text = generate_running_config(&dev);
+        assert!(!text.contains("ipv6"));
+    }
 }
 
 /// Convert CIDR prefix to dotted decimal mask

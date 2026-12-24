@@ -107,6 +107,8 @@ export interface PortConfig {
   ethTrunkId?: string;
   trunkId?: string;
   helperAddresses?: string[];
+  /** The argument text of each `ipv6 ...` line of the interface (see src/features/ipv6). */
+  ipv6Addresses?: string[];
   dhcpLease?: any;
   poePowered?: boolean;
   qinqTunnel?: any;
@@ -222,6 +224,9 @@ export interface NetworkDevice {
   routerId?: string;
   stpPriority?: number;
   defaultGateway?: string;
+  ipv6UnicastRouting?: boolean;
+  ipv6Routes?: string[];
+  ipv6DefaultGateway?: string;
   vlanifs?: VlanInterface[];
 
   ethTrunks?: EthTrunk[];

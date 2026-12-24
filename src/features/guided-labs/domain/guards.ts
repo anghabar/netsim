@@ -1,5 +1,6 @@
 import { err, isRecord, ok, readArray, readEnum, readNumber, readString, type Result } from '../../../utils/guards';
 import { parseIpv4 } from '../../../utils/ipv4';
+import { parseIpv6, parsePrefix } from '../../ipv6/domain/address';
 import {
   CRITERION_TYPES,
   PORT_FEATURES,
@@ -110,6 +111,21 @@ export function parseCriterion(value: unknown): Criterion | null {
       const nextHop = text(value, 'nextHop', 15);
       return device !== undefined && prefix !== undefined && isCidr(prefix) && nextHop !== undefined && parseIpv4(nextHop) !== null
         ? { type, label, device, prefix, nextHop }
+        : null;
+    }
+    case 'ipv6-route': {
+      const prefix = text(value, 'prefix', 49);
+      const nextHop = text(value, 'nextHop', 45);
+      return device !== undefined && prefix !== undefined && nextHop !== undefined && parsePrefix(prefix).ok && parseIpv6(nextHop).ok
+        ? { type, label, device, prefix, nextHop }
+        : null;
+    }
+    case 'ipv6-reachable': {
+      const from = text(value, 'from', 24);
+      const address = text(value, 'address', 45);
+      const expected = Object.prototype.hasOwnProperty.call(value, 'expected') ? value.expected : true;
+      return from !== undefined && address !== undefined && parseIpv6(address).ok && typeof expected === 'boolean'
+        ? { type, label, from, address, expected }
         : null;
     }
     case 'ip-reachable': {

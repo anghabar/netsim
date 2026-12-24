@@ -142,6 +142,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 15,
     summary: 'Give a switch an address on its VLAN interface, so a PC in that VLAN can reach the switch.',
   },
+  {
+    id: 'ipv6-static-route',
+    title: 'IPv6 static routes between two networks',
+    level: 'beginner',
+    minutes: 25,
+    summary: 'Give two IPv6 networks an address each, turn on IPv6 routing on two routers and add a static route in each direction.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';
