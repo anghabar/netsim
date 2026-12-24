@@ -14,7 +14,25 @@ import { describeAddress } from './commands/ios/IosCommands';
 /**
  * Generate CLI prompt based on device state and view
  */
+/** Prompts of a Cisco device in its modes (the simulator has no enable password, so user mode is privileged). */
+const ciscoPrompt = (dev: NetworkDevice): string | undefined => {
+  switch (dev.cliState.view) {
+    case 'user-view': return `${dev.hostname}#`;
+    case 'system-view': return `${dev.hostname}(config)#`;
+    case 'interface-view': return `${dev.hostname}(config-if)#`;
+    case 'pool-view': return `${dev.hostname}(config-dhcp)#`;
+    case 'ospf-view':
+    case 'bgp-view': return `${dev.hostname}(config-router)#`;
+    case 'vlan-view': return `${dev.hostname}(config-vlan)#`;
+    default: return undefined;
+  }
+};
+
 export const getPrompt = (dev: NetworkDevice): string => {
+  if (dev.vendor === 'Cisco') {
+    const cisco = ciscoPrompt(dev);
+    if (cisco) return cisco;
+  }
   if (dev.cliState.view === 'user-view') return `<${dev.hostname}>`;
   if (dev.cliState.view === 'system-view') return `[${dev.hostname}]`;
   if (dev.cliState.view === 'interface-view') {
@@ -34,6 +52,9 @@ const CISCO_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^exit$/i, 'quit'],
   [/^switchport\s+mode\s+(access|trunk)$/i, 'port link-type $1'],
   [/^switchport\s+access\s+vlan\s+/i, 'port default vlan '],
+  [/^spanning-tree\s+mode\s+rapid-pvst$/i, 'stp mode rstp'],
+  [/^spanning-tree\s+mode\s+pvst$/i, 'stp mode stp'],
+  [/^spanning-tree\s+mode\s+mst$/i, 'stp mode mstp'],
   [/^no\s+shutdown$/i, 'undo shutdown'],
   [/^no\s+ip\s+route\s+(?=\d)/i, 'undo ip route-static '],
 ];

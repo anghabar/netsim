@@ -163,6 +163,48 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 25,
     summary: 'Let a small office with private addresses reach a server outside the network by translating its addresses on the router.',
   },
+  {
+    id: 'cli-first-config',
+    title: 'First router configuration',
+    level: 'beginner',
+    minutes: 20,
+    summary: 'Give a router two addresses with the command line and check that a ping crosses it.',
+  },
+  {
+    id: 'cli-vlans-trunk',
+    title: 'VLANs and a trunk between two switches',
+    level: 'beginner',
+    minutes: 25,
+    summary: 'Create two VLANs on two switches, put each PC port in its VLAN and carry both VLANs over one trunk.',
+  },
+  {
+    id: 'cli-routing-between-vlans',
+    title: 'Routing between VLANs on a layer 3 switch',
+    level: 'intermediate',
+    minutes: 25,
+    summary: 'Put two PCs in different VLANs, then give the switch a VLAN interface in each VLAN so the PCs can reach each other.',
+  },
+  {
+    id: 'cli-static-and-default',
+    title: 'Static and default routes between two routers',
+    level: 'beginner',
+    minutes: 20,
+    summary: 'Connect two LANs through two routers. Add a static route on one router and a default route on the other, so the replies come back.',
+  },
+  {
+    id: 'cli-ospf-single-area',
+    title: 'Single-area OSPF with the router ospf command',
+    level: 'intermediate',
+    minutes: 30,
+    summary: 'Turn on OSPF in one area on three routers, give each router an ID and advertise its networks, then check that the routes are learned.',
+  },
+  {
+    id: 'cli-access-list',
+    title: 'Extended access list on a router port',
+    level: 'intermediate',
+    minutes: 25,
+    summary: 'Write an extended access list that blocks one PC from one network, apply it to the port where the traffic enters, and keep the rest of the traffic working.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';

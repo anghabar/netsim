@@ -1,0 +1,91 @@
+{
+  "formatVersion": 1,
+  "id": "cli-ospf-single-area",
+  "title": "Single-area OSPF with the router ospf command",
+  "level": "intermediate",
+  "minutes": 30,
+  "summary": "Turn on OSPF in one area on three routers, give each router an ID and advertise its networks, then check that the routes are learned.",
+  "objectives": [
+    "Start an OSPF process in router mode",
+    "Give each router a router ID and advertise its networks in area 0",
+    "Check the neighbours and the learned routes"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Cisco-ISR-4321" },
+      { "name": "R2", "model": "Cisco-ISR-4321" },
+      { "name": "R3", "model": "Cisco-ISR-4321" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" }
+    ],
+    "links": [
+      { "from": "R1:GE0/0/0", "to": "R2:GE0/0/0" },
+      { "from": "R2:GE0/0/1", "to": "R3:GE0/0/0" },
+      { "from": "R1:GE0/0/1", "to": "PC1:eth0" },
+      { "from": "R3:GE0/0/1", "to": "PC2:eth0" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "198.51.100.1", "prefix": 30 },
+      { "device": "R2", "port": "GE0/0/0", "ip": "198.51.100.2", "prefix": 30 },
+      { "device": "R2", "port": "GE0/0/1", "ip": "198.51.100.5", "prefix": 30 },
+      { "device": "R3", "port": "GE0/0/0", "ip": "198.51.100.6", "prefix": 30 },
+      { "device": "R1", "port": "GE0/0/1", "ip": "192.0.2.1", "prefix": 24 },
+      { "device": "R3", "port": "GE0/0/1", "ip": "203.0.113.1", "prefix": 24 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.10", "prefix": 24, "gateway": "192.0.2.1" },
+      { "device": "PC2", "port": "eth0", "ip": "203.0.113.10", "prefix": 24, "gateway": "203.0.113.1" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "enable-ospf",
+      "title": "Start OSPF on each router",
+      "description": "Start an OSPF process on R1, R2 and R3, and give each router its own router ID (1.1.1.1, 2.2.2.2 and 3.3.3.3).",
+      "hints": [
+        "Start the process from configuration mode: router ospf 1. The prompt then changes to router mode.",
+        "Inside router mode: router-id 1.1.1.1, then exit."
+      ],
+      "criteria": [
+        { "type": "ospf-enabled", "device": "R1", "label": "OSPF runs on R1" },
+        { "type": "ospf-enabled", "device": "R2", "label": "OSPF runs on R2" },
+        { "type": "ospf-enabled", "device": "R3", "label": "OSPF runs on R3" }
+      ]
+    },
+    {
+      "id": "advertise-networks",
+      "title": "Advertise the networks in area 0",
+      "description": "Each router advertises the networks it is connected to, all in area 0. Use a wildcard mask for each network: the wildcard of a /30 is 0.0.0.3 and the wildcard of a /24 is 0.0.0.255.",
+      "hints": [
+        "Inside router mode: network 198.51.100.0 0.0.0.3 area 0",
+        "R1 advertises 198.51.100.0 and 192.0.2.0. R2 advertises both transit networks. R3 advertises 198.51.100.4 and 203.0.113.0."
+      ],
+      "criteria": [
+        { "type": "ospf-adjacency", "a": "R1", "b": "R2", "area": 0, "label": "R1 and R2 are OSPF neighbours in area 0" },
+        { "type": "ospf-adjacency", "a": "R2", "b": "R3", "area": 0, "label": "R2 and R3 are OSPF neighbours in area 0" }
+      ]
+    },
+    {
+      "id": "learn-routes",
+      "title": "Learn the far LAN",
+      "description": "R1 must learn the LAN behind R3, and R3 must learn the LAN behind R1.",
+      "hints": [
+        "Use show ip route. Routes that OSPF learned start with O."
+      ],
+      "criteria": [
+        { "type": "ospf-route", "device": "R1", "prefix": "203.0.113.0/24", "label": "R1 learns 203.0.113.0/24 through OSPF" },
+        { "type": "ospf-route", "device": "R3", "prefix": "192.0.2.0/24", "label": "R3 learns 192.0.2.0/24 through OSPF" }
+      ]
+    },
+    {
+      "id": "verify-ping",
+      "title": "Ping across the OSPF network",
+      "description": "PC1 and PC2 must reach each other across the three routers.",
+      "hints": [
+        "If a ping fails, check the router IDs and the network lines of the router in the middle."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "203.0.113.10", "label": "PC1 pings PC2 (203.0.113.10)" },
+        { "type": "ip-reachable", "from": "PC2", "address": "192.0.2.10", "label": "PC2 pings PC1 (192.0.2.10)" }
+      ]
+    }
+  ]
+}

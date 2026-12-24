@@ -30,6 +30,12 @@ export const LAB_FILE_IDS = [
   'switch-management-address',
   'ipv6-static-route',
   'nat-pat-small-office',
+  'cli-first-config',
+  'cli-vlans-trunk',
+  'cli-routing-between-vlans',
+  'cli-static-and-default',
+  'cli-ospf-single-area',
+  'cli-access-list',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -184,6 +190,28 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   ],
   'switch-management-address': [
     ['SW1', ['system-view', 'interface vlanif10', 'ip address 192.0.2.2 24', 'quit', 'return']],
+  ],
+  'cli-first-config': [
+    ['R1', ['configure terminal', 'interface GigabitEthernet0/0/0', 'ip address 192.0.2.1 255.255.255.0', 'no shutdown', 'exit', 'interface GigabitEthernet0/0/1', 'ip address 198.51.100.1 255.255.255.0', 'no shutdown', 'end']],
+  ],
+  'cli-vlans-trunk': [
+    ['SW1', ['configure terminal', 'vlan 10', 'name Sales', 'exit', 'vlan 20', 'exit', 'interface GigabitEthernet0/0/1', 'switchport mode access', 'switchport access vlan 10', 'exit', 'interface GigabitEthernet0/0/24', 'switchport mode trunk', 'switchport trunk allowed vlan 10,20', 'end']],
+    ['SW2', ['configure terminal', 'vlan 10', 'exit', 'vlan 20', 'exit', 'interface GigabitEthernet0/0/1', 'switchport mode access', 'switchport access vlan 10', 'exit', 'interface GigabitEthernet0/0/2', 'switchport mode access', 'switchport access vlan 20', 'exit', 'interface GigabitEthernet0/0/24', 'switchport mode trunk', 'switchport trunk allowed vlan 10,20', 'end']],
+  ],
+  'cli-routing-between-vlans': [
+    ['SW1', ['configure terminal', 'vlan 10', 'exit', 'vlan 20', 'exit', 'interface GigabitEthernet0/0/1', 'switchport mode access', 'switchport access vlan 10', 'exit', 'interface GigabitEthernet0/0/2', 'switchport mode access', 'switchport access vlan 20', 'exit', 'interface vlan 10', 'ip address 192.0.2.1 255.255.255.0', 'no shutdown', 'exit', 'interface vlan 20', 'ip address 198.51.100.1 255.255.255.0', 'no shutdown', 'end']],
+  ],
+  'cli-static-and-default': [
+    ['R1', ['configure terminal', 'ip route 203.0.113.0 255.255.255.0 198.51.100.2', 'end']],
+    ['R2', ['configure terminal', 'ip route 0.0.0.0 0.0.0.0 198.51.100.1', 'end']],
+  ],
+  'cli-ospf-single-area': [
+    ['R1', ['configure terminal', 'router ospf 1', 'router-id 1.1.1.1', 'network 198.51.100.0 0.0.0.3 area 0', 'network 192.0.2.0 0.0.0.255 area 0', 'end']],
+    ['R2', ['configure terminal', 'router ospf 1', 'router-id 2.2.2.2', 'network 198.51.100.0 0.0.0.3 area 0', 'network 198.51.100.4 0.0.0.3 area 0', 'end']],
+    ['R3', ['configure terminal', 'router ospf 1', 'router-id 3.3.3.3', 'network 198.51.100.4 0.0.0.3 area 0', 'network 203.0.113.0 0.0.0.255 area 0', 'end']],
+  ],
+  'cli-access-list': [
+    ['R1', ['configure terminal', 'access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255', 'access-list 110 permit ip any any', 'interface GigabitEthernet0/0/0', 'ip access-group 110 in', 'end']],
   ],
 };
 

@@ -339,8 +339,13 @@ export class IosAccessListCommand extends Command {
   readonly vendor = 'cisco';
   readonly requiredView = ['system-view'];
 
+  /** Takes only well-formed extended entries; anything else goes on to the NAT list command, which reports it. */
   canHandle(context: CommandContext): boolean {
-    return context.args[0]?.toLowerCase() === 'access-list' && EXTENDED_ACL.test(context.args[1] ?? '');
+    return (
+      context.args[0]?.toLowerCase() === 'access-list' &&
+      EXTENDED_ACL.test(context.args[1] ?? '') &&
+      parseAccessEntry(context.args.slice(2)).ok
+    );
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {

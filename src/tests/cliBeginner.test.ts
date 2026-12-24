@@ -41,13 +41,14 @@ describe('commands of a first course', () => {
 
   it('understands the Cisco spellings on a Cisco device', async () => {
     const sw = make('Cisco-Catalyst-2960L');
-    await sw.type('enable', 'conf t', 'hostname S1', 'vlan 10', 'interface g0/0/1');
+    await sw.type('enable', 'conf t', 'hostname S1', 'vlan 10', 'exit', 'interface g0/0/1');
     await sw.type('switchport mode access', 'switchport access vlan 10', 'exit');
     expect(sw.device.cliState.view).toBe('system-view');
     expect(sw.device.hostname).toBe('S1');
     expect(sw.device.ports[0].config).toMatchObject({ mode: 'access', vlan: 10 });
     await sw.type('interface g0/0/2', 'switchport mode trunk', 'switchport trunk allowed vlan 10,20', 'end');
-    expect(sw.device.ports[1].config).toMatchObject({ mode: 'trunk', allowedVlans: [1, 10, 20] });
+    // IOS replaces the allowed list unless add or remove is given.
+    expect(sw.device.ports[1].config).toMatchObject({ mode: 'trunk', allowedVlans: [10, 20] });
     expect(sw.device.cliState.view).toBe('user-view');
   });
 });

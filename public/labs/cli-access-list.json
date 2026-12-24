@@ -1,0 +1,58 @@
+{
+  "formatVersion": 1,
+  "id": "cli-access-list",
+  "title": "Extended access list on a router port",
+  "level": "intermediate",
+  "minutes": 25,
+  "summary": "Write an extended access list that blocks one PC from one network, apply it to the port where the traffic enters, and keep the rest of the traffic working.",
+  "objectives": [
+    "Write deny and permit entries with an extended access list",
+    "Apply the list to an interface in the right direction",
+    "Check that the blocked traffic stops and the other traffic still flows"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Cisco-ISR-4321" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" }
+    ],
+    "links": [
+      { "from": "R1:GE0/0/0", "to": "PC1:eth0" },
+      { "from": "R1:GE0/0/1", "to": "PC2:eth0" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "192.0.2.1", "prefix": 24 },
+      { "device": "R1", "port": "GE0/0/1", "ip": "198.51.100.1", "prefix": 24 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.10", "prefix": 24, "gateway": "192.0.2.1" },
+      { "device": "PC2", "port": "eth0", "ip": "198.51.100.10", "prefix": 24, "gateway": "198.51.100.1" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "block-pc1",
+      "title": "Block PC1 from the server network",
+      "description": "PC1 at 192.0.2.10 must not reach the network 198.51.100.0/24. Write an extended access list with two entries: deny PC1 to that network, then permit all other IP traffic. Apply it to the port that PC1 uses, for traffic coming in.",
+      "hints": [
+        "Entries use the list number 110: access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255",
+        "Keep the second entry: access-list 110 permit ip any any",
+        "Apply it on the port that PC1 is connected to, in the in direction: interface GigabitEthernet0/0/0, then ip access-group 110 in"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "198.51.100.10", "expected": false, "label": "PC1 cannot reach PC2 (198.51.100.10)" }
+      ]
+    },
+    {
+      "id": "keep-other-traffic",
+      "title": "Keep the other traffic working",
+      "description": "Only PC1's traffic to that network is blocked. PC2 must still reach the router, and PC1 must still reach its gateway. Note that PC2 cannot ping PC1 any more, because the replies from PC1 are blocked too.",
+      "hints": [
+        "If PC2 cannot reach the router, the list is on the wrong port or in the wrong direction.",
+        "A reply from PC1 to PC2 is also traffic from PC1 to that network, so the list blocks it."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC2", "address": "198.51.100.1", "label": "PC2 reaches the router address 198.51.100.1" },
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.1", "label": "PC1 reaches its gateway (192.0.2.1)" }
+      ]
+    }
+  ]
+}
