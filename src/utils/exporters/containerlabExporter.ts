@@ -43,6 +43,17 @@ const mapPortName = (portLabel: string, _kind: string): string => {
     return portLabel.replace(/\//g, '-').replace(/\s+/g, '');
 };
 
+/** A function that returns `base`, or `base_2`, `base_3`... so that it never returns a name twice. */
+const uniqueNames = (): ((base: string) => string) => {
+    const used = new Set<string>();
+    return (base) => {
+        let candidate = base;
+        for (let n = 2; used.has(candidate); n += 1) candidate = `${base}_${n}`;
+        used.add(candidate);
+        return candidate;
+    };
+};
+
 export const generateContainerlabConfig = (
     name: string,
     devices: NetworkDevice[],
@@ -51,18 +62,27 @@ export const generateContainerlabConfig = (
     const clab: ContainerlabTopology = {
         name: name || 'netsim-topology',
         topology: {
-            nodes: {},
+            // No prototype: a device may be called "__proto__".
+            nodes: Object.create(null) as Record<string, any>,
             links: []
         }
     };
 
+    // Every node and port gets its final name before any link is written.
+    const nodeName = uniqueNames();
+    const nodeNames = new Map<string, string>();
+    const portNames = new Map<string, Map<string, string>>();
+
     // Process Nodes
     devices.forEach(dev => {
-        const safeName = sanitizeName(dev.hostname);
+        const safeName = nodeName(sanitizeName(dev.hostname));
+        nodeNames.set(dev.id, safeName);
+        const portName = uniqueNames();
 
         // Use containerlab config or defaults
         const kind = dev.containerlab?.kind || getDefaultKind(dev.vendor);
         const image = dev.containerlab?.image || getDefaultImage(dev.vendor);
+        portNames.set(dev.id, new Map(dev.ports.map(p => [p.id, portName(mapPortName(p.name, kind))])));
 
         const nodeConfig: any = {
             kind,
@@ -78,27 +98,15 @@ export const generateContainerlabConfig = (
 
     // Process Links
     cables.forEach(cable => {
-        const srcDev = devices.find(d => d.id === cable.sourceDeviceId);
-        const dstDev = devices.find(d => d.id === cable.targetDeviceId);
+        const srcName = nodeNames.get(cable.sourceDeviceId);
+        const dstName = nodeNames.get(cable.targetDeviceId);
+        const srcPort = portNames.get(cable.sourceDeviceId)?.get(cable.sourcePortId);
+        const dstPort = portNames.get(cable.targetDeviceId)?.get(cable.targetPortId);
 
-        if (srcDev && dstDev) {
-            const srcPortObj = srcDev.ports.find(p => p.id === cable.sourcePortId);
-            const dstPortObj = dstDev.ports.find(p => p.id === cable.targetPortId);
-
-            if (srcPortObj && dstPortObj) {
-                const srcName = sanitizeName(srcDev.hostname);
-                const dstName = sanitizeName(dstDev.hostname);
-
-                const srcKind = srcDev.containerlab?.kind || getDefaultKind(srcDev.vendor);
-                const dstKind = dstDev.containerlab?.kind || getDefaultKind(dstDev.vendor);
-
-                const srcPort = mapPortName(srcPortObj.name, srcKind);
-                const dstPort = mapPortName(dstPortObj.name, dstKind);
-
-                clab.topology.links.push({
-                    endpoints: [`${srcName}:${srcPort}`, `${dstName}:${dstPort}`]
-                });
-            }
+        if (srcName !== undefined && dstName !== undefined && srcPort !== undefined && dstPort !== undefined) {
+            clab.topology.links.push({
+                endpoints: [`${srcName}:${srcPort}`, `${dstName}:${dstPort}`]
+            });
         }
     });
 

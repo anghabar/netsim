@@ -94,13 +94,14 @@ export const strictList =
   };
 
 /** An object with free member names, all of one kind. */
-const mapOf =
+export const mapOf =
   (item: Check): Check =>
   (value, path, drop) => {
     if (!isRecord(value)) return BAD;
     const out: Record<string, unknown> = {};
     for (const name of Object.keys(value)) {
-      const result = item(value[name], `${path}.${name}`, drop);
+      // Writing this one name would set the prototype and lose the member without a word.
+      const result = name === '__proto__' ? BAD : item(value[name], `${path}.${name}`, drop);
       if (result === BAD) drop(`${path}.${name}`);
       else out[name] = result;
     }
