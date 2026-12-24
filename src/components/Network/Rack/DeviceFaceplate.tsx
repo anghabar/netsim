@@ -52,7 +52,7 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
             </div>
 
             {/* Ports Grid */}
-            <div className="flex-1 flex flex-wrap gap-x-1 gap-y-2 justify-start items-center h-full py-1">
+            <div className="flex-1 flex flex-wrap gap-x-1 gap-y-1 justify-start items-center h-full py-1">
                 {ports.map((port, idx) => {
                     const isConnected = getLinkStatus(port.name);
                     const isConsole = port.type === 'console';
@@ -66,7 +66,7 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
 
                             {/* Port Socket */}
                             <div className={`border border-zinc-700 bg-black rounded-[2px] flex items-start justify-center overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,1)]
-                                  ${isConsole ? 'w-8 h-5 bg-zinc-900' : 'w-7 h-5'}
+                                  ${isConsole ? 'w-8 h-4 bg-zinc-900' : 'w-7 h-4'}
                               `}>
                                 {/* Gold pins hint */}
                                 {!isConsole && <div className="absolute top-0 w-4 h-1 bg-yellow-600/20 flex gap-[1px] justify-center pt-[1px]">

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Handle, Position, useStore } from 'reactflow';
-import { Trash2, Terminal, Monitor } from 'lucide-react';
+import { Trash2, Terminal } from 'lucide-react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { OspfBadge } from './Network/OspfBadge';
 import { cn } from '../utils/cn';
@@ -8,7 +8,7 @@ import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { cardWidth, PORTS_PER_STACK } from '../utils/cardSize';
-import { HOST_NAME_ROOM, nameFontSize, zoomTier } from '../utils/cardName';
+import { HOST_NAME_ROOM, nameFontSize, showsAlarmBadge, zoomTier } from '../utils/cardName';
 
 type PortBlockProps = {
   label: string;
@@ -68,11 +68,11 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   const tier = useStore((state) => zoomTier(state.transform[2]));
   const hideDetail = tier === 'far' || tier === 'farthest';
   const name = (data?.hostname || 'anonymous').toUpperCase();
-  // A host card is too narrow for a large name in its header, so it goes in the body.
-  const nameInBody = isPC && tier !== 'near';
-  const headerRoom = nodeWidth - 280 - (hasAlarm ? 70 : 0) - (needsPoE ? 60 : 0) - (data.ospfEnabled ? 50 : 0);
+  const showAlarm = showsAlarmBadge(hasAlarm, tier, isPC);
+  // Room left for the name of a switch or router, beside the badges and buttons of its header.
+  const headerRoom = nodeWidth - 280 - (showAlarm ? 70 : 0) - (needsPoE ? 60 : 0) - (data.ospfEnabled ? 50 : 0);
   const headerNameStyle =
-    tier === 'near' || isPC
+    tier === 'near'
       ? undefined
       : {
           fontSize: Math.max(14, nameFontSize(tier, name, headerRoom)),
@@ -80,6 +80,17 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           maxWidth: headerRoom,
           top: hideDetail ? 10 : 0,
         };
+  const poeBadge = needsPoE && (
+    <Badge variant={powerOk ? 'success' : 'danger'} dot className="text-[9px] font-black">PoE</Badge>
+  );
+  const modelDetail = (
+    <>
+      <span className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">{modelLabel}</span>
+      <Badge variant={isRouter ? 'purple' : 'cyan'} className="text-[8px] h-4 px-1.5 font-black uppercase">
+        {data.model}
+      </Badge>
+    </>
+  );
 
   return (
     <div
@@ -102,7 +113,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
       {/* Front Panel Header */}
       <div className="drag-handle px-6 py-4 flex items-center justify-between border-b border-white/5 bg-gradient-to-b from-white/[0.08] to-transparent cursor-move">
-        <div className="flex items-center gap-6">
+        <div className={cn('flex items-center gap-6', !isPC && 'flex-1 mr-3')}>
           <div className="relative group/logo">
             <div className={cn(
               "w-10 h-10 rounded-xl flex items-center justify-center shadow-lg relative z-10",
@@ -113,42 +124,41 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
             <div className="absolute inset-0 bg-netsim-cyan/20 blur-xl opacity-0 group-hover/logo:opacity-100 transition-opacity" />
           </div>
 
-          <div className="h-8 w-px bg-white/5" />
+          {/* Cables leave a port upwards. A host has its port in the middle of the card, so the
+              middle of its header stays empty; switches and routers have their first ports on
+              the left, so their name sits on the right. */}
+          {isPC ? (
+            poeBadge
+          ) : (
+            <>
+              <div className="h-8 w-px bg-white/5" />
 
-          <div className="flex flex-col">
-            <h3
-              className={cn(
-                'relative whitespace-nowrap text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
-                // Names over 8 characters are the only ones that may be cut.
-                name.length > 8 && 'overflow-x-clip',
-                // The body shows the name. This one keeps its line, so the header does not change height.
-                nameInBody && 'invisible'
-              )}
-              style={headerNameStyle}
-            >
-              {name}
-            </h3>
-            {/* Moved up by half the hidden name line and its margin, to sit in the middle of the header. */}
-            <div className={cn('node-detail flex items-center gap-2 mt-1', nameInBody && 'relative -top-[9px]')}>
-              <span className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">{modelLabel}</span>
-              <Badge variant={isRouter ? 'purple' : 'cyan'} className="text-[8px] h-4 px-1.5 font-black uppercase">
-                {data.model}
-              </Badge>
-            </div>
-          </div>
+              <div className="flex flex-col items-end ml-auto">
+                <h3
+                  className={cn(
+                    'relative whitespace-nowrap text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
+                    // Names over 8 characters are the only ones that may be cut.
+                    name.length > 8 && 'overflow-x-clip'
+                  )}
+                  style={headerNameStyle}
+                >
+                  {name}
+                </h3>
+                <div className="node-detail flex items-center gap-2 mt-1">{modelDetail}</div>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
-          {hasAlarm && (
+          {showAlarm && (
             <div className="flex items-center gap-1.5 px-2 py-1 bg-rose-500/10 border border-rose-500/20 rounded-full animate-pulse">
               <div className="w-1.5 h-1.5 bg-rose-500 rounded-full shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
-              <span className="node-detail text-[8px] font-black text-rose-400 uppercase tracking-tighter">Alarm</span>
+              <span className="text-[8px] font-black text-rose-400 uppercase tracking-tighter">Alarm</span>
             </div>
           )}
 
-          {needsPoE && (
-            <Badge variant={powerOk ? 'success' : 'danger'} dot className="text-[9px] font-black">PoE</Badge>
-          )}
+          {!isPC && poeBadge}
 
           <div className="flex gap-1.5 ml-2">
             <Tooltip content="CLI Terminal">
@@ -197,17 +207,22 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           ))}
         </div>
 
-        {nameInBody && (
+        {/* The name of a host is under its port, where its cable does not pass. */}
+        {isPC && (
           <div
             data-name-overlay
-            className="pointer-events-none absolute inset-x-3 top-10 h-[108px] flex items-center justify-center"
+            className="pointer-events-none absolute inset-x-3 bottom-14 h-[79px] flex flex-col items-center justify-center"
           >
-            <span
-              className={cn('whitespace-nowrap font-black tracking-tight text-white leading-tight', name.length > 8 && 'max-w-full truncate')}
-              style={{ fontSize: nameFontSize(tier, name, HOST_NAME_ROOM) }}
+            <h3
+              className={cn(
+                'whitespace-nowrap font-black tracking-tight text-white leading-tight group-hover:text-netsim-cyan transition-colors',
+                name.length > 8 && 'max-w-full truncate'
+              )}
+              style={{ fontSize: tier === 'near' ? 18 : nameFontSize(tier, name, HOST_NAME_ROOM) }}
             >
               {name}
-            </span>
+            </h3>
+            <div className={cn('flex items-center gap-2 mt-1', hideDetail && 'hidden')}>{modelDetail}</div>
           </div>
         )}
 
@@ -233,19 +248,21 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
                 </div>
               </div>
 
-              <div className="w-44 p-5 rounded-[1.5rem] bg-netsim-cyan/5 border border-netsim-cyan/20 relative group/uplink">
-                <span className="node-detail text-[10px] font-black text-netsim-cyan tracking-[0.2em] block mb-5 uppercase opacity-60 group-hover/uplink:opacity-100 transition-opacity">10G Uplink</span>
-                <PortBlock
-                  label="XGE Fibra"
-                  columns={2}
-                  ports={sfpPorts}
-                  isSfp
-                  deviceId={data.id}
-                  onPortClick={onPortClick}
-                  selectedPort={selectedPort}
-                />
-                <div className="absolute inset-0 bg-netsim-cyan/5 opacity-0 group-hover/uplink:opacity-100 transition-opacity blur-2xl" />
-              </div>
+              {sfpPorts.length > 0 && (
+                <div className="w-44 p-5 rounded-[1.5rem] bg-netsim-cyan/5 border border-netsim-cyan/20 relative group/uplink">
+                  <span className="node-detail text-[10px] font-black text-netsim-cyan tracking-[0.2em] block mb-5 uppercase opacity-60 group-hover/uplink:opacity-100 transition-opacity">10G Uplink</span>
+                  <PortBlock
+                    label="XGE Fibra"
+                    columns={2}
+                    ports={sfpPorts}
+                    isSfp
+                    deviceId={data.id}
+                    onPortClick={onPortClick}
+                    selectedPort={selectedPort}
+                  />
+                  <div className="absolute inset-0 bg-netsim-cyan/5 opacity-0 group-hover/uplink:opacity-100 transition-opacity blur-2xl" />
+                </div>
+              )}
             </div>
           )}
 
@@ -285,13 +302,11 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
           {isPC && (
             <div className="py-8 px-6 text-center rounded-[2rem] bg-white/[0.03] border border-white/5 group/pc">
-              <div className={cn(nameInBody && 'invisible', 'w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover/pc:bg-netsim-cyan/10 transition-colors')}>
-                <Monitor size={24} className="text-zinc-500 group-hover/pc:text-netsim-cyan transition-colors" />
-              </div>
-              <span className={cn(nameInBody && 'invisible', 'text-[10px] font-black text-zinc-600 tracking-[0.1em] block mb-4 uppercase')}>Direct Gigabit Uplink</span>
-              <div className="flex justify-center scale-150">
+              <div className="flex justify-center scale-150 mb-6">
                 <PortItem p={rj45Ports[0]} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === rj45Ports[0]?.id} />
               </div>
+              {/* Keeps the height of the name, which is drawn over this space. */}
+              <div className="h-[79px]" />
             </div>
           )}
         </div>

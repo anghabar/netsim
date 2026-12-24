@@ -37,3 +37,12 @@ describe('keyboard shortcut list', () => {
     expect(listed.length).toBeGreaterThan(0);
   });
 });
+
+describe('page description', () => {
+  it('promises commands only for the two styles the console teaches', () => {
+    const page = readFileSync(join(SRC, '..', 'index.html'), 'utf8');
+    // These devices can be placed, but their consoles accept next to no commands.
+    expect(page).not.toMatch(/aruba|mikrotik|routeros/i);
+    expect(page).toContain('Huawei VRP and Cisco IOS style');
+  });
+});

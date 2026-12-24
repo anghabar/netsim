@@ -45,3 +45,12 @@ export function zoomTier(zoom: number): ZoomTier {
 export function nameFontSize(tier: Exclude<ZoomTier, 'near'>, name: string, room: number): number {
   return Math.min(NAME_FONT_SIZE[tier], Math.floor(room / Math.max(nameWidthEm(name), 1)));
 }
+
+/**
+ * The alarm badge of a card header is a dot and the word "Alarm". It is drawn only
+ * while the word can be read; zoomed out, the ALM light of the card shows the alarm.
+ * A host card has no room for it beside its cable.
+ */
+export function showsAlarmBadge(hasAlarm: boolean, tier: ZoomTier, isHost: boolean): boolean {
+  return hasAlarm && !isHost && (tier === 'near' || tier === 'mid');
+}
