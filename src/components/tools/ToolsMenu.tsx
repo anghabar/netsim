@@ -4,6 +4,7 @@ import { Wrench } from 'lucide-react';
 import { listFeatureUi } from '../../features/featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { FLOATING_LAYER_ID } from '../../utils/inspectorLayout';
+import { menuLeft } from '../../utils/menuPlace';
 
 /** One "Tools" button for the control hub; lists every registered feature panel. */
 export function ToolsMenu() {
@@ -12,13 +13,14 @@ export function ToolsMenu() {
   const features = listFeatureUi();
   const anchor = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ left: 0, top: 0 });
+  const menu = useRef<HTMLUListElement>(null);
 
   // The list is drawn in the floating layer, so that no floating window covers it.
   useEffect(() => {
     if (!open) return undefined;
     const follow = () => {
       const box = anchor.current?.getBoundingClientRect();
-      if (box) setPlace({ left: box.left, top: box.bottom });
+      if (box) setPlace({ left: menuLeft(box.left, menu.current?.offsetWidth ?? 0, window.innerWidth), top: box.bottom });
     };
     follow();
     window.addEventListener('resize', follow);
@@ -42,6 +44,7 @@ export function ToolsMenu() {
       </button>
       {open && createPortal(
         <ul
+          ref={menu}
           role="menu"
           style={place}
           className="fixed z-[4000] mt-2 min-w-[12rem] rounded-xl border border-white/10 bg-black/90 p-1 shadow-2xl"

@@ -287,7 +287,7 @@ export default function Sidebar(props: SidebarProps) {
         <div className="px-6 py-4 animate-fade-in-up">
           <div className="relative group">
             <Input
-              placeholder="Filter assets..."
+              placeholder="Filter devices"
               variant="cyan"
               className="h-10 text-[12px] bg-black/40 focus:bg-black/50 focus:shadow-[0_0_20px_rgba(41,217,255,0.15)]"
               value={search}
@@ -388,9 +388,9 @@ export default function Sidebar(props: SidebarProps) {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-black text-zinc-200 group-hover:text-white truncate uppercase tracking-tight">{device.label}</div>
-                            <div className="text-[9px] text-zinc-500 group-hover:text-netsim-cyan opacity-60 font-medium">{device.model}</div>
+                            <div className="text-[9px] text-zinc-500 group-hover:text-netsim-cyan font-medium">{device.model}</div>
                           </div>
-                          <div className="flex flex-col items-center opacity-40 group-hover:opacity-100 transition-opacity">
+                          <div className="flex flex-col items-center">
                             <Plus size={14} className="text-zinc-500 group-hover:text-netsim-cyan" />
                           </div>
 

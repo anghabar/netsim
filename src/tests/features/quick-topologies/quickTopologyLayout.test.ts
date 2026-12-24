@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildQuickTopology } from '../../../features/quick-topologies/domain/buildQuickTopology';
 import { QUICK_TOPOLOGIES } from '../../../features/quick-topologies/domain/catalog';
 import { deviceFactory } from '../../../store/slices/createTopologySlice';
-import { showsMiniMap, viewportAboveMiniMap } from '../../../utils/canvasFit';
+import { showsMiniMap, viewportInArea } from '../../../utils/canvasFit';
 import { CARD_HEIGHT, cardWidth } from '../../../utils/cardSize';
 import { INSPECTOR_MIN_TOP, inspectorBounds } from '../../../utils/inspectorLayout';
 import type { NetworkDevice } from '../../../types/NetworkTypes';
@@ -47,11 +47,11 @@ describe('canvas fit', () => {
   it('hides the minimap on a narrow canvas', () => {
     expect(showsMiniMap(639)).toBe(false);
     expect(showsMiniMap(640)).toBe(true);
-    expect(viewportAboveMiniMap(bounds, 277, 844)).toBeNull();
+    expect(viewportInArea(bounds, 0, 844)).toBeNull();
   });
 
   it('keeps the topology between the control hub and the minimap', () => {
-    const view = viewportAboveMiniMap(bounds, 1087, 900);
+    const view = viewportInArea(bounds, 1087, 900);
     if (!view) throw new Error('expected a viewport');
     expect(bounds.y * view.zoom + view.y).toBeGreaterThanOrEqual(80);
     expect((bounds.y + bounds.height) * view.zoom + view.y).toBeLessThanOrEqual(700);

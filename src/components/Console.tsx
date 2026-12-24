@@ -32,7 +32,7 @@ function highlightSyntax(text: string): React.ReactNode {
     const tokens = line.split(/(\s+)/);
 
     return (
-      <div key={lineIndex} className="leading-tight break-all whitespace-pre-wrap py-0.5">
+      <div key={lineIndex} className="leading-tight break-words whitespace-pre-wrap py-0.5">
         {tokens.map((token, tokenIndex) => {
           if (!token) return null;
 
@@ -385,7 +385,7 @@ export default function Console() {
       {/* Output Area */}
       <div
         ref={scrollRef}
-        className="flex-1 p-6 overflow-y-auto space-y-1 custom-scrollbar scroll-smooth relative"
+        className="flex-1 p-3 md:p-6 overflow-y-auto space-y-1 custom-scrollbar scroll-smooth relative"
       >
         {!activeDevice ? (
           <div className="h-full flex flex-col items-center justify-center text-zinc-600 gap-6 animate-fade-in">
@@ -394,8 +394,8 @@ export default function Console() {
               <Terminal size={48} className="text-netsim-cyan drop-shadow-[0_0_15px_rgba(41,217,255,0.4)]" />
             </div>
             <div className="flex flex-col items-center gap-2">
-              <p className="text-sm font-black tracking-[0.2em] uppercase text-zinc-400">System Standby</p>
-              <p className="text-[10px] text-zinc-600 font-bold uppercase">Select a node to establish a terminal session</p>
+              <p className="text-sm font-black tracking-[0.2em] uppercase text-zinc-400">No console open</p>
+              <p className="text-[10px] text-zinc-600 font-bold uppercase">Press the terminal button of a device to open its console</p>
             </div>
           </div>
         ) : (
@@ -433,9 +433,9 @@ export default function Console() {
             ))}
 
             {/* Input Form Floating at bottom */}
-            <div className="mt-12 mb-8 glass-panel p-4 sticky bottom-2">
+            <div className="mt-12 mb-8 glass-panel p-2 md:p-4 sticky bottom-2">
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 md:gap-4">
                   <div className="flex flex-col items-center">
                     <span className="text-netsim-cyan font-black text-lg leading-none animate-pulse">
                       {activeDevice.cliState.view === 'user-view' ? '>' : '#'}
@@ -446,8 +446,8 @@ export default function Console() {
                     <input
                       ref={inputRef}
                       autoFocus
-                      className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder-zinc-800 py-2 text-[14px] font-bold tracking-tight"
-                      placeholder="Establish command sequence..."
+                      className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder:text-zinc-500 py-2 text-[12px] md:text-[14px] font-bold tracking-tight"
+                      placeholder="Type a command, or ? for help"
                       value={input}
                       onChange={(e) => {
                         setInput(e.target.value);
@@ -477,7 +477,7 @@ export default function Console() {
                   <div className="absolute bottom-full left-0 right-0 mb-4 glass-panel overflow-hidden z-50 animate-scale-in">
                     <div className="bg-netsim-cyan/10 px-4 py-2 text-[9px] uppercase font-black text-netsim-cyan tracking-widest border-b border-netsim-cyan/20 flex justify-between">
                       <span>Command Matches</span>
-                      <span className="opacity-60 text-[8px]">Arrows to select, then Enter • Tab completes</span>
+                      <span className="text-[8px]">Arrows to select, then Enter • Tab completes</span>
                     </div>
                     <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
                       {matches.map((m, idx) => (
@@ -516,7 +516,7 @@ export default function Console() {
                   <div className="ml-auto flex items-center gap-4 text-[9px] text-zinc-600 font-bold tracking-widest uppercase">
                     <span className="flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
-                      TERMINAL_READY
+                      Ready
                     </span>
                   </div>
                 </div>

@@ -25,6 +25,10 @@ import { Badge } from './UI/Badge';
 import { Progress } from './UI/Progress';
 import { Toggle } from './UI/Toggle';
 import { FLOATING_LAYER_ID, INSPECTOR_MARGIN, INSPECTOR_WIDTH, inspectorBounds } from '../utils/inspectorLayout';
+import { showsMiniMap } from '../utils/canvasFit';
+import { useInspectorBox } from '../utils/inspectorBox';
+import { portState } from '../utils/portState';
+import { useLabKey } from '../features/guided-labs/useLabKey';
 
 // Widths in pixels of the console panel and the open sidebar.
 const CONSOLE_WIDTH = 600;
@@ -83,7 +87,11 @@ export function Inspector() {
   }, []);
   const dragOffset = useRef({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  // Closed with its X until the selection changes; in a lab it opens only when asked.
+  const [closed, setClosed] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const labKey = useLabKey();
+  const consoleOpen = useNetworkStore(state => state.openConsoleIds.length > 0);
   const [zIndex, setZIndex] = useState<number>(() => useUiStore.getState().windowZ['inspector'] ?? 1500);
   const [lastDeviceId, setLastDeviceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('status');
@@ -142,10 +150,17 @@ export function Inspector() {
   }, [dev]);
 
   const portCounters = useMemo(() => {
-    if (!dev) return { up: 0, down: 0 };
-    const up = dev.ports.filter(p => p.status === 'up').length;
-    return { up, down: dev.ports.length - up, total: dev.ports.length };
+    const states = (dev?.ports ?? []).map(portState);
+    const count = (state: string) => states.filter(s => s === state).length;
+    const rows = (dev?.ports ?? []).slice(0, 8).map((p, i) => ({ name: p.name, mode: p.config.mode, state: states[i] }));
+    return { up: count('up'), down: count('down'), unused: count('unused'), total: states.length, rows };
   }, [dev]);
+
+  const [labSeen, setLabSeen] = useState<string | null>(null);
+  if (labKey !== labSeen) {
+    setLabSeen(labKey);
+    setAsked(false);
+  }
 
   // Position & Dragging Logic
   useEffect(() => {
@@ -157,7 +172,7 @@ export function Inspector() {
   const [selectionSeen, setSelectionSeen] = useState<string | null>(null);
   if (selectionKey !== selectionSeen) {
     setSelectionSeen(selectionKey);
-    if (info) setHidden(false);
+    if (info) setClosed(false);
     if (info?.port) {
       setForm({
         description: info.port.config.description ?? '',
@@ -256,21 +271,35 @@ export function Inspector() {
     addToast(`Port ${port.name} updated`, 'success');
   };
 
-  if (!dev) return null;
-  const layer = document.getElementById(FLOATING_LAYER_ID) ?? document.body;
-  // With a console open the inspector must not cover it: it sits to its left, or not at all.
-  // A port picked by the user is an explicit request and is always shown.
+  // With a console open the window sits to its left and never over it.
   const box = inspectorBounds(pos, viewport.width, viewport.height);
   const room = viewport.width - CONSOLE_WIDTH - box.width - 12;
-  if (activeConsoleId && !selectedPort && room < SIDEBAR_WIDTH) return null;
-  if (hidden) {
+  const noRoom = consoleOpen && !selectedPort && room < INSPECTOR_MARGIN;
+  // By itself it opens only outside labs, and only where it does not cover the sidebar.
+  const waits = !selectedPort && !asked && (labKey !== null || (consoleOpen && room < SIDEBAR_WIDTH));
+  const shown = !!dev && !noRoom && !closed && !waits;
+  const left = consoleOpen ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
+
+  useEffect(() => {
+    useInspectorBox.setState({
+      box: shown ? { x: left, y: box.top, width: box.width, height: box.maxHeight } : null,
+    });
+  }, [shown, left, box.top, box.width, box.maxHeight]);
+
+  if (!dev || noRoom) return null;
+  const layer = document.getElementById(FLOATING_LAYER_ID) ?? document.body;
+  if (!shown) {
+    // Beside the console, or above the minimap.
+    const right = consoleOpen ? CONSOLE_WIDTH + 16 : 24;
+    const bottom = !consoleOpen && showsMiniMap(viewport.width - SIDEBAR_WIDTH) ? 200 : 24;
     return createPortal(
       <button
-        onClick={() => setHidden(false)}
+        onClick={() => { setClosed(false); setAsked(true); }}
+        style={{ right, bottom }}
         className={cn(
-          'fixed bottom-6 right-6 z-[1000] animate-bounce-slow',
-          'flex items-center gap-3 px-5 py-3 rounded-2xl shadow-neon-cyan',
-          'bg-netsim-cyan text-black text-xs font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95'
+          'fixed z-[1000]',
+          'flex items-center gap-2 px-4 py-2 rounded-2xl shadow-neon-cyan',
+          'bg-netsim-cyan text-black text-xs font-black uppercase tracking-widest transition-colors hover:bg-white'
         )}
       >
         <Settings2 size={16} />
@@ -280,7 +309,6 @@ export function Inspector() {
     );
   }
 
-  const left = activeConsoleId && !selectedPort ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
   return createPortal(
     <div
       onMouseDown={focusFront}
@@ -319,7 +347,7 @@ export function Inspector() {
               <ChevronRight size={16} />
             </button>
           </Tooltip>
-          <button onClick={(e) => { e.stopPropagation(); setHidden(true); }} className="p-2 rounded-xl hover:bg-rose-500/10 text-zinc-500 hover:text-rose-400 transition-all">
+          <button onClick={(e) => { e.stopPropagation(); setClosed(true); setAsked(false); }} aria-label="Close inspector" className="p-2 rounded-xl hover:bg-rose-500/10 text-zinc-500 hover:text-rose-400 transition-all">
             <X size={16} />
           </button>
         </div>
@@ -356,22 +384,26 @@ export function Inspector() {
         {activeTab === 'status' && (
           <div className="space-y-6 animate-fade-in-up">
             {/* Health Overview */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-4 glass-card border-emerald-500/20 bg-emerald-500/5 rounded-3xl text-center relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-12 h-12 bg-emerald-500/5 blur-xl group-hover:bg-emerald-500/10 transition-colors" />
+            <div className={cn('grid gap-3', portCounters.down > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
+              <div className="p-4 glass-card border-emerald-500/20 bg-emerald-500/5 rounded-3xl text-center">
                 <p className="text-3xl font-black text-white">{portCounters.up}</p>
-                <Badge variant="success" size="sm" className="bg-transparent border-none">INTERFACES UP</Badge>
+                <Badge variant="success" size="sm" className="bg-transparent border-none">PORTS UP</Badge>
               </div>
-              <div className="p-4 glass-card border-rose-500/20 bg-rose-500/5 rounded-3xl text-center relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-12 h-12 bg-rose-500/5 blur-xl group-hover:bg-rose-500/10 transition-colors" />
-                <p className="text-3xl font-black text-white">{portCounters.down}</p>
-                <Badge variant="danger" size="sm" className="bg-transparent border-none">OFFLINE</Badge>
+              {portCounters.down > 0 && (
+                <div className="p-4 glass-card border-rose-500/20 bg-rose-500/5 rounded-3xl text-center">
+                  <p className="text-3xl font-black text-white">{portCounters.down}</p>
+                  <Badge variant="danger" size="sm" className="bg-transparent border-none">DOWN</Badge>
+                </div>
+              )}
+              <div className="p-4 glass-card border-white/10 rounded-3xl text-center">
+                <p className="text-3xl font-black text-white">{portCounters.unused}</p>
+                <Badge variant="default" size="sm" className="bg-transparent border-none">UNUSED</Badge>
               </div>
             </div>
 
             <div className="space-y-2">
               <div className="flex justify-between items-end mb-1">
-                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Port Saturation</span>
+                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Ports in use</span>
                 <span className="text-xs font-bold text-white">{Math.round((portCounters.up / (portCounters.total || 1)) * 100)}%</span>
               </div>
               <Progress value={portCounters.up} max={portCounters.total || 1} size="md" variant="cyan" animated />
@@ -379,18 +411,18 @@ export function Inspector() {
 
             {/* Port Quick Monitor */}
             <div className="space-y-4">
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block border-b border-white/5 pb-2">Active Ports (Top 8)</span>
+              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block border-b border-white/5 pb-2">First 8 ports</span>
               <div className="space-y-1">
-                {dev.ports.slice(0, 8).map(p => (
+                {portCounters.rows.map(p => (
                   <div key={p.name} className="flex items-center justify-between p-2 rounded-xl hover:bg-white/[0.03] transition-colors border border-transparent hover:border-white/[0.05] group">
                     <div className="flex items-center gap-3">
-                      <div className={cn("w-2 h-2 rounded-full", p.status === 'up' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-rose-500")} />
+                      <div className={cn("w-2 h-2 rounded-full", p.state === 'up' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : p.state === 'down' ? "bg-rose-500" : "bg-zinc-600")} />
                       <span className="text-[11px] font-mono font-bold text-zinc-300 group-hover:text-white transition-colors">{p.name.replace('GigabitEthernet', 'GE')}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-black text-zinc-600 uppercase tracking-tighter">{p.config.mode}</span>
-                      <Badge variant={p.status === 'up' ? 'cyan' : 'default'} size="sm" className="px-1.5 py-0 min-w-[40px] text-center">
-                        {p.status.toUpperCase()}
+                      <span className="text-[9px] font-black text-zinc-600 uppercase tracking-tighter">{p.mode}</span>
+                      <Badge variant={p.state === 'up' ? 'cyan' : p.state === 'down' ? 'danger' : 'default'} size="sm" className="px-1.5 py-0 min-w-[40px] text-center">
+                        {p.state.toUpperCase()}
                       </Badge>
                     </div>
                   </div>
@@ -425,11 +457,11 @@ export function Inspector() {
                   <Monitor size={20} className="text-netsim-cyan" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-zinc-500 uppercase tracking-tighter">Physical Interafce</span>
+                  <span className="text-[10px] font-black text-zinc-500 uppercase tracking-tighter">Physical Interface</span>
                   <span className="text-sm font-black text-white">{port.name}</span>
                 </div>
               </div>
-              <Badge variant={port.status === 'up' ? 'success' : 'danger'} dot glow>{port.status.toUpperCase()}</Badge>
+              <Badge variant={port.status === 'up' ? 'success' : port.connectedCableId ? 'danger' : 'default'} dot glow>{port.status === 'up' ? 'UP' : port.connectedCableId ? 'DOWN' : 'UNUSED'}</Badge>
             </div>
 
             <div className="space-y-4">

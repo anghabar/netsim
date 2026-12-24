@@ -1,5 +1,6 @@
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
+import { markMapMoved, requestMapFit } from '../../utils/mapView';
 import { rendersOnlyVisible } from '../../utils/topology/replaced';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
 import { Suspense, lazy, useState, useCallback } from 'react';
@@ -163,7 +164,12 @@ export default function SimulatorCanvas({
     }, [removeCable]);
 
     return (
-        <div className="h-full w-full relative overflow-hidden bg-[#080808]">
+        <div
+            className="h-full w-full relative overflow-hidden bg-[#080808]"
+            // The minimap moves the map without saying who did it.
+            onPointerDownCapture={(e) => { if ((e.target as Element).closest('.react-flow__minimap')) markMapMoved(); }}
+            onWheelCapture={(e) => { if ((e.target as Element).closest('.react-flow__minimap')) markMapMoved(); }}
+        >
             <ReactFlowProvider>
                 <Hotkeys onAddSwitch={() => handleAddDevice('NS-Switch-L3-24')} />
                 <ReactFlow
@@ -172,6 +178,8 @@ export default function SimulatorCanvas({
                     nodeTypes={nodeTypes}
                     edgeTypes={edgeTypes}
                     onNodesChange={onNodesChange}
+                    // Only the learner's own gestures come with an event.
+                    onMoveStart={(event) => { if (event) markMapMoved(); }}
                     onEdgeDoubleClick={onEdgeDoubleClick}
                     onNodeDoubleClick={onNodeDoubleClick}
                     onConnect={onConnect}
@@ -195,10 +203,7 @@ export default function SimulatorCanvas({
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
-                    <FitOnNewDevice
-                        ids={devices.map((d: { id: string }) => d.id).join(' ')}
-                        miniMap={shouldRenderMiniMap}
-                    />
+                    <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
                     {devices.length === 0 && <EmptyCanvasHint />}
                     <Background
                         color="#ffffff"
@@ -207,7 +212,7 @@ export default function SimulatorCanvas({
                         className="opacity-[0.03]"
                     />
 
-                    <Controls className="!bg-black/60 !backdrop-blur-xl !border-white/10 !rounded-2xl !p-1 !shadow-2xl" />
+                    <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} className="!bg-black/60 !backdrop-blur-xl !border-white/10 !rounded-2xl !p-1 !shadow-2xl" />
 
                     {shouldRenderMiniMap && (
                         <CanvasMiniMap
@@ -239,6 +244,7 @@ export default function SimulatorCanvas({
             {/* ============================================ */}
             {hasOpenConsoles && (
                 <div
+                    data-map-panel
                     className={cn(
                         'absolute right-0 top-20 bottom-0 z-[1100] animate-fade-in-right',
                         'w-full max-w-full md:w-[600px]',

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Handle, Position, useStore } from 'reactflow';
+import { Handle, NodeToolbar, Position, useStore } from 'reactflow';
 import { Trash2, Terminal } from 'lucide-react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { OspfBadge } from './Network/OspfBadge';
@@ -8,7 +8,8 @@ import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { cardWidth, PORTS_PER_STACK } from '../utils/cardSize';
-import { HOST_NAME_ROOM, nameFontSize, showsAlarmBadge, zoomTier } from '../utils/cardName';
+import { HEADER_FONT_MAX, HOST_NAME_ROOM, nameFontSize, showsAlarmBadge, SMALL_BUTTON_ZOOM, zoomTier } from '../utils/cardName';
+import { hasPortAlarm, portState } from '../utils/portState';
 
 type PortBlockProps = {
   label: string;
@@ -41,7 +42,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   const isSwitch = !isRouter && !isPC;
 
   const ports = data?.ports || [];
-  const hasAlarm = ports.some((p: any) => p?.loopDetected || p?.status === 'down');
+  const hasAlarm = hasPortAlarm(ports);
   const needsPoE = data?.model === 'AP-POE' || data?.model === 'PHONE-VOIP';
   const powerOk = !needsPoE || ports.some((p: any) => p?.poePowered);
 
@@ -67,6 +68,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   // A string, so the card renders again only when a threshold is crossed.
   const tier = useStore((state) => zoomTier(state.transform[2]));
   const hideDetail = tier === 'far' || tier === 'farthest';
+  // Zoomed out, the terminal button of the header would be under 24 px: one of a fixed size floats above the card.
+  const smallButton = useStore((state) => state.transform[2] < SMALL_BUTTON_ZOOM);
   const name = (data?.hostname || 'anonymous').toUpperCase();
   const showAlarm = showsAlarmBadge(hasAlarm, tier, isPC);
   // Room left for the name of a switch or router, beside the badges and buttons of its header.
@@ -75,17 +78,16 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     tier === 'near'
       ? undefined
       : {
-          fontSize: Math.max(14, nameFontSize(tier, name, headerRoom)),
-          lineHeight: '14px',
+          fontSize: Math.min(HEADER_FONT_MAX, Math.max(14, nameFontSize(tier, name, headerRoom))),
+          lineHeight: hideDetail ? 1 : '14px',
           maxWidth: headerRoom,
-          top: hideDetail ? 10 : 0,
         };
   const poeBadge = needsPoE && (
     <Badge variant={powerOk ? 'success' : 'danger'} dot className="text-[9px] font-black">PoE</Badge>
   );
   const modelDetail = (
     <>
-      <span className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">{modelLabel}</span>
+      <span className="text-[9px] font-black text-white/60 uppercase tracking-[0.2em]">{modelLabel}</span>
       <Badge variant={isRouter ? 'purple' : 'cyan'} className="text-[8px] h-4 px-1.5 font-black uppercase">
         {data.model}
       </Badge>
@@ -133,10 +135,11 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
             <>
               <div className="h-8 w-px bg-white/5" />
 
-              <div className="flex flex-col items-end ml-auto">
+              <div className={cn('flex flex-col items-end justify-center ml-auto', hideDetail && 'relative self-stretch flex-1')}>
                 <h3
                   className={cn(
-                    'relative whitespace-nowrap text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
+                    hideDetail ? 'absolute right-0 top-1/2 -translate-y-1/2' : 'relative',
+                    'whitespace-nowrap text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
                     // Names over 8 characters are the only ones that may be cut.
                     name.length > 8 && 'overflow-x-clip'
                   )}
@@ -161,20 +164,22 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           {!isPC && poeBadge}
 
           <div className="flex gap-1.5 ml-2">
-            <Tooltip content="CLI Terminal">
+            <Tooltip content="Open console">
               <Button
                 variant="glass"
                 size="icon"
-                className="w-8 h-8 rounded-xl"
+                aria-label="Open console"
+                className={cn('w-8 h-8 rounded-xl', smallButton && 'invisible')}
                 onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
               >
                 <Terminal size={14} className="group-hover:text-netsim-cyan transition-colors" />
               </Button>
             </Tooltip>
-            <Tooltip content="Decommission Device">
+            <Tooltip content="Delete device">
               <Button
                 variant="destructive"
                 size="icon"
+                aria-label="Delete device"
                 className="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border-none"
                 onClick={(e) => { e.stopPropagation(); removeDevice(data.id); }}
               >
@@ -186,12 +191,24 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         </div>
       </div>
 
+      <NodeToolbar isVisible={smallButton} position={Position.Top} align="end" offset={4}>
+        <button
+          type="button"
+          aria-label={`Open console of ${data.hostname}`}
+          title="Open console"
+          onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-netsim-cyan/60 bg-[#0c1418] text-netsim-cyan hover:bg-netsim-cyan hover:text-black"
+        >
+          <Terminal size={16} />
+        </button>
+      </NodeToolbar>
+
       {/* Internal Chassis Area */}
-      <div className="p-6 flex gap-10 bg-gradient-to-br from-[#0c0d10] to-[#08090b] relative">
+      <div className={cn('p-6 flex bg-gradient-to-br from-[#0c0d10] to-[#08090b] relative', isPC ? 'gap-4' : 'gap-10')}>
         <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-[0.02] pointer-events-none" />
 
         {/* Hardware Status LEDs */}
-        <div className="flex flex-col gap-3 pt-3">
+        <div className="flex w-5 shrink-0 flex-col gap-3 pt-3">
           {[['PWR', true], ['SYS', true], ['STAT', false], ['ALM', hasAlarm]].map(([led, active]) => (
             <div key={led as string} className="flex flex-col items-center gap-1 group/led">
               <div className={cn(
@@ -250,7 +267,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
               {sfpPorts.length > 0 && (
                 <div className="w-44 p-5 rounded-[1.5rem] bg-netsim-cyan/5 border border-netsim-cyan/20 relative group/uplink">
-                  <span className="node-detail text-[10px] font-black text-netsim-cyan tracking-[0.2em] block mb-5 uppercase opacity-60 group-hover/uplink:opacity-100 transition-opacity">10G Uplink</span>
+                  <span className="node-detail text-[10px] font-black text-netsim-cyan tracking-[0.2em] block mb-5 uppercase">10G Uplink</span>
                   <PortBlock
                     label="XGE Fibra"
                     columns={2}
@@ -310,6 +327,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
             </div>
           )}
         </div>
+        {/* As wide as the lights, so the port of a host is in the middle of its card, over its name. */}
+        {isPC && <div className="w-5 shrink-0" aria-hidden="true" />}
       </div>
 
       {/* Equipment Footer Bar */}
@@ -363,6 +382,7 @@ const PortBlock = memo(function PortBlock({ label, columns, ports, deviceId, onP
  */
 const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, isSfp = false }: PortItemProps) {
   const isUp = p.status === 'up';
+  const state = portState(p);
   const hasModule = !!p.sfpModule;
   const pendingSfpModule = useNetworkStore(state => state.pendingSfpModule);
   const trunkTag = p.ethTrunkId ? `ET${p.ethTrunkId}` : null;
@@ -372,8 +392,8 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
     <div className="p-1">
       <p className="text-blue-400 font-bold text-xs">{p.name}</p>
       <p className="text-[10px] text-zinc-300">{isSfp ? 'SFP+ 10Gbps' : 'RJ45 1000Base-T'}</p>
-      <p className={cn('text-[10px] font-bold', isUp ? 'text-green-400' : 'text-red-400')}>
-        {isUp ? 'LINK UP' : 'LINK DOWN'}
+      <p className={cn('text-[10px] font-bold', isUp ? 'text-green-400' : state === 'down' ? 'text-red-400' : 'text-zinc-400')}>
+        {isUp ? 'LINK UP' : state === 'down' ? 'LINK DOWN' : 'NO CABLE'}
       </p>
     </div>
   );

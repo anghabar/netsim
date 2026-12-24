@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The rack view lights a port only when a cable ends on that port.
 - The console banner no longer suggests `display this`, which most devices reject.
 - Lab texts: VLAN names are kept, IPv6 hints name global configuration mode, and the page description promises only Huawei VRP and Cisco IOS style commands.
+- Lab maps follow the cables: routers on top, switches under them, each PC under the device it is cabled to.
+- The map is fitted into the free space beside the lab panel and the console, and the inspector no longer opens by itself in a lab or covers the console.
+- A port without a cable is shown as unused and no longer raises an alarm.
+- Device names fit their cards, the console button stays large enough when you zoom out, grey text is easier to read, the Tools menu fits a phone and the console no longer breaks words in the middle.
 
 ## [1.2.0] - 2026-12-24
 
