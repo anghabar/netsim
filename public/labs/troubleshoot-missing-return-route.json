@@ -1,0 +1,64 @@
+{
+  "formatVersion": 1,
+  "id": "troubleshoot-missing-return-route",
+  "title": "Troubleshooting: a missing return route",
+  "level": "intermediate",
+  "minutes": 20,
+  "summary": "A workstation can reach the first router but gets no answer from the server. One router has no route back. Find it and add it.",
+  "objectives": [
+    "Explain that a ping needs a route in both directions",
+    "Find the router that has no route back",
+    "Add a static route with the right next hop"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Huawei-AR617" },
+      { "name": "R2", "model": "Huawei-AR617" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "SRV", "model": "PC" }
+    ],
+    "links": [
+      { "from": "PC1:eth0", "to": "R1:GE0/0/0" },
+      { "from": "R1:GE0/0/1", "to": "R2:GE0/0/0" },
+      { "from": "R2:GE0/0/1", "to": "SRV:eth0" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "192.0.2.1", "prefix": 24 },
+      { "device": "R1", "port": "GE0/0/1", "ip": "198.51.100.1", "prefix": 30 },
+      { "device": "R2", "port": "GE0/0/0", "ip": "198.51.100.2", "prefix": 30 },
+      { "device": "R2", "port": "GE0/0/1", "ip": "203.0.113.1", "prefix": 24 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.11", "prefix": 24, "gateway": "192.0.2.1" },
+      { "device": "SRV", "port": "eth0", "ip": "203.0.113.10", "prefix": 24, "gateway": "203.0.113.1" }
+    ],
+    "routes": [
+      { "device": "R1", "prefix": "203.0.113.0/24", "nextHop": "198.51.100.2" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "return-route",
+      "title": "Give R2 a route back",
+      "description": "PC1 can reach R1, but its pings to the server get no answer. R1 knows the server network. R2 does not know the workstation network 192.0.2.0/24, so the server has no way back. Add a static route on R2 for 192.0.2.0/24.",
+      "hints": [
+        "A ping has two parts: the request and the reply. Each direction needs a route.",
+        "On R2, the next hop for 192.0.2.0/24 is the address of R1 on the link between R1 and R2.",
+        "Example on R2: system-view, ip route-static 192.0.2.0 24 198.51.100.1"
+      ],
+      "criteria": [
+        { "type": "static-route", "device": "R2", "prefix": "192.0.2.0/24", "nextHop": "198.51.100.1", "label": "R2 has a route to 192.0.2.0/24 via 198.51.100.1" },
+        { "type": "ip-reachable", "from": "PC1", "address": "203.0.113.10", "label": "PC1 reaches the server (203.0.113.10)" }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Check the reply",
+      "description": "The server must be able to answer PC1.",
+      "hints": [
+        "If the server cannot reach PC1, check the route on R2 again."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "SRV", "address": "192.0.2.11", "label": "The server reaches PC1 (192.0.2.11)" }
+      ]
+    }
+  ]
+}

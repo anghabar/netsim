@@ -107,6 +107,41 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 30,
     summary: 'Let a workstation reach a server on one service only, by combining a permit rule and a deny rule in the right order.',
   },
+  {
+    id: 'troubleshoot-wrong-prefix',
+    title: 'Troubleshooting: wrong subnet mask on a host',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'A workstation cannot reach its gateway. Its subnet mask is wrong. Find it and fix it.',
+  },
+  {
+    id: 'troubleshoot-access-port-vlan',
+    title: 'Troubleshooting: a port in the wrong VLAN',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Two PCs in the same network cannot reach each other. One switch port is in the wrong VLAN. Find it and move it.',
+  },
+  {
+    id: 'troubleshoot-missing-return-route',
+    title: 'Troubleshooting: a missing return route',
+    level: 'intermediate',
+    minutes: 20,
+    summary: 'A workstation can reach the first router but gets no answer from the server. One router has no route back. Find it and add it.',
+  },
+  {
+    id: 'same-subnet-hosts',
+    title: 'Hosts in the same network and in another network',
+    level: 'beginner',
+    minutes: 20,
+    summary: 'Give two PCs addresses in one network so they can talk. Give a third PC an address in another network, so it cannot reach them without a router.',
+  },
+  {
+    id: 'switch-management-address',
+    title: 'Give a switch an address on VLAN 10',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Give a switch an address on its VLAN interface, so a PC in that VLAN can reach the switch.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';
