@@ -60,7 +60,7 @@ describe('lab 9: OSPF with two areas', () => {
     if (!r3) throw new Error('no R3');
     r3.ospfLsdb = (r3.ospfLsdb ?? []).filter((e) => e.network !== '203.0.113.0');
     const result = evaluateLab(lab, built.devices, built.cables);
-    expect(failedTasks(result)).toEqual(['routes-across-areas', 'end-to-end']);
+    expect(failedTasks(result)).toEqual(['second-area', 'routes-across-areas', 'end-to-end']);
   });
 });
 
