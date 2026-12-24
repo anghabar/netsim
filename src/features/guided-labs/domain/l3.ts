@@ -44,6 +44,8 @@ export interface OspfRoute {
   net: string;
   prefix: number;
   nextHop: string;
+  /** Number of links to the network, each with cost 1. */
+  cost?: number;
 }
 
 /** A transport flow the access lists can match on. */
@@ -90,6 +92,7 @@ export type IpReachability = ((
 ) => boolean) & {
   /** The routes the device uses: one per destination, the best usable one, in table order. */
   activeRoutes: (device: NetworkDevice) => RouteEntry[];
+  routingTable: (device: NetworkDevice) => RouteEntry[];
 };
 
 export function createIpReachability(ctx: L3Context): IpReachability {
@@ -318,5 +321,30 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     return back !== null && back.device === from;
   };
 
-  return Object.assign(reachable, { activeRoutes });
+  /** The routing table as the consoles print it: the stored routes in use and those learned through OSPF. */
+  const routingTable = (d: NetworkDevice): RouteEntry[] => {
+    const mine = ifaces(d);
+    const learned: RouteEntry[] = [];
+    for (const r of ctx.ospfRoutes?.(d) ?? []) {
+      const out = mine.find((i) => inside(r.nextHop, i.net, i.prefix));
+      if (!out) continue;
+      learned.push({
+        destination: r.net,
+        mask: r.prefix,
+        proto: 'OSPF',
+        pre: ospfPreference(d.vendor),
+        cost: r.cost ?? 1,
+        nextHop: r.nextHop,
+        interface: out.port?.name ?? `${d.vendor === 'Cisco' ? 'Vlan' : 'Vlanif'}${out.vlan}`,
+      });
+    }
+    const rank = (r: RouteEntry) => ({ prefix: r.mask, pre: routePreference(r), metric: metricOf(r) });
+    const same = (a: RouteEntry, b: RouteEntry): boolean => a.destination === b.destination && a.mask === b.mask;
+    const stored = activeRoutes(d);
+    // One route per destination; a stored route wins a tie, as in forwarding it is the lower preference.
+    const added = learned.filter((o) => !stored.some((r) => same(r, o) && compareRoutes(rank(r), rank(o)) <= 0));
+    return [...stored.filter((r) => !added.some((o) => same(r, o))), ...added];
+  };
+
+  return Object.assign(reachable, { activeRoutes, routingTable });
 }

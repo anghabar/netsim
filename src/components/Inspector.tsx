@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { useUiStore } from '../store/useUiStore';
+import { buildNetworkView } from '../features/guided-labs/domain/network';
 import { PortMode } from '../types/NetworkTypes';
 import { cn } from '../utils/cn';
 import { Tooltip } from './UI/Tooltip';
@@ -37,6 +38,7 @@ export function Inspector() {
   const devices = useNetworkStore(state => state.devices);
   const selectedPort = useNetworkStore(state => state.selectedPort);
   const activeConsoleId = useNetworkStore(state => state.activeConsoleId);
+  const cables = useNetworkStore(state => state.cables);
   const updatePortConfig = useNetworkStore(state => state.updatePortConfig);
   const updateDevice = useNetworkStore(state => state.updateDevice);
   const removeCable = useNetworkStore(state => state.removeCable);
@@ -111,6 +113,12 @@ export function Inspector() {
   }, [devices, selectedPort, activeConsoleId, lastDeviceId]);
 
   const { dev, port, kind } = info || { dev: null, port: null, kind: null };
+
+  // The same table `show ip route` prints.
+  const routeCount = useMemo(
+    () => (dev ? buildNetworkView(devices, cables).routingTable(dev).length : 0),
+    [dev, devices, cables],
+  );
 
   const runningConfigLines = useMemo(() => {
     if (!dev) return [];
@@ -402,7 +410,7 @@ export function Inspector() {
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[9px] font-bold text-zinc-500 uppercase">Route Entries</span>
-                  <span className="text-sm font-black text-white">{dev.routingTable?.length || 0} Routes</span>
+                  <span className="text-sm font-black text-white">{routeCount} {routeCount === 1 ? 'Route' : 'Routes'}</span>
                 </div>
               </div>
             </div>

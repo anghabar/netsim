@@ -37,6 +37,8 @@ export interface NetworkView {
   ipReachable: IpReachability;
   /** The routes a device uses: one per destination, usable routes only (chosen in l3.ts). */
   activeRoutes: IpReachability['activeRoutes'];
+  /** What `show ip route` lists: the active routes and the ones learned through OSPF. */
+  routingTable: IpReachability['routingTable'];
   /** Devices and shared links as IPv6 forwarding sees them: the same layer 2 as IPv4. */
   ipv6Topology: Ipv6Topology;
   /** An IPv6 ping from the device to the address, request and reply, over IPv6 routes. */
@@ -352,7 +354,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     const out: OspfRoute[] = [];
     for (const [cidr, route] of best) {
       const [net, length] = cidr.split('/');
-      out.push({ net, prefix: Number(length), nextHop: route.nextHop });
+      out.push({ net, prefix: Number(length), nextHop: route.nextHop, cost: route.hops + 1 });
     }
     return out;
   };
@@ -393,6 +395,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
   return {
     ipReachable: reachability,
     activeRoutes: reachability.activeRoutes,
+    routingTable: reachability.routingTable,
     ipv6Topology,
     ipv6Ping: (from, address) => {
       const result = ping6(ipv6Topology, from.id, address);

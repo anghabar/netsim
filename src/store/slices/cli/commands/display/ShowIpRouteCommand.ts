@@ -22,7 +22,7 @@ export class ShowIpRouteCommand extends Command {
 
   execute(context: CommandContext): CommandResult {
     const { device, devices, cables } = context;
-    const inUse = { ...device, routingTable: buildNetworkView(devices, cables).activeRoutes(device) };
+    const inUse = { ...device, routingTable: buildNetworkView(devices, cables).routingTable(device) };
     const output = formatCiscoIpRoute(inUse);
     return this.createOutput(output, device);
   }

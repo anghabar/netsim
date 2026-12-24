@@ -30,7 +30,7 @@ export class DisplayIpRoutingTableCommand extends Command {
     const { device, devices, cables } = context;
     const output: string[] = [];
 
-    const routingTable = buildNetworkView(devices, cables).activeRoutes(device);
+    const routingTable = buildNetworkView(devices, cables).routingTable(device);
 
     output.push('Destination/Mask    Proto   Pre  Cost      NextHop         Interface');
 
