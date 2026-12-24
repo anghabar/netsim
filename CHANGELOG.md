@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The OSPF labs check the area of every advertised network, LANs included, so a LAN that is missing or in the wrong area no longer passes.
 - A wrong OSPF network statement can be removed: `undo network` in Huawei style, `no network ... area` in Cisco style.
 - `display version` and `show version` answer with the NetSim version and the device model, without the software or copyright notice of another company.
+- Routes learned through OSPF are listed by `show ip route` and `display ip routing-table` and counted in the node inspector, which showed 0 routes.
+- The rack view lights a port only when a cable ends on that port.
+- The console banner no longer suggests `display this`, which most devices reject.
 - Lab texts: VLAN names are kept, IPv6 hints name global configuration mode, and the page description promises only Huawei VRP and Cisco IOS style commands.
 
 ## [1.2.0] - 2026-12-24
