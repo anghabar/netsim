@@ -189,6 +189,10 @@ export class IosRouterOspfCommand extends Command {
   }
 }
 
+/** OSPF words are answered everywhere a DHCP pool or BGP does not use them, so a wrong mode is named. */
+const ROUTER_WORDS_VIEW = (context: CommandContext): boolean =>
+  context.device.cliState.view !== 'pool-view' && context.device.cliState.view !== 'bgp-view';
+
 /** router-id <ip> inside the OSPF router view. */
 export class IosOspfRouterIdCommand extends Command {
   readonly name = 'ios ospf router-id';
@@ -197,7 +201,7 @@ export class IosOspfRouterIdCommand extends Command {
   readonly requiredView = ['ospf-view'];
 
   canHandle(context: CommandContext): boolean {
-    return context.args[0]?.toLowerCase() === 'router-id' && context.device.cliState.view === 'ospf-view';
+    return context.args[0]?.toLowerCase() === 'router-id' && ROUTER_WORDS_VIEW(context);
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
@@ -224,7 +228,7 @@ export class IosOspfNetworkCommand extends Command {
   readonly requiredView = ['ospf-view'];
 
   canHandle(context: CommandContext): boolean {
-    return context.args[0]?.toLowerCase() === 'network' && context.device.cliState.view === 'ospf-view';
+    return context.args[0]?.toLowerCase() === 'network' && ROUTER_WORDS_VIEW(context);
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
@@ -263,7 +267,7 @@ export class IosNoOspfNetworkCommand extends Command {
     return (
       context.args[0]?.toLowerCase() === 'no' &&
       context.args[1]?.toLowerCase() === 'network' &&
-      context.device.cliState.view === 'ospf-view'
+      ROUTER_WORDS_VIEW(context)
     );
   }
 

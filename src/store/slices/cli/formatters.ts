@@ -98,9 +98,9 @@ export const normalizeCommand = (cmd: string, profile: CliVendorProfile): string
 /**
  * Format help lines for a specific CLI view
  */
-export const formatHelpLines = (profile: CliVendorProfile, view: CliView): string[] => {
+export const formatHelpLines = (profile: CliVendorProfile, view: CliView, title: string = view): string[] => {
   const lines = getVendorHelpLines(profile, view);
-  return [`Suggested commands for ${view}:`, ...lines.map(cmd => `  ${cmd}`)];
+  return [`Suggested commands for ${title}:`, ...lines.map(cmd => `  ${cmd}`)];
 };
 
 /**

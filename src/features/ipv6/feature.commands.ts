@@ -4,6 +4,7 @@
  * ("% ...") instead of throwing.
  */
 
+import { wrongViewError } from '../../utils/viewText';
 import type { ICommand, CommandContext, CommandResult } from '../../store/slices/cli/commands/base/Command';
 import type { NetworkDevice } from '../../types/NetworkTypes';
 import { formatIpv6, formatPrefix, parseIpv6, parsePrefix } from './domain/address';
@@ -28,7 +29,7 @@ const selectedPort = (device: NetworkDevice) => {
 };
 
 const requireView = (device: NetworkDevice, view: string): string | null =>
-  device.cliState.view === view ? null : `% Command requires ${view}.`;
+  device.cliState.view === view ? null : wrongViewError(device, [view]);
 
 const emptyResult = (device: NetworkDevice, lines: string[] = []): CommandResult => ({ output: lines, device });
 

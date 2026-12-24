@@ -1,3 +1,4 @@
+import { isIosStyle, viewName } from '../utils/viewText';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { getVendorBaseSuggestions, getVendorProfile } from '../utils/cliProfiles';
@@ -355,7 +356,7 @@ export default function Console() {
             </div>
             <span className="text-zinc-700 font-black">/</span>
             <div className="flex items-center px-2 py-1 bg-netsim-cyan/5 rounded-lg border border-netsim-cyan/10">
-              <span className="text-netsim-cyan font-black uppercase">{activeDevice.cliState.view}</span>
+              <span className="text-netsim-cyan font-black uppercase">{viewName(activeDevice, activeDevice.cliState.view)}</span>
             </div>
             {activeDevice.cliState.currentInterfaceId && (
               <>
@@ -443,7 +444,7 @@ export default function Console() {
                 <div className="flex items-center gap-2 md:gap-4">
                   <div className="flex flex-col items-center">
                     <span className="text-netsim-cyan font-black text-lg leading-none">
-                      {activeDevice.cliState.view === 'user-view' ? '>' : '#'}
+                      {activeDevice.cliState.view === 'user-view' && !isIosStyle(activeDevice) ? '>' : '#'}
                     </span>
                   </div>
 

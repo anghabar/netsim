@@ -3,6 +3,7 @@
  * Provides the foundation for all CLI commands
  */
 
+import { wrongViewError } from '../../../../../utils/viewText';
 import { NetworkDevice, NetworkCable } from '../../../../../types/NetworkTypes.js';
 import { CliVendorProfile } from '../../../../../utils/cliProfiles.js';
 
@@ -127,7 +128,7 @@ export abstract class Command implements ICommand {
       if (!this.requiredView.includes(context.device.cliState.view)) {
         return {
           valid: false,
-          error: `Error: Command requires ${this.requiredView.join(' or ')} view`
+          error: wrongViewError(context.device, this.requiredView)
         };
       }
     }

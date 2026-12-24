@@ -3,6 +3,7 @@
  * Handles: save
  */
 
+import { wrongViewError } from '../../../../../utils/viewText';
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 
 export class SaveCommand extends Command {
@@ -16,7 +17,7 @@ export class SaveCommand extends Command {
   validate(context: CommandContext): { valid: boolean; error?: string } {
     const view = context.device.cliState.view;
     if (['interface-view', 'pool-view'].includes(view as string)) {
-      return { valid: false, error: 'Error: Cannot save from current view. Use return first.' };
+      return { valid: false, error: wrongViewError(context.device, ['user-view']) };
     }
     return { valid: true };
   }

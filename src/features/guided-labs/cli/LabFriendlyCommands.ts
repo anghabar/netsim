@@ -1,3 +1,4 @@
+import { wrongViewError } from '../../../utils/viewText';
 import { Command, type CommandContext, type CommandResult } from '../../../store/slices/cli/commands/base/Command';
 import { AclRuleAddCommand } from '../../../store/slices/cli/commands/system/AclCommand';
 import { IpRouteStaticCommand } from '../../../store/slices/cli/commands/system/IpRouteStaticCommand';
@@ -46,7 +47,7 @@ export class IpRouteStaticChecked extends IpRouteStaticCommand {
 export class AclRuleAddByPortName extends AclRuleAddCommand {
   validate(context: CommandContext): { valid: boolean; error?: string } {
     if (context.device.cliState.view !== 'system-view') {
-      return { valid: false, error: 'Error: Command requires system-view view' };
+      return { valid: false, error: wrongViewError(context.device, ['system-view']) };
     }
     const base = super.validate(context);
     if (!base.valid) return base;
