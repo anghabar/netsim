@@ -21,6 +21,7 @@ export const LAB_FILE_IDS = [
   'default-route',
   'fix-the-broken-network',
   'acl-allow-web-only',
+  'ipv6-static-route',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -128,6 +129,13 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   ],
   'acl-allow-web-only': [
     ['R1', ['system-view', 'acl rule add WEB-OK permit GE0/0/1 in protocol=tcp dstport=80 src=192.0.2.0/24 dst=198.51.100.10/32', 'acl rule add DENY-REST deny GE0/0/1 in src=192.0.2.0/24 dst=198.51.100.10/32', 'return']],
+  ],
+  'ipv6-static-route': [
+    ['PC1', ['ipv6 address 2001:db8:1::10/64', 'ipv6 gateway 2001:db8:1::1']],
+    ['PC2', ['ipv6 address 2001:db8:2::10/64', 'ipv6 gateway 2001:db8:2::1']],
+    // "exit" from interface view returns to user view, so "configure terminal" is typed again before each step.
+    ['R1', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:1::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::1/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:2::/64 2001:db8:12::2', 'exit']],
+    ['R2', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:2::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::2/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:1::/64 2001:db8:12::1', 'exit']],
   ],
   'ospf-single-area': [
     ['R1', ['system-view', 'ospf 1 router-id 1.1.1.1', 'ospf 1 area 0 network 192.0.2.0 0.0.0.3', 'ospf 1 area 0 network 203.0.113.0 0.0.0.127', 'return']],

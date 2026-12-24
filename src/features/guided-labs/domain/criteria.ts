@@ -1,4 +1,5 @@
 import type { NetworkCable, NetworkDevice } from '../../../types/NetworkTypes';
+import { hasIpv6Route } from '../../ipv6/domain/model';
 import { buildNetworkView, type NetworkView } from './network';
 import type { Criterion, CriterionResult, GuidedLab, LabCheckResult, TaskResult } from './types';
 
@@ -106,6 +107,22 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
       return hit
         ? pass(criterion)
         : miss(criterion, `${d.hostname} has no static route to ${criterion.prefix} via ${criterion.nextHop}.`);
+    }
+    case 'ipv6-route': {
+      const d = named(criterion.device);
+      if (!d) return miss(criterion, `${criterion.device} was not found.`);
+      return hasIpv6Route(d, criterion.prefix, criterion.nextHop)
+        ? pass(criterion)
+        : miss(criterion, `${d.hostname} has no IPv6 route to ${criterion.prefix} via ${criterion.nextHop}.`);
+    }
+    case 'ipv6-reachable': {
+      const from = named(criterion.from);
+      if (!from) return miss(criterion, `${criterion.from} was not found.`);
+      const result = view.ipv6Ping(from, criterion.address);
+      if (result.ok === criterion.expected) return pass(criterion);
+      return criterion.expected
+        ? miss(criterion, `${from.hostname} cannot reach ${criterion.address}: ${result.reason}.`)
+        : miss(criterion, `${from.hostname} can reach ${criterion.address}, which should not work.`);
     }
     case 'ip-reachable': {
       const d = named(criterion.from);

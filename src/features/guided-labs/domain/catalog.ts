@@ -100,6 +100,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 30,
     summary: 'Let a workstation reach a server on one service only, by combining a permit rule and a deny rule in the right order.',
   },
+  {
+    id: 'ipv6-static-route',
+    title: 'IPv6 static routes between two networks',
+    level: 'beginner',
+    minutes: 25,
+    summary: 'Give two IPv6 networks an address each, turn on IPv6 routing on two routers and add a static route in each direction.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';

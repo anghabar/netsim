@@ -81,6 +81,8 @@ When it fails, the checker adds a short observation such as "SW2 has no VLAN 10"
 | `ospf-adjacency` | `a`, `b` | The two routers are OSPF neighbours. |
 | `ospf-route` | `device`, `prefix` (`198.51.100.0/30`) | The router learned the prefix from another router through OSPF. |
 | `static-route` | `device`, `prefix`, `nextHop` | The device has that static route. |
+| `ipv6-route` | `device`, `prefix` (`2001:db8:2::/64`), `nextHop` | The device has that IPv6 static route (`ipv6 route`). |
+| `ipv6-reachable` | `from`, `address`, `expected` (default `true`) | An IPv6 ping from the device to the address works, request and reply, through `ipv6 unicast-routing` on the routers and IPv6 static routes. See `src/features/ipv6/README.md`. |
 | `ip-reachable` | `from`, `address`, `expected` (default `true`) | A ping from the device to the address works, request and reply, following connected networks, static routes, default gateways, VLAN interfaces and access lists. |
 | `service-reachable` | `from`, `address`, `protocol` (`tcp` or `udp`), `port`, `expected` (default `true`) | Like `ip-reachable`, but the request is a TCP or UDP flow to that port (from a high source port) and the reply comes back from it, so access list rules that match a protocol or port apply. |
 | `vlanif-address` | `device`, `vlan`, `address`, `prefix` | The VLAN interface has that address. |

@@ -1,0 +1,79 @@
+{
+  "formatVersion": 1,
+  "id": "ipv6-static-route",
+  "title": "IPv6 static routes between two networks",
+  "level": "beginner",
+  "minutes": 25,
+  "summary": "Give two IPv6 networks an address each, turn on IPv6 routing on two routers and add a static route in each direction.",
+  "objectives": [
+    "Address hosts and router interfaces in IPv6 and set a host gateway",
+    "Turn on IPv6 unicast routing on a router",
+    "Write an IPv6 static route with a next hop, in both directions"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Cisco-ISR-4321" },
+      { "name": "R2", "model": "Cisco-ISR-4321" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" }
+    ],
+    "links": [
+      { "from": "R1:GE0/0/0", "to": "R2:GE0/0/0" },
+      { "from": "R1:GE0/0/1", "to": "PC1:eth0" },
+      { "from": "R2:GE0/0/1", "to": "PC2:eth0" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "lan-addresses",
+      "title": "Address the two LANs",
+      "description": "Put R1 on 2001:db8:1::1/64 and R2 on 2001:db8:2::1/64 on their LAN interfaces (GE0/0/1). Give PC1 the address 2001:db8:1::10/64 and PC2 the address 2001:db8:2::10/64. Each host must reach the address of its own router.",
+      "hints": [
+        "Address a router interface in interface view: interface GE0/0/1, then ipv6 address 2001:db8:1::1/64.",
+        "On a PC, set the address in its console: ipv6 address 2001:db8:1::10/64."
+      ],
+      "criteria": [
+        { "type": "ipv6-reachable", "from": "PC1", "address": "2001:db8:1::1", "label": "PC1 reaches R1 at 2001:db8:1::1" },
+        { "type": "ipv6-reachable", "from": "PC2", "address": "2001:db8:2::1", "label": "PC2 reaches R2 at 2001:db8:2::1" }
+      ]
+    },
+    {
+      "id": "link-and-gateways",
+      "title": "Address the link and set the gateways",
+      "description": "Put R1 on 2001:db8:12::1/64 and R2 on 2001:db8:12::2/64 on GE0/0/0. Set the gateway of PC1 to 2001:db8:1::1 and the gateway of PC2 to 2001:db8:2::1.",
+      "hints": [
+        "A PC sends to its gateway when the destination is not on its own network: ipv6 gateway 2001:db8:1::1.",
+        "The two routers share the 2001:db8:12::/64 network on their first interfaces."
+      ],
+      "criteria": [
+        { "type": "ipv6-reachable", "from": "PC1", "address": "2001:db8:12::1", "label": "PC1 reaches R1's link address 2001:db8:12::1" }
+      ]
+    },
+    {
+      "id": "static-routes",
+      "title": "Turn on IPv6 routing and add the static routes",
+      "description": "Enable IPv6 unicast routing on both routers. R1 needs a route to 2001:db8:2::/64 through 2001:db8:12::2. R2 needs a route to 2001:db8:1::/64 through 2001:db8:12::1.",
+      "hints": [
+        "Routing is off until you type ipv6 unicast-routing in system view on each router.",
+        "An IPv6 static route is ipv6 route 2001:db8:2::/64 2001:db8:12::2 in system view."
+      ],
+      "criteria": [
+        { "type": "ipv6-route", "device": "R1", "prefix": "2001:db8:2::/64", "nextHop": "2001:db8:12::2", "label": "R1 has a route to 2001:db8:2::/64 via 2001:db8:12::2" },
+        { "type": "ipv6-route", "device": "R2", "prefix": "2001:db8:1::/64", "nextHop": "2001:db8:12::1", "label": "R2 has a route to 2001:db8:1::/64 via 2001:db8:12::1" }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Reach the other network",
+      "description": "PC1 must reach PC2, and PC2 must reach PC1. The request and the reply both need a route.",
+      "hints": [
+        "If the request arrives but the reply does not, the router on the far side has no route back.",
+        "Check that both routers have ipv6 unicast-routing on."
+      ],
+      "criteria": [
+        { "type": "ipv6-reachable", "from": "PC1", "address": "2001:db8:2::10", "label": "PC1 reaches PC2 (2001:db8:2::10)" },
+        { "type": "ipv6-reachable", "from": "PC2", "address": "2001:db8:1::10", "label": "PC2 reaches PC1 (2001:db8:1::10)" }
+      ]
+    }
+  ]
+}

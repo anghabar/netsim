@@ -2,6 +2,7 @@ import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/Ne
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import { createIpReachability, type OspfRoute } from './l3';
+import { ping6, topologyFor } from '../../ipv6/domain/forwarding';
 
 /**
  * Derives protocol state (spanning tree, VLAN reachability, OSPF adjacencies and
@@ -30,6 +31,8 @@ export interface NetworkView {
   ospfLearned: (device: NetworkDevice) => ReadonlySet<string>;
   /** A ping from the device to the address succeeds, request and reply, honouring routes and access lists. */
   ipReachable: (from: NetworkDevice, address: string, service?: { protocol: string; port: number }) => boolean;
+  /** An IPv6 ping from the device to the address, request and reply, over IPv6 routes. */
+  ipv6Ping: (from: NetworkDevice, address: string) => { ok: boolean; reason: string };
   /** Number of links of an Eth-Trunk on `device` that are bundled with a compatible Eth-Trunk on `peer`. */
   trunkLinks: (device: NetworkDevice, trunkId: string, peer: NetworkDevice) => number;
 }
@@ -375,8 +378,14 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     return Math.max(0, ...counts.values());
   };
 
+  const ipv6Topology = topologyFor([...devices], [...cables]);
   return {
     ipReachable: createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes }),
+    ipv6Ping: (from, address) => {
+      const result = ping6(ipv6Topology, from.id, address);
+      const reason = result.output.find((line) => line.includes('time out')) ?? result.output[0] ?? '';
+      return { ok: result.ok, reason: reason.trim() };
+    },
     trunkLinks,
     deviceByName: (name) => byName.get(name),
     portByName: (device, name) => {
