@@ -22,3 +22,18 @@ describe('version command', () => {
     });
   }
 });
+
+describe("no command passes off invented hardware facts as real", () => {
+  const INVENTED = /serial|uptime|up time|licen[cs]e|firmware|bootrom|copyright|software, version/i;
+  const COMMANDS = [
+    "show version", "display version", "display device", "display esn", "display license", "show inventory",
+    "show license", "/system resource print", "show running-config", "display current-configuration",
+    "show interfaces", "display interface brief", "display alarms", "display lldp neighbor",
+  ];
+
+  it.each(["static-routes", "cli-static-and-default"])("on the router of %s", async (id) => {
+    const output = await typeCommands(buildLab(readLab(id)), "R1", COMMANDS);
+    // The echo of the typed command starts with the prompt; only the answers matter.
+    expect(output.filter((line) => !/^(<R1>|R1#)/.test(line) && INVENTED.test(line))).toEqual([]);
+  });
+});

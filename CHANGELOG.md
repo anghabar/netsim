@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Routes learned through OSPF are listed by `show ip route` and `display ip routing-table` and counted in the node inspector, which showed 0 routes.
 - The rack view lights a port only when a cable ends on that port.
 - The console banner no longer suggests `display this`, which most devices reject.
+- `show ip route` and `display ip routing-table` list the connected networks of the interfaces that are up, and the Cisco style table uses the usual `[preference/cost] via` form.
+- A shut down port is dark in the rack at both ends of its cable and is reported as down by the interface list.
+- Lab hints work when typed from the prompt the lab opens in.
+- A command typed in the wrong mode answers with what to type first, in the words of that console.
+- MikroTik and Aruba devices are marked "Few commands" in the device list and in their console.
 - Lab texts: VLAN names are kept, IPv6 hints name global configuration mode, and the page description promises only Huawei VRP and Cisco IOS style commands.
 - Lab maps follow the cables: routers on top, switches under them, each PC under the device it is cabled to.
 - The map is fitted into the free space beside the lab panel and the console, and the inspector no longer opens by itself in a lab or covers the console.
