@@ -7,7 +7,8 @@
  *     router-id <ip>                       (router view)
  *     network <ip> <wildcard> area <id>    (router view)
  *   vlan <id>                              enters VLAN view
- *     name <text>                          (VLAN view; names are not stored)
+ *     name <text>                          (VLAN view; the name is stored with the VLAN)
+ *   no vlan <id>                           deletes a VLAN
  *   access-list <100-199> permit|deny ...  extended entry (protocol, source, destination, eq)
  *   ip access-group <100-199> in|out       (interface view, physical ports)
  *   switchport trunk allowed vlan [add|remove] <list>
@@ -18,6 +19,7 @@ import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import type { AclRule, NetworkDevice } from '../../../../../types/NetworkTypes.js';
 import { validateVlanId } from '../../validators/index.js';
 import { parseVlanList } from '../interface/PortTrunkAllowVlanCommand.js';
+import { setVlanName } from '../../vlanNames.js';
 
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const EXTENDED_ACL = /^(1[0-9]{2})$/;
@@ -146,8 +148,6 @@ const selectedPort = (device: NetworkDevice) => {
   return id ? device.ports.find((port) => port.id === id) : undefined;
 };
 
-const ACL_NOTE = 'Note: this simulator does not add an implicit deny at the end of an access list.';
-
 /** router ospf <id>: enters the OSPF router view. */
 export class IosRouterOspfCommand extends Command {
   readonly name = 'ios router ospf';
@@ -267,14 +267,15 @@ export class IosVlanCommand extends Command {
     const id = Number(args[1]);
     if (!device.vlans.includes(id)) device.vlans = [...device.vlans, id].sort((a, b) => a - b);
     device.cliState.view = 'vlan-view';
+    device.cliState.currentVlanId = id;
     return this.createOutput([], device);
   }
 }
 
-/** name <text> inside VLAN view. Names are not stored by the simulator, so it says so. */
+/** name <text> inside VLAN view: stores the name of the VLAN being configured. */
 export class IosVlanNameCommand extends Command {
   readonly name = 'ios vlan name';
-  readonly description = 'Name a VLAN (not stored by this simulator)';
+  readonly description = 'Name the VLAN being configured';
   readonly vendor = 'cisco';
   readonly requiredView = ['vlan-view'];
 
@@ -282,9 +283,50 @@ export class IosVlanNameCommand extends Command {
     return context.args[0]?.toLowerCase() === 'name' && context.device.cliState.view === 'vlan-view';
   }
 
+  validate(context: CommandContext): { valid: boolean; error?: string } {
+    const viewCheck = super.validate(context);
+    if (!viewCheck.valid) return viewCheck;
+    const name = context.args.slice(1).join(' ');
+    if (name === '' || name.length > 32) return { valid: false, error: 'Error: name <text>, up to 32 characters.' };
+    return { valid: true };
+  }
+
   execute(context: CommandContext): CommandResult {
-    const { device } = context;
-    return this.createOutput(['Info: this simulator does not store VLAN names; the name is not kept.'], device);
+    const { device, args } = context;
+    const vlanId = device.cliState.currentVlanId;
+    if (vlanId === undefined || vlanId === null) return this.createError('Error: no VLAN selected.');
+    setVlanName(device, vlanId, args.slice(1).join(' '));
+    return this.createOutput([], device);
+  }
+}
+
+/** no vlan <id>: deletes a VLAN. Ports still set to it stop forwarding, as on a Cisco switch. */
+export class IosNoVlanCommand extends Command {
+  readonly name = 'ios no vlan';
+  readonly description = 'Delete a VLAN';
+  readonly vendor = 'cisco';
+  readonly requiredView = ['system-view'];
+
+  canHandle(context: CommandContext): boolean {
+    return context.args[0]?.toLowerCase() === 'no' && context.args[1]?.toLowerCase() === 'vlan';
+  }
+
+  validate(context: CommandContext): { valid: boolean; error?: string } {
+    const viewCheck = super.validate(context);
+    if (!viewCheck.valid) return viewCheck;
+    if (context.args.length !== 3 || !/^\d+$/.test(context.args[2] ?? '')) {
+      return { valid: false, error: 'Error: no vlan <id>' };
+    }
+    return { valid: true };
+  }
+
+  execute(context: CommandContext): CommandResult {
+    const { device, args } = context;
+    const id = Number(args[2]);
+    if (id === 1) return this.createError('Error: default VLAN 1 may not be deleted.');
+    device.vlans = device.vlans.filter((vlan) => vlan !== id);
+    device.vlanNames = (device.vlanNames ?? []).filter((entry) => entry.id !== id);
+    return this.createOutput([], device);
   }
 }
 
@@ -400,6 +442,13 @@ export class IosIpAccessGroupCommand extends Command {
     const offset = context.args[0]?.toLowerCase() === 'no' ? 1 : 0;
     const list = context.args[2 + offset] ?? '';
     const direction = (context.args[3 + offset] ?? '').toLowerCase();
+    // Standard lists (1-99) are only used by NAT in this simulator; applying one to an interface is not modelled yet.
+    if (/^(\d{1,2})$/.test(list) && Number(list) >= 1 && Number(list) <= 99) {
+      return {
+        valid: false,
+        error: 'Error: standard access lists (1-99) cannot be applied to an interface in this simulator; use an extended list (100-199).',
+      };
+    }
     if (!EXTENDED_ACL.test(list) || (direction !== 'in' && direction !== 'out')) {
       return { valid: false, error: 'Error: ip access-group <100-199> in|out' };
     }
@@ -428,7 +477,7 @@ export class IosIpAccessGroupCommand extends Command {
     );
     if (!removing) bindings.push({ portId: port.id, direction });
     writeBindings(device, list, bindings, utils.generateUUID);
-    return this.createOutput(removing ? [] : [ACL_NOTE], device);
+    return this.createOutput([], device);
   }
 }
 
@@ -485,6 +534,7 @@ export const IOS_COMMANDS: readonly Command[] = [
   new IosOspfNetworkCommand(),
   new IosVlanCommand(),
   new IosVlanNameCommand(),
+  new IosNoVlanCommand(),
   new IosTrunkAllowedVlanCommand(),
   new IosAccessListCommand(),
   new IosIpAccessGroupCommand(),

@@ -32,7 +32,8 @@ describe('commands of a first course', () => {
 
   it('configures a switch and lists it', async () => {
     const sw = make('Huawei-S5700-28TP');
-    await sw.type('system-view', 'sysname SW1', 'vlan 10', 'interface GE0/0/1', 'port link-type trunk');
+    // On Huawei, `vlan 10` enters VLAN view, so the learner leaves it with quit before the interface.
+    await sw.type('system-view', 'sysname SW1', 'vlan 10', 'quit', 'interface GE0/0/1', 'port link-type trunk');
     await sw.type('port trunk allow-pass vlan 10 to 12 20');
     expect(sw.device.hostname).toBe('SW1');
     expect(sw.device.ports[0].config.allowedVlans).toEqual([1, 10, 11, 12, 20]);

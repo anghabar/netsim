@@ -6,6 +6,7 @@ import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { validateIpAddress, validateArgumentCount } from '../../validators/index.js';
 import { natRecorder } from './natUpdates.js';
 import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
+import { sameSubnet } from '../../../../../utils/ipv4';
 
 const COUNT = 4;
 
@@ -63,7 +64,15 @@ export class PingCommand extends Command {
         d.ports.some((p) => p.config.ipAddress === targetIp) ||
         (d.vlanifs ?? []).some((v) => v.ipAddress === targetIp),
     );
-    const failure = known ? '  Request time out (No route to host).' : '  Request time out (Host unreachable).';
+    // Same subnet with no answer: the host sends an ARP request, nobody replies, and the ping fails at that step.
+    const sameSubnetPort = device.ports.find(
+      (p) =>
+        p.config.ipAddress !== undefined &&
+        p.config.subnetMask !== undefined &&
+        sameSubnet(p.config.ipAddress, targetIp, p.config.subnetMask),
+    );
+    let failure = known ? '  Request time out (No route to host).' : '  Request time out (Host unreachable).';
+    if (sameSubnetPort) failure = `  Reply from ${sameSubnetPort.config.ipAddress}: Destination host unreachable.`;
     for (let i = 0; i < COUNT; i += 1) {
       output.push(replied ? `  Reply from ${targetIp}: bytes=56 time=${1 + (i % 2)} ms` : failure);
     }

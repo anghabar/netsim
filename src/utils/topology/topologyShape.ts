@@ -420,6 +420,7 @@ const deviceFields: Omit<Fields<NetworkDevice>, 'securityState'> = {
   candidateState: later,
   containerlab: object(containerlabFields),
   vlans: strictList(num),
+  vlanNames: list(object({ id: num, name: text }, ['id', 'name'])),
   consoleLogs: strictList(output),
   cliState: object(
     { view: text, currentInterfaceId: text, currentPoolName: text, bgpView: text, currentBdId: num },

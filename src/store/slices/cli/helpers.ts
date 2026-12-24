@@ -76,6 +76,23 @@ export const matchesPortValue = (rulePort: number | undefined, port: number | un
 // ACL Functions
 // ============================================================
 
+const ruleMatches = (
+  rule: AclRule,
+  srcIp: string,
+  dstIp: string,
+  proto?: string,
+  srcPort?: number,
+  dstPort?: number
+): boolean =>
+  matchesCidr(srcIp, rule.srcCidr) &&
+  matchesCidr(dstIp, rule.dstCidr) &&
+  matchesProtocol(rule.protocol, proto) &&
+  matchesPortValue(rule.srcPort, srcPort) &&
+  matchesPortValue(rule.dstPort, dstPort);
+
+/** A Cisco-profile list is stored as bound copies named acl-<number> (see the IOS access-group command). */
+const isIosList = (rule: AclRule): boolean => /^acl-\d+$/.test(rule.name ?? '');
+
 /**
  * Find matching ACL rule for a given traffic flow
  */
@@ -93,13 +110,37 @@ export const findRuleMatch = (
   return rules.find(rule => {
     if (rule.interfaceId !== portId) return false;
     if (rule.direction !== direction) return false;
-    if (!matchesCidr(srcIp, rule.srcCidr)) return false;
-    if (!matchesCidr(dstIp, rule.dstCidr)) return false;
-    if (!matchesProtocol(rule.protocol, proto)) return false;
-    if (!matchesPortValue(rule.srcPort, srcPort)) return false;
-    if (!matchesPortValue(rule.dstPort, dstPort)) return false;
-    return true;
+    return ruleMatches(rule, srcIp, dstIp, proto, srcPort, dstPort);
   });
+};
+
+export interface AclDecision {
+  action: 'permit' | 'deny';
+  /** The line that decided, or undefined for the implicit deny at the end of a Cisco list. */
+  rule?: AclRule;
+}
+
+/**
+ * The verdict of the lists applied to one port and direction, or null when none is applied.
+ * A Cisco list (IOS) drops a packet that matches none of its lines; a Huawei ACL that matches
+ * nothing lets the packet through, so its rules only decide when one of them matches.
+ */
+export const aclDecision = (
+  rules: AclRule[] | undefined,
+  portId: string,
+  direction: 'in' | 'out',
+  srcIp: string,
+  dstIp: string,
+  proto?: string,
+  srcPort?: number,
+  dstPort?: number
+): AclDecision | null => {
+  const bound = (rules ?? []).filter(rule => rule.interfaceId === portId && rule.direction === direction);
+  if (!bound.length) return null;
+  const match = bound.find(rule => ruleMatches(rule, srcIp, dstIp, proto, srcPort, dstPort));
+  if (match) return { action: match.action, rule: match };
+  if (bound.some(isIosList)) return { action: 'deny' };
+  return null;
 };
 
 /**
@@ -127,15 +168,17 @@ export const evaluateAclPath = (
     const inPort = isSrc ? cable.targetPortId : cable.sourcePortId;
     const srcDev = devices.find(d => d.id === currentId);
     const dstDev = devices.find(d => d.id === nextId);
-    const outRule = findRuleMatch(srcDev?.aclRules, outPort, 'out', srcIp, dstIp, proto, srcPort, dstPort);
-    if (outRule && outRule.action === 'deny') {
-      hits.push({ deviceId: currentId, ruleId: outRule.id });
-      return { blocked: true, message: `ACL deny (${outRule.name || outRule.id}) on out ${outPort}`, hits };
+    const outVerdict = aclDecision(srcDev?.aclRules, outPort, 'out', srcIp, dstIp, proto, srcPort, dstPort);
+    if (outVerdict?.action === 'deny') {
+      if (outVerdict.rule) hits.push({ deviceId: currentId, ruleId: outVerdict.rule.id });
+      const who = outVerdict.rule ? outVerdict.rule.name || outVerdict.rule.id : 'implicit deny';
+      return { blocked: true, message: `ACL deny (${who}) on out ${outPort}`, hits };
     }
-    const inRule = findRuleMatch(dstDev?.aclRules, inPort, 'in', srcIp, dstIp, proto, srcPort, dstPort);
-    if (inRule && inRule.action === 'deny') {
-      hits.push({ deviceId: nextId, ruleId: inRule.id });
-      return { blocked: true, message: `ACL deny (${inRule.name || inRule.id}) on in ${inPort}`, hits };
+    const inVerdict = aclDecision(dstDev?.aclRules, inPort, 'in', srcIp, dstIp, proto, srcPort, dstPort);
+    if (inVerdict?.action === 'deny') {
+      if (inVerdict.rule) hits.push({ deviceId: nextId, ruleId: inVerdict.rule.id });
+      const who = inVerdict.rule ? inVerdict.rule.name || inVerdict.rule.id : 'implicit deny';
+      return { blocked: true, message: `ACL deny (${who}) on in ${inPort}`, hits };
     }
     currentId = nextId;
   }

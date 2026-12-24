@@ -10,6 +10,7 @@ import { aclLines, ospfLines, portFeatureLines, stpLines } from './configLines';
 import { prefixToMask } from '../../../utils/ipv4';
 import { isRecord } from '../../../utils/guards';
 import { describeAddress } from './commands/ios/IosCommands';
+import { vlanNameOf } from './vlanNames';
 
 /**
  * Generate CLI prompt based on device state and view
@@ -135,7 +136,7 @@ export const formatCiscoVlanBrief = (dev: NetworkDevice): string[] => {
   });
   const sortedVlans = Array.from(vlanSet).sort((a, b) => a - b);
   sortedVlans.forEach(vlan => {
-    const name = vlan === 1 ? 'default' : `VLAN${vlan}`;
+    const name = vlan === 1 ? 'default' : vlanNameOf(dev, vlan);
     const status = 'active';
     const ports = portsByVlan.get(vlan)?.join(', ') ?? '';
     lines.push(`${String(vlan).padEnd(4)} ${name.padEnd(32)} ${status.padEnd(8)} ${ports}`);
@@ -255,7 +256,11 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
   lines.push('Building configuration...');
   lines.push('Current configuration:');
   lines.push(`hostname ${dev.hostname}`);
-  for (const vlan of dev.vlans.filter((v) => v !== 1)) lines.push(`vlan ${vlan}`);
+  for (const vlan of dev.vlans.filter((v) => v !== 1)) {
+    lines.push(`vlan ${vlan}`);
+    const name = dev.vlanNames?.find((entry) => entry.id === vlan)?.name;
+    if (name !== undefined) lines.push(` name ${name}`);
+  }
   lines.push(...stpLines(dev));
   dev.ports.forEach(port => {
     lines.push('');

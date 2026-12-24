@@ -138,8 +138,10 @@ OSPF is configured with single-line commands in system view:
   The routing table lists only the routes in use, one per destination. A static route to 0.0.0.0/0 acts as a default route. The next hop must be an address on a shared
   segment: a direct cable, switches in the same VLAN between the two, or a VLAN
   interface of the switch the host is cabled to. Access list rules are matched
-  in order like the simulator does (first match; only `deny` blocks) on the
-  outgoing port of one device and the incoming port of the next. A plain ping has
+  in order on the outgoing port of one device and the incoming port of the next.
+  The first matching line decides. A Huawei ACL used by `traffic-filter` blocks
+  only with a matching `deny`; a Cisco list applied with `ip access-group` also
+  drops a packet that matches none of its lines (the implicit deny). A plain ping has
   no protocol or port, so it only matches rules whose protocol is `any`; a
   `service-reachable` flow also matches `protocol=` and `dstport=` / `srcport=`.
 - **Link aggregation**: see `eth-trunk-up` above.

@@ -38,7 +38,7 @@ describe('VlanCommand', () => {
         const context = createMockContext(huaweiDevice, 'vlan batch 10 20');
         const result = command.execute(context);
 
-        expect(result.output[0]).toContain('Info: VLANs creadas 10, 20');
+        expect(result.output[0]).toContain('Info: VLANs created: 10, 20');
         expect(huaweiDevice.vlans).toContain(10);
         expect(huaweiDevice.vlans).toContain(20);
     });
@@ -57,7 +57,8 @@ describe('VlanCommand', () => {
 
         const result = command.execute(context);
 
-        expect(result.output[0]).toContain('vlan 50');
+        // An accepted Cisco command prints nothing, as on a real device.
+        expect(result.output).toEqual([]);
         expect(ciscoDevice.vlans).toContain(50);
     });
 });

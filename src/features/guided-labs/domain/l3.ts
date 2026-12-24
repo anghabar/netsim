@@ -1,5 +1,5 @@
 import type { NetworkDevice, NetworkPort, RouteEntry } from '../../../types/NetworkTypes';
-import { findRuleMatch } from '../../../store/slices/cli/helpers';
+import { aclDecision } from '../../../store/slices/cli/helpers';
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import {
@@ -275,12 +275,12 @@ export function createIpReachability(ctx: L3Context): IpReachability {
       const next = step(here, dst, nat);
       if (!next) return null;
       if (next.from.port) {
-        const rule = findRuleMatch(here.aclRules, next.from.port.id, 'out', src, dst, flow.protocol, flow.srcPort, flow.dstPort);
-        if (rule?.action === 'deny') return null;
+        const verdict = aclDecision(here.aclRules, next.from.port.id, 'out', src, dst, flow.protocol, flow.srcPort, flow.dstPort);
+        if (verdict?.action === 'deny') return null;
       }
       if (next.to.port) {
-        const rule = findRuleMatch(next.to.device.aclRules, next.to.port.id, 'in', src, dst, flow.protocol, flow.srcPort, flow.dstPort);
-        if (rule?.action === 'deny') return null;
+        const verdict = aclDecision(next.to.device.aclRules, next.to.port.id, 'in', src, dst, flow.protocol, flow.srcPort, flow.dstPort);
+        if (verdict?.action === 'deny') return null;
       }
       // Inside to outside: the source is translated on the way out.
       if (state && arrived !== null && next.from.port && state.insideIfaces.includes(arrived) && state.outsideIfaces.includes(next.from.port.id)) {

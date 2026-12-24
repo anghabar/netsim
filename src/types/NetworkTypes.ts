@@ -201,6 +201,8 @@ export interface NetworkDevice {
 
   // Logical State
   vlans: number[];
+  /** Names given to VLANs with `name` (Cisco) or `description` (Huawei) in VLAN view. */
+  vlanNames?: Array<{ id: number; name: string }>;
   consoleLogs: string[];
 
   // CLI & DHCP & Routing State
@@ -209,6 +211,7 @@ export interface NetworkDevice {
     currentInterfaceId?: string | null;
     currentPoolName?: string | null;
     bgpView?: string | null; // For BGP configuration mode
+    currentVlanId?: number | null; // The VLAN being configured in VLAN view
   };
   dhcpEnabled?: boolean;
   dhcpPools?: DhcpPool[];

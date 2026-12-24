@@ -135,10 +135,11 @@ describe('vlan and name', () => {
     expect(device(built, 'SW1').cliState.view).toBe('system-view');
   });
 
-  it('says that names are not stored', async () => {
+  it('stores the name of the VLAN being configured', async () => {
     const built = buildLab(readLab('cli-vlans-trunk'));
     const lines = await typeCommands(built, 'SW1', ['configure terminal', 'vlan 10', 'name Sales']);
-    expect(lines.some((line) => line.includes('does not store VLAN names'))).toBe(true);
+    expect(lines.some((line) => line.includes('does not store VLAN names'))).toBe(false);
+    expect(device(built, 'SW1').vlanNames).toEqual([{ id: 10, name: 'Sales' }]);
   });
 });
 

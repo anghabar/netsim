@@ -323,6 +323,7 @@ const deviceFields: Fields<NetworkDevice> = {
   candidateState: null,
   containerlab: null,
   vlans: list(vlanId, 4094),
+  vlanNames: list(object({ id: vlanId, name: short }, ['id', 'name']), 64),
   // Always written empty; whatever a link holds here is thrown away.
   consoleLogs: (value) => (Array.isArray(value) ? [] : BAD),
   cliState: object({ view: short }, ['view']),
