@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNetworkStore } from '../store/useNetworkStore';
-// import { useConfigStore } from '../store/useConfigStore';
 import { getVendorBaseSuggestions, getVendorProfile } from '../utils/cliProfiles';
 import {
   X, Terminal, Sparkles, Copy, Check,
@@ -125,7 +124,6 @@ export default function Console() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const activeDevice = devices.find(d => d.id === activeConsoleId);
-  // const { features } = useConfigStore();
 
   const historyKey = useMemo(() => activeConsoleId ? `netsim - cli - history - ${activeConsoleId} ` : null, [activeConsoleId]);
 
