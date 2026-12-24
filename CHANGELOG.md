@@ -5,12 +5,61 @@ All notable changes to NetSim will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - Unreleased
+
+### Fixed
+
+- **Ping and traceroute follow the real topology.** In 1.1.0, a `ping` typed in the console got no answer because it crashed the WebAssembly engine, and `tracert` printed the same made-up hops for any address. Now cables, VLANs, subnets, routes and access lists decide whether a packet arrives.
+- Settings typed in the console are applied to the devices on the canvas. Before, the WebAssembly engine accepted many commands without saving them.
+- Full and short interface names are both accepted, and the commands a first course uses are recognised.
+- The console runs a command on the first Enter, recalls earlier ones, shows the output of a repeated command and closes when its device is deleted.
+- Router ports are drawn, new devices no longer land on top of each other, the console stays visible next to the lab instructions, and devices can be added from the keyboard.
+- Narrow screens: the console fits and sits below the toolbar.
+- A file opened in the app is checked more strictly.
+- The canonical and social-card addresses of the page point to app.netsim.dev, and the pictures they name exist.
+- Messages from the VLAN and OSPF commands that were in Spanish are in English.
 
 ### Added
 
-- DHCP server pools and the PC command `dhclient`, with excluded addresses, static bindings and a guided lab. DHCP relay is not included.
-- NAT and PAT in the Cisco style console: inside and outside interfaces, pools, static entries, interface overload, standard access lists, show and clear commands, and running-config output. See docs/features/nat.md.
+- **27 guided labs with automatic checking**, 19 with Huawei VRP style commands and 8 with Cisco IOS style commands. Each one builds the starting topology and checks your configuration when you press Check. Each shows which command style it uses.
+- The lab you are working on is kept in your browser, so reloading the page picks it up where you left it. Each lab is a small JSON file served with the app; the format is documented in `docs/labs-format.md`.
+- Cisco IOS style commands for VLANs, trunks, interfaces, static routes, OSPF and extended access lists.
+- DHCP server pools and the PC command `dhclient`, with excluded addresses and static bindings. DHCP relay is not included.
+- NAT and PAT in the Cisco style console: inside and outside interfaces, pools, static entries, interface overload, standard access lists, show and clear commands, and running-config output. See `docs/features/nat.md`.
+- IPv6 addresses and static routes.
+- Static routes are chosen by preference, so a backup route takes over when the main one is down.
+- Share links: a link can carry a whole network or open a guided lab. See `docs/share-links.md`.
+- Topology diagnosis, with a panel and a `diagnose` console command.
+- Flashcards with spaced repetition, a practice quiz, workspace snapshots and quick starter topologies.
+- A button that lists the keyboard shortcuts.
+- A first-lab guide for new contributors, issue forms, a security policy and a contributor licence agreement check for pull requests.
+
+### Changed
+
+- Cisco access lists drop a packet that matches none of their lines, as on a real device. An interface can name a list before it is written. Huawei ACLs still let unmatched packets through. Standard lists cannot be applied to an interface; NAT uses them.
+- `arp` works on a PC, a VLAN can be deleted (`no vlan`, `undo vlan`) and VLAN names are saved with the topology.
+- The single-area OSPF lab now requires area 0.
+- The Labs button in the sidebar opens the guided labs.
+- **28 of the 35 scenario labs were removed** because they could not be completed. The 7 that remain are listed inside the guided-lab panel.
+- Labels that claimed encryption, accounts, plans, telemetry or a hand-written version were removed.
+- The README was rewritten and contributor documentation was updated.
+- CI now fails on a high or critical advisory in a dependency listed as part of the app.
+
+### Dependencies
+
+- dompurify 3.4.17 to 3.5.1 and cross-spawn 7.0.6 to 7.1.2, which clears the advisories reported by `npm audit`. Neither package is part of the built web app.
+- Development tools: minimatch 11.0.10 and typescript-eslint 8.74.0.
+
+### Known limitations
+
+- BGP sessions stay Idle.
+- There are no LLDP, VRRP, QoS, DHCP relay, OSPF for IPv6 or native VLAN commands.
+- `quit` from the BGP view goes back to the user view, not to the system view.
+
+### Corrections to earlier entries (24 December 2026)
+
+- The 1.0.0 entry lists an AI assistant coach, a knowledge base with RAG search, collaborative editing, 3D network visualisation and NETCONF and RESTCONF simulation. The code in this repository has none of them.
+- The 1.1.0 entry describes a Rust engine that runs the command line. It kept its own copy of the network, so many settings it accepted were never applied, and `ping` crashed it. From 1.2.0 the console runs TypeScript commands; the engine is still built and loaded with the app, and does not run the simulation.
 
 ## [1.1.0] - 2026-01-17
 
@@ -18,7 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### WebAssembly (WASM) CLI Engine
 - **New Rust/WASM Engine**: Complete rewrite of CLI command execution in Rust, compiled to WebAssembly for near-native performance
-- **10 Command Modules**: System, Interface, VLAN, Routing (OSPF, BGP, Static), PC/Host, DHCP, Security/ACL, STP, and LAG
+- **9 Command Modules**: System, Interface, VLAN, Routing (OSPF, BGP, Static), PC/Host, DHCP, Security/ACL, STP, and LAG
 - **~2,500 lines of Rust**: Robust command parsing and execution with proper error handling
 
 #### CLI View Validation

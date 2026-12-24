@@ -56,7 +56,7 @@ Keep your branch up to date with `main` and keep each pull request focused on on
 
 ## Checks to run before opening a pull request
 
-Run all of these locally. The type checks, the unit tests and the Rust tests must finish without errors. `npm run lint` is not clean on `main` yet (it reports about 84 problems, and CI runs it as advisory), so a lint change should not add new problems to the files it touches.
+Run all of these locally. The type checks, the unit tests and the Rust tests must finish without errors. `npm run lint` is not clean yet: it reports warnings but no errors, and it fails on any warning, so CI runs it as advisory. A change should not add new warnings to the files it touches.
 
 ```bash
 # Lint (warnings are treated as errors)
