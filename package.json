@@ -1,7 +1,7 @@
 {
-  "name": "netsim-community-v1.1.0",
+  "name": "netsim-community-v1.2.0",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
