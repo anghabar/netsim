@@ -16,6 +16,7 @@ import { useNetworkStore } from '../../store/useNetworkStore';
 import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { UserProfile } from './UserProfile';
 import { cn } from '../../utils/cn';
+import { isActivationKey, startsCollapsed } from '../../utils/sidebarRules';
 import { Input } from './Input';
 
 /** Tab ids the simulator shell may pass; the sidebar renders 'devices' and 'quick'. */
@@ -177,7 +178,7 @@ const sfpModuleModels: readonly string[] = ['10G-SR', '10G-LR'];
 
 export default function Sidebar(props: SidebarProps) {
   const { sidebarTab, setSidebarTab, handleAddDevice } = props;
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => startsCollapsed(window.innerWidth));
   const [search, setSearch] = useState('');
   const [localView, setLocalView] = useState<SidebarView>('devices');
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
@@ -374,6 +375,14 @@ export default function Sidebar(props: SidebarProps) {
                           draggable
                           onDragStart={(e) => handleAddStart(e, device)}
                           onClick={() => handleAddDevice?.(device.model)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Add ${device.label}`}
+                          onKeyDown={(e) => {
+                            if (!isActivationKey(e.key)) return;
+                            e.preventDefault();
+                            handleAddDevice?.(device.model);
+                          }}
                           className="group relative flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] hover:bg-netsim-cyan/[0.08] border border-white/[0.04] hover:border-netsim-cyan/30 cursor-grab active:cursor-grabbing transition-all duration-300"
                         >
                           <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.08] group-hover:border-netsim-cyan/30 group-hover:shadow-[0_0_15px_rgba(41,217,255,0.15)] transition-all">

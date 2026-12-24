@@ -60,3 +60,12 @@ export function sameSubnet(a: string, b: string, mask: MaskInput): boolean {
   const network = networkOf(a, mask);
   return network !== null && network === networkOf(b, mask);
 }
+
+/** "GigabitEthernet 0/0/1" and "GE0/0/1" name the same port. */
+export function canonicalPortName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/^xgigabitethernet/, 'xge')
+    .replace(/^gigabitethernet/, 'ge');
+}

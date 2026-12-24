@@ -2,11 +2,13 @@ import { Suspense } from 'react';
 import { X } from 'lucide-react';
 import { listFeatureUi } from '../../features/featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
+import { panelSide } from '../../utils/panelSide';
 
 /** Renders the feature panel selected in the Tools menu inside a shared frame. */
 export function FeaturePanelHost() {
   const activeToolPanel = useNetworkStore((state) => state.activeToolPanel);
   const closeToolPanel = useNetworkStore((state) => state.closeToolPanel);
+  const openConsoles = useNetworkStore((state) => state.openConsoleIds.length);
   const feature = listFeatureUi().find((entry) => entry.id === activeToolPanel);
 
   if (!feature) return null;
@@ -16,7 +18,9 @@ export function FeaturePanelHost() {
     <aside
       role="dialog"
       aria-label={feature.title}
-      className="fixed top-0 right-0 z-[5000] h-screen w-full max-w-md flex flex-col bg-[#0b0c0d]/95 border-l border-white/10 shadow-2xl backdrop-blur-xl"
+      className={`fixed top-0 z-[5000] h-screen w-full max-w-md flex flex-col bg-[#0b0c0d]/95 border-white/10 shadow-2xl backdrop-blur-xl ${
+        panelSide(openConsoles) === 'left' ? 'left-0 border-r' : 'right-0 border-l'
+      }`}
     >
       <header className="flex items-center justify-between px-4 py-3 border-b border-white/10">
         <h2 className="text-sm font-bold text-white">{feature.title}</h2>

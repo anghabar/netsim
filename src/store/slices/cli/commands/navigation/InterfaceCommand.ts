@@ -4,6 +4,10 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { canonicalPortName } from '../../../../../utils/ipv4';
+
+/** "GigabitEthernet 0/0/1", "gi0/0/1", "g0/0/1" and "GE0/0/1" name the same port. */
+const portKey = (name: string): string => canonicalPortName(name).replace(/^(gi|g)(?=\d)/, 'ge');
 
 /**
  * Enter interface configuration view
@@ -58,8 +62,8 @@ export class InterfaceCommand extends Command {
       return this.handleRange(device, args.slice(2, 4), output);
     }
 
-    // Handle regular interface (port)
-    return this.handleRegularInterface(device, ifArg, output);
+    // Handle regular interface (port); the type and number may be typed apart.
+    return this.handleRegularInterface(device, args.slice(1).join(''), output);
   }
 
   private handleVlanif(
@@ -152,9 +156,10 @@ export class InterfaceCommand extends Command {
     output: string[]
   ): CommandResult {
     // Find port by exact name or name ending
-    const found = device.ports.find(p =>
-      p.name.toLowerCase() === ifArg || p.name.toLowerCase().endsWith(ifArg)
-    );
+    const wanted = portKey(ifArg);
+    const found =
+      device.ports.find(p => portKey(p.name) === wanted) ??
+      device.ports.find(p => p.name.toLowerCase().endsWith(ifArg.toLowerCase()));
 
     if (!found) {
       return this.createError('Interface not found.');

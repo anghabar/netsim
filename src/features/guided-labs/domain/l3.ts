@@ -50,9 +50,15 @@ const inside = (ip: string, net: string, prefix: number): boolean => {
   return mine !== null && mine === net;
 };
 
+/** Given by the console commands: the packet leaves from the interface that faces the destination. */
+export interface Probe {
+  /** Called with the address of every device the request reaches. */
+  onHop: (address: string) => void;
+}
+
 export function createIpReachability(
   ctx: L3Context,
-): (from: NetworkDevice, address: string, service?: { protocol: string; port: number }) => boolean {
+): (from: NetworkDevice, address: string, service?: { protocol: string; port: number }, probe?: Probe) => boolean {
   const ifacesOf = (device: NetworkDevice): Iface[] => {
     const out: Iface[] = [];
     if (device.type !== 'Switch') {
@@ -140,7 +146,13 @@ export function createIpReachability(
   const owns = (d: NetworkDevice, ip: string): boolean => ifaces(d).some((i) => i.ip === ip);
 
   /** Follows one packet; returns the device that received it, or null when it is lost or denied. */
-  const send = (from: NetworkDevice, srcIp: string, dstIp: string, flow: Flow = {}): NetworkDevice | null => {
+  const send = (
+    from: NetworkDevice,
+    srcIp: string,
+    dstIp: string,
+    flow: Flow = {},
+    onHop?: (address: string) => void,
+  ): NetworkDevice | null => {
     let here = from;
     for (let hops = 0; hops < MAX_HOPS; hops += 1) {
       if (owns(here, dstIp)) return here;
@@ -155,17 +167,18 @@ export function createIpReachability(
         if (rule?.action === 'deny') return null;
       }
       here = next.to.device;
+      onHop?.(next.to.ip);
     }
     return null;
   };
 
   /** A ping succeeds when the request arrives and the reply finds its way back. */
-  return (from, address, service) => {
-    const own = ifaces(from)[0];
+  return (from, address, service, probe) => {
+    const own = (probe && step(from, address)?.from) ?? ifaces(from)[0];
     if (!own) return false;
     const request: Flow = service ? { protocol: service.protocol, srcPort: CLIENT_PORT, dstPort: service.port } : {};
     const reply: Flow = service ? { protocol: service.protocol, srcPort: service.port, dstPort: CLIENT_PORT } : {};
-    const target = send(from, own.ip, address, request);
+    const target = send(from, own.ip, address, request, probe?.onHop);
     return target !== null && send(target, address, own.ip, reply) === from;
   };
 }

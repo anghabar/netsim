@@ -43,7 +43,10 @@ export class VlanCommand extends Command {
           }
         }
       } else {
-        return { valid: false, error: 'Huawei VLAN command requires "batch" subcommand' };
+        const vlanCheck = validateVlanId(Number(args[1]));
+        if (!vlanCheck.valid) {
+          return { valid: false, error: 'Usage: vlan <id> or vlan batch <id> <id>' };
+        }
       }
     }
     // Cisco: vlan <id> (enters vlan config mode)
@@ -71,6 +74,10 @@ export class VlanCommand extends Command {
         output.push(`Info: VLANs creadas ${newVlans.join(', ')}`);
         return this.createOutput(output, device);
       }
+      const vlanId = Number(args[1]);
+      device.vlans = [...new Set([...device.vlans, vlanId])].sort((a, b) => a - b);
+      output.push(`Info: VLAN ${vlanId} created.`);
+      return this.createOutput(output, device);
     }
     else if (profile.id === 'cisco') {
       // Cisco: vlan <id> - create VLAN

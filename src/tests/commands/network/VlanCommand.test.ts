@@ -43,12 +43,11 @@ describe('VlanCommand', () => {
         expect(huaweiDevice.vlans).toContain(20);
     });
 
-    it('should reject Huawei "vlan" without batch', () => {
+    it('should create one Huawei VLAN with "vlan <id>"', () => {
         const context = createMockContext(huaweiDevice, 'vlan 10');
-        const result = command.validate(context);
+        command.execute(context);
 
-        expect(result.valid).toBe(false);
-        expect(result.error).toContain('requires "batch"');
+        expect(huaweiDevice.vlans).toContain(10);
     });
 
     it('should handle Cisco "vlan <id>"', () => {

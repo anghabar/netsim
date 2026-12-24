@@ -7,6 +7,7 @@ import {
   GripVertical, Trash2, Download, Maximize2, Minimize2, Monitor
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { enterTakesSuggestion, recallHistory } from '../utils/consoleKeys';
 import { Badge } from './UI/Badge';
 
 // Syntax highlighting for CLI output
@@ -98,6 +99,8 @@ export default function Console() {
   const [input, setInput] = useState('');
   const [matches, setMatches] = useState<AutocompleteItem[]>([]);
   const [matchIndex, setMatchIndex] = useState(0);
+  const [picked, setPicked] = useState(false);
+  const [historyIndex, setHistoryIndex] = useState<number | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [ghostSuggestion, setGhostSuggestion] = useState<string | null>(null);
@@ -124,7 +127,9 @@ export default function Console() {
     if (!historyKey) return;
     try {
       const raw = localStorage.getItem(historyKey);
-      if (raw) setHistory(JSON.parse(raw));
+      // Each console has its own history.
+      setHistory(raw ? JSON.parse(raw) : []);
+      setHistoryIndex(null);
     } catch {
       // ignore
     }
@@ -194,6 +199,8 @@ export default function Console() {
     if (!input.trim()) return;
     executeCommand(input);
     persistHistory([...(history || []), input]);
+    setHistoryIndex(null);
+    setPicked(false);
     setInput('');
     setShowDropdown(false);
   };
@@ -209,20 +216,23 @@ export default function Console() {
         setInput(matches[matchIndex].command);
         setShowDropdown(false);
       }
-    } else if (e.key === 'ArrowDown') {
-      if (showDropdown) {
-        e.preventDefault();
-        setMatchIndex(prev => (prev + 1) % matches.length);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const step = e.key === 'ArrowUp' ? -1 : 1;
+      // An empty line, or a recalled one, walks the history; a typed one walks the suggestions.
+      if (showDropdown && historyIndex === null) {
+        setPicked(true);
+        setMatchIndex(prev => (prev + step + matches.length) % matches.length);
+      } else {
+        const recalled = recallHistory(history, historyIndex, step);
+        setHistoryIndex(recalled.index);
+        setInput(recalled.line);
       }
-    } else if (e.key === 'ArrowUp') {
-      if (showDropdown) {
-        e.preventDefault();
-        setMatchIndex(prev => (prev - 1 + matches.length) % matches.length);
-      }
-    } else if (e.key === 'Enter' && showDropdown) {
+    } else if (e.key === 'Enter' && enterTakesSuggestion(showDropdown, picked)) {
       e.preventDefault();
       setInput(matches[matchIndex].command);
       setShowDropdown(false);
+      setPicked(false);
     } else if (e.key === 'l' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       clearLogs();
@@ -441,7 +451,11 @@ export default function Console() {
                       className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder-zinc-800 py-2 text-[14px] font-bold tracking-tight"
                       placeholder="Establish command sequence..."
                       value={input}
-                      onChange={(e) => setInput(e.target.value)}
+                      onChange={(e) => {
+                        setInput(e.target.value);
+                        setHistoryIndex(null);
+                        setPicked(false);
+                      }}
                       onKeyDown={handleKeyDown}
                       autoComplete="off"
                     />
@@ -465,7 +479,7 @@ export default function Console() {
                   <div className="absolute bottom-full left-0 right-0 mb-4 glass-panel overflow-hidden z-50 animate-scale-in">
                     <div className="bg-netsim-cyan/10 px-4 py-2 text-[9px] uppercase font-black text-netsim-cyan tracking-widest border-b border-netsim-cyan/20 flex justify-between">
                       <span>Command Matches</span>
-                      <span className="opacity-60 text-[8px]">Arrow keys to select • Enter to confirm</span>
+                      <span className="opacity-60 text-[8px]">Arrows to select, then Enter • Tab completes</span>
                     </div>
                     <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
                       {matches.map((m, idx) => (

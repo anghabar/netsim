@@ -19,6 +19,19 @@ export const getPrompt = (dev: NetworkDevice): string => {
   return `<${dev.hostname}>`;
 };
 
+/** Commands of a Cisco device written the way the command set knows them. */
+const CISCO_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^hostname\s+/i, 'sysname '],
+  [/^end$/i, 'return'],
+  [/^exit$/i, 'quit'],
+  [/^switchport\s+mode\s+(access|trunk)$/i, 'port link-type $1'],
+  [/^switchport\s+access\s+vlan\s+/i, 'port default vlan '],
+  [/^switchport\s+trunk\s+allowed\s+vlan\s+(?:add\s+)?/i, 'port trunk allow-pass vlan '],
+  [/^no\s+shutdown$/i, 'undo shutdown'],
+  [/^ip\s+route\s+(?=\d)/i, 'ip route-static '],
+  [/^no\s+ip\s+route\s+(?=\d)/i, 'undo ip route-static '],
+];
+
 /**
  * Normalize command input using vendor-specific aliases
  */
@@ -26,6 +39,11 @@ export const normalizeCommand = (cmd: string, profile: CliVendorProfile): string
   const trimmed = cmd.trim();
   if (!trimmed) return '';
   const lower = trimmed.toLowerCase();
+  if (profile.id === 'cisco') {
+    for (const [pattern, replacement] of CISCO_SPELLINGS) {
+      if (pattern.test(trimmed)) return trimmed.replace(pattern, replacement);
+    }
+  }
   if (profile.aliases[lower]) {
     return profile.aliases[lower];
   }
