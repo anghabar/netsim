@@ -1,5 +1,6 @@
 import { NetworkDevice } from '../../../types/NetworkTypes';
 import { useNetworkStore } from '../../../store/useNetworkStore';
+import { faceplatePorts } from './faceplatePorts';
 
 export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
     // Determine port count - simplified logic based on model
@@ -7,27 +8,11 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
     const isPC = device.model === 'PC';
     const isSwitch = !isRouter && !isPC;
 
-    // Mock ports configuration
-    const ports = [];
-    if (isRouter) {
-        ports.push({ name: 'GE0/0/0', type: 'rj45' });
-        ports.push({ name: 'GE0/0/1', type: 'rj45' });
-        ports.push({ name: 'Console', type: 'console' });
-    } else if (isSwitch) {
-        for (let i = 1; i <= 24; i++) ports.push({ name: `GE0/0/${i}`, type: 'rj45' });
-        ports.push({ name: 'Console', type: 'console' });
-    } else {
-        ports.push({ name: 'Eth0', type: 'rj45' });
-    }
-
     // Get connection status from store
     const cables = useNetworkStore(s => s.cables);
-    const getLinkStatus = (portName: string) => {
-        return cables.some(c =>
-            (c.sourceDeviceId === device.id && c.sourcePortId?.includes(portName.split('/').pop() || '')) ||
-            (c.targetDeviceId === device.id && c.targetPortId?.includes(portName.split('/').pop() || ''))
-        );
-    };
+    const slots = isRouter ? 2 : isSwitch ? 24 : 1;
+    const ports = faceplatePorts(device, cables, slots).map(({ port, linked }) => ({ name: port.name, type: 'rj45', linked }));
+    if (!isPC) ports.push({ name: 'Console', type: 'console', linked: false });
 
     return (
         <div className="relative w-full h-[60px] bg-[#1a1b1e] border-y border-[#2c2e33] flex items-center px-4 shadow-inner">
@@ -54,7 +39,7 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
             {/* Ports Grid */}
             <div className="flex-1 flex flex-wrap gap-x-1 gap-y-1 justify-start items-center h-full py-1">
                 {ports.map((port, idx) => {
-                    const isConnected = getLinkStatus(port.name);
+                    const isConnected = port.linked;
                     const isConsole = port.type === 'console';
 
                     return (
