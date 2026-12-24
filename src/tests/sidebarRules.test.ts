@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isActivationKey, startsCollapsed } from '../utils/sidebarRules';
+import { isActivationKey, openCategory, startsCollapsed } from '../utils/sidebarRules';
 
 describe('sidebar', () => {
   it('adds a device with Enter or Space', () => {
     expect(['Enter', ' ', 'Tab'].map(isActivationKey)).toEqual([true, true, false]);
+  });
+
+  it('keeps a category open when its icon is pressed', () => {
+    expect(openCategory({ routers: true }, 'routers')).toEqual({ routers: true });
   });
 
   it('starts closed on a phone', () => {

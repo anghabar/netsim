@@ -16,7 +16,7 @@ import { useNetworkStore } from '../../store/useNetworkStore';
 import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { UserProfile } from './UserProfile';
 import { cn } from '../../utils/cn';
-import { isActivationKey, startsCollapsed } from '../../utils/sidebarRules';
+import { isActivationKey, openCategory, startsCollapsed } from '../../utils/sidebarRules';
 import { Input } from './Input';
 
 /** Tab ids the simulator shell may pass; the sidebar renders 'devices' and 'quick'. */
@@ -317,7 +317,7 @@ export default function Sidebar(props: SidebarProps) {
                 key={cat.id}
                 className="p-3.5 rounded-2xl bg-white/[0.03] text-zinc-500 hover:text-netsim-cyan hover:bg-netsim-cyan/5 hover:shadow-[0_0_20px_rgba(41,217,255,0.1)] transition-all cursor-pointer border border-white/[0.02] hover:border-netsim-cyan/20 group relative"
                 title={cat.label}
-                onClick={() => { setIsCollapsed(false); selectView('devices'); toggleCategory(cat.id); }}
+                onClick={() => { setIsCollapsed(false); selectView('devices'); setOpenCategories(prev => openCategory(prev, cat.id)); }}
               >
                 <cat.icon size={20} className="group-hover:scale-110 transition-transform" />
                 <div className="absolute left-[-4px] w-1 h-0 bg-netsim-cyan rounded-r-full group-hover:h-5 top-1/2 -translate-y-1/2 transition-all shadow-[0_0_10px_rgba(41,217,255,0.8)]" />
