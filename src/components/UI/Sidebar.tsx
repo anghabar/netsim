@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { SidebarQuickTab } from '../../features/sidebar/tabs';
-import { UserProfile } from './UserProfile';
 import { cn } from '../../utils/cn';
+import { isActivationKey, openCategory, SIDEBAR_FRAME, startsCollapsed } from '../../utils/sidebarRules';
 import { Input } from './Input';
 
 /** Tab ids the simulator shell may pass; the sidebar renders 'devices' and 'quick'. */
@@ -177,7 +177,7 @@ const sfpModuleModels: readonly string[] = ['10G-SR', '10G-LR'];
 
 export default function Sidebar(props: SidebarProps) {
   const { sidebarTab, setSidebarTab, handleAddDevice } = props;
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => startsCollapsed(window.innerWidth));
   const [search, setSearch] = useState('');
   const [localView, setLocalView] = useState<SidebarView>('devices');
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
@@ -189,8 +189,7 @@ export default function Sidebar(props: SidebarProps) {
 
   const selectSfpModule = useNetworkStore((state) => state.selectSfpModule);
   const pendingSfpModule = useNetworkStore((state) => state.pendingSfpModule);
-  const setShowLabsPanel = useNetworkStore((state) => state.setShowLabsPanel);
-  const setShow3DView = useNetworkStore((state) => state.setShow3DView);
+  const openToolPanel = useNetworkStore((state) => state.openToolPanel);
 
   // The shell owns the active tab when it passes a setter; otherwise the sidebar keeps it locally.
   const view: SidebarView = setSidebarTab ? (sidebarTab === 'quick' ? 'quick' : 'devices') : localView;
@@ -217,7 +216,7 @@ export default function Sidebar(props: SidebarProps) {
 
   return (
     <aside className={cn(
-      "fixed left-4 top-4 bottom-4 z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden",
+      `${SIDEBAR_FRAME} z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden`,
       isCollapsed ? "w-20" : "w-80",
       "glass-panel-dark border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[2rem]"
     )}>
@@ -316,7 +315,7 @@ export default function Sidebar(props: SidebarProps) {
                 key={cat.id}
                 className="p-3.5 rounded-2xl bg-white/[0.03] text-zinc-500 hover:text-netsim-cyan hover:bg-netsim-cyan/5 hover:shadow-[0_0_20px_rgba(41,217,255,0.1)] transition-all cursor-pointer border border-white/[0.02] hover:border-netsim-cyan/20 group relative"
                 title={cat.label}
-                onClick={() => { setIsCollapsed(false); selectView('devices'); toggleCategory(cat.id); }}
+                onClick={() => { setIsCollapsed(false); selectView('devices'); setOpenCategories(prev => openCategory(prev, cat.id)); }}
               >
                 <cat.icon size={20} className="group-hover:scale-110 transition-transform" />
                 <div className="absolute left-[-4px] w-1 h-0 bg-netsim-cyan rounded-r-full group-hover:h-5 top-1/2 -translate-y-1/2 transition-all shadow-[0_0_10px_rgba(41,217,255,0.8)]" />
@@ -374,6 +373,14 @@ export default function Sidebar(props: SidebarProps) {
                           draggable
                           onDragStart={(e) => handleAddStart(e, device)}
                           onClick={() => handleAddDevice?.(device.model)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Add ${device.label}`}
+                          onKeyDown={(e) => {
+                            if (!isActivationKey(e.key)) return;
+                            e.preventDefault();
+                            handleAddDevice?.(device.model);
+                          }}
                           className="group relative flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] hover:bg-netsim-cyan/[0.08] border border-white/[0.04] hover:border-netsim-cyan/30 cursor-grab active:cursor-grabbing transition-all duration-300"
                         >
                           <div className="p-2.5 rounded-xl bg-black/40 border border-white/[0.08] group-hover:border-netsim-cyan/30 group-hover:shadow-[0_0_15px_rgba(41,217,255,0.15)] transition-all">
@@ -403,16 +410,10 @@ export default function Sidebar(props: SidebarProps) {
       {/* Tools Section */}
       <div className="p-4 bg-white/[0.02] border-t border-white/[0.05] space-y-2 relative">
         <div className="grid grid-cols-1 gap-1">
-          <button onClick={() => setShowLabsPanel(true)} className="flex items-center gap-4 p-3.5 text-zinc-400 hover:text-white hover:bg-white/[0.05] rounded-2xl transition-all group overflow-hidden relative">
+          <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="Labs: open guided labs" className="flex items-center gap-4 p-3.5 text-zinc-400 hover:text-white hover:bg-white/[0.05] rounded-2xl transition-all group overflow-hidden relative">
             <div className="absolute inset-y-0 left-0 w-1 bg-netsim-purple translate-x-[-100%] group-hover:translate-x-0 transition-transform" />
             <GraduationCap size={20} className="group-hover:text-netsim-purple transition-colors" />
             {!isCollapsed && <span className="text-xs font-black uppercase tracking-widest">Labs</span>}
-          </button>
-
-          <button onClick={() => setShow3DView(true)} className="flex items-center gap-4 p-3.5 text-zinc-400 hover:text-white hover:bg-white/[0.05] rounded-2xl transition-all group overflow-hidden relative">
-            <div className="absolute inset-y-0 left-0 w-1 bg-netsim-pink translate-x-[-100%] group-hover:translate-x-0 transition-transform" />
-            <Box size={20} className="text-netsim-pink opacity-80 group-hover:opacity-100" />
-            {!isCollapsed && <span className="text-xs font-black uppercase tracking-widest">3D View</span>}
           </button>
         </div>
       </div>
@@ -420,7 +421,6 @@ export default function Sidebar(props: SidebarProps) {
       {/* User Footer */}
       <div className="relative">
         <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-        <UserProfile isCollapsed={isCollapsed} />
       </div>
 
     </aside>

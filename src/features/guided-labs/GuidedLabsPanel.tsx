@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, XCircle } from 'lucide-react';
 import type { FeaturePanelProps } from '../featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
@@ -6,6 +6,9 @@ import { isLabInProgress } from '../../store/topologyAutosave';
 import { getActiveLab, setActiveLab } from './domain/activeLab';
 import { describeLoadError, LAB_LISTINGS, loadGuidedLab, type LabFetcher } from './domain/catalog';
 import { evaluateLab } from './domain/criteria';
+import { COMMAND_STYLE_LABEL, commandStylesOf, type CommandStyle } from './domain/commandStyle';
+import { ALL_LABS } from '../../data/labs/index';
+import { openScenarioLab } from './openScenarioLab';
 import { loadActiveLab, loadProgress, recordCheck, saveActiveLab, saveProgress, type GuidedProgress } from './domain/progress';
 import { buildGuidedLabTopology } from './domain/setup';
 import type { GuidedLab, LabCheckResult } from './domain/types';
@@ -23,7 +26,7 @@ function ResultMark({ pass }: { pass: boolean | null }) {
   );
 }
 
-export default function GuidedLabsPanel(_props: FeaturePanelProps) {
+export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const [progress, setProgress] = useState<GuidedProgress>(() => loadProgress(useNetworkStore.getState().runtime.storage));
   const [lab, setLab] = useState<GuidedLab | null>(
     () => getActiveLab() ?? loadActiveLab(useNetworkStore.getState().runtime.storage),
@@ -34,6 +37,24 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const labRunning = useNetworkStore((state) => isLabInProgress(state.currentLabSession));
+  const [styles, setStyles] = useState<Record<string, CommandStyle[]>>({});
+  const [styleFilter, setStyleFilter] = useState<'all' | CommandStyle>('all');
+
+  // Each lab's command style comes from its own device models; the lab files stay neutral.
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all(
+      LAB_LISTINGS.map(async (item) => {
+        const loaded = await loadGuidedLab(item.id, browserFetch, import.meta.env.BASE_URL);
+        return [item.id, loaded.ok ? commandStylesOf(loaded.value) : []] as const;
+      }),
+    ).then((entries) => {
+      if (!cancelled) setStyles(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const start = async (id: string): Promise<void> => {
     const state = useNetworkStore.getState();
@@ -76,6 +97,18 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
     setHints({});
   };
 
+  const startScenario = (id: string): void => {
+    const { devices, cables } = useNetworkStore.getState();
+    // Same rule as the guided labs: replacing a non-empty canvas needs a second click.
+    if ((devices.length > 0 || cables.length > 0) && confirmId !== `scenario:${id}`) {
+      setConfirmId(`scenario:${id}`);
+      return;
+    }
+    setConfirmId(null);
+    openScenarioLab(id);
+    onClose();
+  };
+
   const check = (): void => {
     if (lab === null) return;
     const { devices, cables, runtime } = useNetworkStore.getState();
@@ -112,15 +145,33 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
             {notice}
           </p>
         )}
+        <label className="flex items-center gap-2 text-xs text-zinc-300">
+          Show
+          <select
+            value={styleFilter}
+            onChange={(event) => setStyleFilter(event.target.value as 'all' | CommandStyle)}
+            className="rounded-lg border border-white/20 bg-black/60 px-2 py-1 text-xs text-white"
+          >
+            <option value="all">All labs</option>
+            <option value="ios">{COMMAND_STYLE_LABEL.ios} only</option>
+            <option value="vrp">{COMMAND_STYLE_LABEL.vrp} only</option>
+          </select>
+        </label>
         <ul className="space-y-2">
-          {LAB_LISTINGS.map((item) => {
+          {LAB_LISTINGS.filter((item) => styleFilter === 'all' || (styles[item.id] ?? []).includes(styleFilter)).map((item) => {
             const entry = Object.prototype.hasOwnProperty.call(progress, item.id) ? progress[item.id] : undefined;
             const awaiting = confirmId === item.id;
+            const labStyles = styles[item.id] ?? [];
             return (
               <li key={item.id} className="min-w-0 rounded-xl border border-white/10 bg-black/30 p-3">
                 <div className="flex flex-wrap items-center gap-x-2 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
                   <span>{LEVEL_LABEL[item.level]}</span>
                   <span>{item.minutes} min</span>
+                  {labStyles.map((style) => (
+                    <span key={style} className="rounded bg-sky-500/15 px-1.5 py-0.5 text-sky-200">
+                      {COMMAND_STYLE_LABEL[style]}
+                    </span>
+                  ))}
                   {entry?.completed === true && <span className="text-emerald-400">Completed</span>}
                 </div>
                 <p className="mt-1 break-words text-sm font-semibold text-white">{item.title}</p>
@@ -142,6 +193,32 @@ export default function GuidedLabsPanel(_props: FeaturePanelProps) {
             );
           })}
         </ul>
+        {ALL_LABS.length > 0 && (
+          <section aria-labelledby="scenario-labs-heading" className="space-y-2 border-t border-white/10 pt-3">
+            <h3 id="scenario-labs-heading" className="text-xs font-bold uppercase tracking-widest text-zinc-400">
+              Scenario labs
+            </h3>
+            <p className="text-xs leading-snug text-zinc-400">
+              Older labs that you finish by typing commands in the consoles. Each one loads its topology and shows its steps.
+            </p>
+            <ul className="space-y-2">
+              {ALL_LABS.map((scenario) => (
+                <li key={scenario.id} className="min-w-0 rounded-xl border border-white/10 bg-black/30 p-3">
+                  <p className="break-words text-sm font-semibold text-white">{scenario.title}</p>
+                  <p className="mt-1 break-words text-xs text-zinc-300">{scenario.description}</p>
+                  <button
+                    type="button"
+                    disabled={labRunning}
+                    onClick={() => startScenario(scenario.id)}
+                    className="mt-2 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-50"
+                  >
+                    {confirmId === `scenario:${scenario.id}` ? 'Replace canvas and start' : 'Open scenario lab'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     );
   }

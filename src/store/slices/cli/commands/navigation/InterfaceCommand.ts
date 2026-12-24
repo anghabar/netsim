@@ -4,6 +4,10 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { canonicalPortName } from '../../../../../utils/ipv4';
+
+/** "GigabitEthernet 0/0/1", "gi0/0/1", "g0/0/1" and "GE0/0/1" name the same port. */
+const portKey = (name: string): string => canonicalPortName(name).replace(/^(gi|g)(?=\d)/, 'ge');
 
 /**
  * Enter interface configuration view
@@ -12,7 +16,7 @@ export class InterfaceCommand extends Command {
   readonly name = 'interface';
   readonly description = 'Enter interface configuration view';
   readonly aliases = ['int'];
-  readonly requiredView = ['system-view'];
+  readonly requiredView = ['system-view', 'interface-view'];
 
   canHandle(context: CommandContext): boolean {
     const cmd = context.args[0]?.toLowerCase();
@@ -39,6 +43,14 @@ export class InterfaceCommand extends Command {
     const output: string[] = [];
     const ifArg = args[1].toLowerCase();
 
+    // Cisco: "interface vlan <id>" and "interface Vlan<id>" are the VLAN interfaces (vlanif).
+    if (context.profile.id === 'cisco' && ifArg === 'vlan' && /^\d+$/.test(args[2] ?? '')) {
+      return this.handleVlanif(device, `vlanif${args[2]}`, output);
+    }
+    if (context.profile.id === 'cisco' && /^vlan\d+$/.test(ifArg)) {
+      return this.handleVlanif(device, `vlanif${ifArg.slice(4)}`, output);
+    }
+
     // Handle interface vlanif<id>
     if (ifArg.startsWith('vlanif')) {
       return this.handleVlanif(device, ifArg, output);
@@ -58,8 +70,8 @@ export class InterfaceCommand extends Command {
       return this.handleRange(device, args.slice(2, 4), output);
     }
 
-    // Handle regular interface (port)
-    return this.handleRegularInterface(device, ifArg, output);
+    // Handle regular interface (port); the type and number may be typed apart.
+    return this.handleRegularInterface(device, args.slice(1).join(''), output);
   }
 
   private handleVlanif(
@@ -152,9 +164,10 @@ export class InterfaceCommand extends Command {
     output: string[]
   ): CommandResult {
     // Find port by exact name or name ending
-    const found = device.ports.find(p =>
-      p.name.toLowerCase() === ifArg || p.name.toLowerCase().endsWith(ifArg)
-    );
+    const wanted = portKey(ifArg);
+    const found =
+      device.ports.find(p => portKey(p.name) === wanted) ??
+      device.ports.find(p => p.name.toLowerCase().endsWith(ifArg.toLowerCase()));
 
     if (!found) {
       return this.createError('Interface not found.');

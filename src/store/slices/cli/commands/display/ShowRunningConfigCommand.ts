@@ -4,6 +4,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatCiscoRunningConfig } from '../../formatters.js';
+import { dhcpConfigLines } from '../pool/dhcpConfig.js';
 
 export class ShowRunningConfigCommand extends Command {
   readonly name = 'show running-config';
@@ -21,7 +22,7 @@ export class ShowRunningConfigCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const output = formatCiscoRunningConfig(context.device);
+    const output = [...formatCiscoRunningConfig(context.device), ...dhcpConfigLines(context.device)];
     return this.createOutput(output, context.device);
   }
 }

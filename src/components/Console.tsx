@@ -7,6 +7,7 @@ import {
   GripVertical, Trash2, Download, Maximize2, Minimize2, Monitor
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { enterTakesSuggestion, recallHistory } from '../utils/consoleKeys';
 import { Badge } from './UI/Badge';
 
 // Syntax highlighting for CLI output
@@ -88,6 +89,17 @@ const commandDescriptions: Record<string, string> = {
   'interface': 'Configure interface'
 };
 
+/** The saved command history of one console; a missing or unreadable entry is an empty history. */
+function readConsoleHistory(key: string | null): string[] {
+  if (!key) return [];
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Console() {
   const {
     activeConsoleId, openConsoleIds, devices,
@@ -96,11 +108,14 @@ export default function Console() {
   } = useNetworkStore();
 
   const [input, setInput] = useState('');
-  const [matches, setMatches] = useState<AutocompleteItem[]>([]);
   const [matchIndex, setMatchIndex] = useState(0);
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [matchInput, setMatchInput] = useState('');
+  const [picked, setPicked] = useState(false);
+  const [historyIndex, setHistoryIndex] = useState<number | null>(null);
+  // The dropdown is shown for the typed text unless the learner closed it for that text.
+  const [dismissed, setDismissed] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
-  const [ghostSuggestion, setGhostSuggestion] = useState<string | null>(null);
+  const [historyLoadedFor, setHistoryLoadedFor] = useState<string | null | undefined>(undefined);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [panelWidth, setPanelWidth] = useState(600);
   const [isResizing, setIsResizing] = useState(false);
@@ -119,16 +134,12 @@ export default function Console() {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [activeDevice?.consoleLogs]);
 
-  // Load history from localStorage
-  useEffect(() => {
-    if (!historyKey) return;
-    try {
-      const raw = localStorage.getItem(historyKey);
-      if (raw) setHistory(JSON.parse(raw));
-    } catch {
-      // ignore
-    }
-  }, [historyKey]);
+  // Each console has its own history, loaded when the console changes.
+  if (historyKey !== historyLoadedFor) {
+    setHistoryLoadedFor(historyKey);
+    setHistory(readConsoleHistory(historyKey));
+    setHistoryIndex(null);
+  }
 
   // Sync profile
   useEffect(() => {
@@ -143,44 +154,55 @@ export default function Console() {
     [activeDevice]
   );
 
+  const activeView = activeDevice?.cliState.view;
   const baseSuggestions = useMemo(() => {
-    if (!vendorProfile || !activeDevice?.cliState.view) return [];
-    return getVendorBaseSuggestions(vendorProfile, activeDevice.cliState.view);
-  }, [vendorProfile, activeDevice?.cliState.view]);
+    if (!vendorProfile || !activeView) return [];
+    return getVendorBaseSuggestions(vendorProfile, activeView);
+  }, [vendorProfile, activeView]);
 
-  // Autocomplete & Ghost Suggestion
-  useEffect(() => {
-    if (!input.trim()) {
-      setMatches([]);
-      setShowDropdown(false);
-      setGhostSuggestion(null);
-      return;
-    }
+  // Autocomplete: derived from the typed text.
+  const matches = useMemo<AutocompleteItem[]>(() => {
+    if (!input.trim()) return [];
     const prefix = input.toLowerCase();
-    const list = baseSuggestions
+    return baseSuggestions
       .filter(cmd => cmd.toLowerCase().startsWith(prefix))
       .slice(0, 8)
       .map(cmd => ({
         command: cmd,
         description: commandDescriptions[cmd]
       }));
-
-    setMatches(list);
-    setMatchIndex(0);
-    setShowDropdown(list.length > 0 && input.length > 2);
-
-    if (list.length > 0) {
-      const firstMatch = list[0].command;
-      if (firstMatch.toLowerCase().startsWith(input.toLowerCase())) {
-        setGhostSuggestion(firstMatch.slice(input.length));
-      } else {
-        setGhostSuggestion(null);
-      }
-    } else {
-      setGhostSuggestion(null);
-    }
   }, [input, baseSuggestions]);
 
+  // A new text starts with the first suggestion and an open dropdown.
+  if (input !== matchInput) {
+    setMatchInput(input);
+    setMatchIndex(0);
+    setDismissed(false);
+  }
+
+  const showDropdown = matches.length > 0 && input.length > 2 && !dismissed;
+  const ghostSuggestion = useMemo<string | null>(() => {
+    const first = matches[0]?.command;
+    if (first === undefined || !first.toLowerCase().startsWith(input.toLowerCase())) return null;
+    const rest = first.slice(input.length);
+    return rest.length > 0 ? rest : null;
+  }, [matches, input]);
+
+
+  useEffect(() => {
+    if (!isResizing) return;
+    const handleMouseMove = (e: MouseEvent) => {
+      const newWidth = window.innerWidth - e.clientX;
+      setPanelWidth(Math.max(400, Math.min(1000, newWidth)));
+    };
+    const handleMouseUp = () => setIsResizing(false);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing]);
 
   if (!activeConsoleId && openConsoleIds.length === 0) return null;
 
@@ -194,8 +216,10 @@ export default function Console() {
     if (!input.trim()) return;
     executeCommand(input);
     persistHistory([...(history || []), input]);
+    setHistoryIndex(null);
+    setPicked(false);
     setInput('');
-    setShowDropdown(false);
+    setDismissed(true);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -203,26 +227,28 @@ export default function Console() {
       if (ghostSuggestion) {
         e.preventDefault();
         setInput(input + ghostSuggestion);
-        setGhostSuggestion(null);
       } else if (matches.length > 0) {
         e.preventDefault();
         setInput(matches[matchIndex].command);
-        setShowDropdown(false);
+        setDismissed(true);
       }
-    } else if (e.key === 'ArrowDown') {
-      if (showDropdown) {
-        e.preventDefault();
-        setMatchIndex(prev => (prev + 1) % matches.length);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const step = e.key === 'ArrowUp' ? -1 : 1;
+      // An empty line, or a recalled one, walks the history; a typed one walks the suggestions.
+      if (showDropdown && historyIndex === null) {
+        setPicked(true);
+        setMatchIndex(prev => (prev + step + matches.length) % matches.length);
+      } else {
+        const recalled = recallHistory(history, historyIndex, step);
+        setHistoryIndex(recalled.index);
+        setInput(recalled.line);
       }
-    } else if (e.key === 'ArrowUp') {
-      if (showDropdown) {
-        e.preventDefault();
-        setMatchIndex(prev => (prev - 1 + matches.length) % matches.length);
-      }
-    } else if (e.key === 'Enter' && showDropdown) {
+    } else if (e.key === 'Enter' && enterTakesSuggestion(showDropdown, picked)) {
       e.preventDefault();
       setInput(matches[matchIndex].command);
-      setShowDropdown(false);
+      setDismissed(true);
+      setPicked(false);
     } else if (e.key === 'l' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       clearLogs();
@@ -253,28 +279,13 @@ export default function Console() {
     setIsResizing(true);
   };
 
-  useEffect(() => {
-    if (!isResizing) return;
-    const handleMouseMove = (e: MouseEvent) => {
-      const newWidth = window.innerWidth - e.clientX;
-      setPanelWidth(Math.max(400, Math.min(1000, newWidth)));
-    };
-    const handleMouseUp = () => setIsResizing(false);
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isResizing]);
-
   return (
     <div
       className={cn(
-        "flex flex-col bg-[#0b0c0d]/95 backdrop-blur-xl font-mono text-[13px] border-l border-white/[0.08] relative shadow-[-10px_0_30px_rgba(0,0,0,0.5)] transition-all",
+        "flex flex-col min-w-0 max-w-full bg-[#0b0c0d]/95 backdrop-blur-xl font-mono text-[13px] border-l border-white/[0.08] relative shadow-[-10px_0_30px_rgba(0,0,0,0.5)] transition-all",
         isFullHeight ? "h-screen" : "h-full"
       )}
-      style={{ width: panelWidth }}
+      style={{ width: panelWidth, maxWidth: '100%' }}
     >
       {/* Network Cable Background Decorator */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-netsim-cyan/5 blur-[120px] pointer-events-none rounded-full -mr-32 -mt-32" />
@@ -333,7 +344,7 @@ export default function Console() {
 
       {/* Breadcrumbs & Actions Area */}
       {activeDevice && (
-        <div className="flex justify-between items-center px-5 py-3 bg-white/[0.02] border-b border-white/[0.05] relative overflow-hidden">
+        <div className="flex flex-wrap justify-between items-center gap-2 px-5 py-3 bg-white/[0.02] border-b border-white/[0.05] relative overflow-hidden">
           <div className="flex items-center gap-3 text-[10px] z-10">
             <div className="flex items-center gap-2 px-2 py-1 bg-black/40 rounded-lg border border-white/[0.05]">
               <Monitor size={10} className="text-netsim-cyan" />
@@ -353,9 +364,9 @@ export default function Console() {
             )}
           </div>
 
-          <div className="flex items-center gap-5 z-10">
+          <div className="flex flex-wrap items-center gap-3 z-10 min-w-0">
             <Badge variant="cyan" size="sm" dot glow className="bg-netsim-cyan/10 border-netsim-cyan/20">
-              {vendorProfile?.label || 'GE-HUAWEI'}
+              {activeDevice.vendor === 'PC' ? 'PC terminal' : (vendorProfile?.label ?? 'Console')}
             </Badge>
 
             <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/5">
@@ -392,13 +403,12 @@ export default function Console() {
         ) : (
           <div className="reveal-animation">
             <div className="text-[11px] text-zinc-500 mb-8 p-4 glass-card border-l-netsim-cyan/50 bg-netsim-cyan/5">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-netsim-cyan font-black tracking-widest text-xs">NETSIM CLI OS v2.5.0_SUPRA</span>
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <span className="text-netsim-cyan font-black tracking-widest text-xs">NETSIM CONSOLE</span>
                 <span className="text-[9px] font-bold border border-white/10 px-2 py-0.5 rounded-full">{activeDevice.vendor.toUpperCase()} PLATFORM</span>
               </div>
               <div className="flex flex-col gap-1 text-[10px]">
                 <p className="opacity-80">CONNECTED: <span className="text-white">{new Date().toLocaleString()}</span></p>
-                <p className="opacity-80">ENCRYPTION: <span className="text-emerald-500 font-bold">AES-256 GCM</span></p>
                 <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help, &quot;display this&quot; for context-aware configuration.</p>
               </div>
             </div>
@@ -441,7 +451,11 @@ export default function Console() {
                       className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder-zinc-800 py-2 text-[14px] font-bold tracking-tight"
                       placeholder="Establish command sequence..."
                       value={input}
-                      onChange={(e) => setInput(e.target.value)}
+                      onChange={(e) => {
+                        setInput(e.target.value);
+                        setHistoryIndex(null);
+                        setPicked(false);
+                      }}
                       onKeyDown={handleKeyDown}
                       autoComplete="off"
                     />
@@ -465,7 +479,7 @@ export default function Console() {
                   <div className="absolute bottom-full left-0 right-0 mb-4 glass-panel overflow-hidden z-50 animate-scale-in">
                     <div className="bg-netsim-cyan/10 px-4 py-2 text-[9px] uppercase font-black text-netsim-cyan tracking-widest border-b border-netsim-cyan/20 flex justify-between">
                       <span>Command Matches</span>
-                      <span className="opacity-60 text-[8px]">Arrow keys to select • Enter to confirm</span>
+                      <span className="opacity-60 text-[8px]">Arrows to select, then Enter • Tab completes</span>
                     </div>
                     <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
                       {matches.map((m, idx) => (
@@ -479,7 +493,7 @@ export default function Console() {
                           )}
                           onClick={() => {
                             setInput(m.command);
-                            setShowDropdown(false);
+                            setDismissed(true);
                             inputRef.current?.focus();
                           }}
                         >
@@ -506,7 +520,6 @@ export default function Console() {
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
                       TERMINAL_READY
                     </span>
-                    <span>SESSION_TOKEN: <span className="text-zinc-400">NS-{activeDevice.id.slice(0, 6).toUpperCase()}</span></span>
                   </div>
                 </div>
               </form>
@@ -520,16 +533,14 @@ export default function Console() {
         <div className="flex gap-6 items-center">
           <div className="flex items-center gap-2">
             <div className="animate-traffic-flow bg-netsim-cyan h-[2px] w-8 rounded-full" />
-            <span>SYNC_NORMAL</span>
+            <span>Session in this browser</span>
           </div>
           <span className="text-zinc-800">|</span>
           <span>Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
         </div>
         <div className="flex gap-5">
-          <span className="text-netsim-cyan drop-shadow-[0_0_5px_rgba(41,217,255,0.3)]">VRP ARCHITECTURE</span>
-          <span className="text-zinc-700">|</span>
           <span className="hover:text-white cursor-pointer transition-colors group">
-            Ctrl+K <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
+            Ctrl+L <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
           </span>
         </div>
       </div>

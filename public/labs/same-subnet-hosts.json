@@ -1,0 +1,63 @@
+{
+  "formatVersion": 1,
+  "id": "same-subnet-hosts",
+  "title": "Hosts in the same network and in another network",
+  "level": "beginner",
+  "minutes": 20,
+  "summary": "Give two PCs addresses in one network so they can talk. Give a third PC an address in another network, so it cannot reach them without a router.",
+  "objectives": [
+    "Tell when two addresses are in the same network",
+    "Set the address and mask of a host with ip set",
+    "See that hosts in different networks need a router to talk"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "SW1", "model": "Huawei-S5700-28TP" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" },
+      { "name": "PC3", "model": "PC" }
+    ],
+    "links": [
+      { "from": "PC1:eth0", "to": "SW1:GE0/0/1" },
+      { "from": "PC2:eth0", "to": "SW1:GE0/0/2" },
+      { "from": "PC3:eth0", "to": "SW1:GE0/0/3" }
+    ],
+    "vlans": [{ "device": "SW1", "vlans": [10] }],
+    "ports": [
+      { "device": "SW1", "port": "GE0/0/1", "mode": "access", "vlan": 10 },
+      { "device": "SW1", "port": "GE0/0/2", "mode": "access", "vlan": 10 },
+      { "device": "SW1", "port": "GE0/0/3", "mode": "access", "vlan": 10 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.11", "prefix": 24 }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "same-network",
+      "title": "Put PC2 in the same network as PC1",
+      "description": "PC1 has the address 192.0.2.11 with a /24 mask. PC2 has no address yet. Give PC2 the address 192.0.2.12 with a /24 mask. Then PC1 and PC2 can ping each other.",
+      "hints": [
+        "Two hosts can talk directly when they have the same network part and the same mask.",
+        "Use ip set on PC2. The format is: ip set <address> <prefix length>.",
+        "Example on PC2: ip set 192.0.2.12 24"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.12", "label": "PC1 reaches PC2 (192.0.2.12)" },
+        { "type": "ip-reachable", "from": "PC2", "address": "192.0.2.11", "label": "PC2 reaches PC1 (192.0.2.11)" }
+      ]
+    },
+    {
+      "id": "other-network",
+      "title": "Put PC3 in another network",
+      "description": "Give PC3 the address 198.51.100.13 with a /24 mask. It is in another network, so PC1 cannot reach it. There is no router yet, so that is correct.",
+      "hints": [
+        "A different network part means a different network. Hosts need a router to cross between networks.",
+        "Example on PC3: ip set 198.51.100.13 24"
+      ],
+      "criteria": [
+        { "type": "l2-reachable", "a": "PC1", "b": "PC3", "expected": true, "label": "PC3 is plugged into VLAN 10 on SW1" },
+        { "type": "ip-reachable", "from": "PC3", "address": "198.51.100.13", "label": "PC3 has its address (198.51.100.13)" },
+        { "type": "ip-reachable", "from": "PC1", "address": "198.51.100.13", "expected": false, "label": "PC1 cannot reach PC3 (198.51.100.13)" }
+      ]
+    }
+  ]
+}

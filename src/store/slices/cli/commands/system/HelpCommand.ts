@@ -6,6 +6,15 @@
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatHelpLines } from '../../formatters.js';
 
+const PC_HELP = [
+    'Commands on this PC:',
+    '  ip address <ip> <mask> [gateway]',
+    '  ip route add default via <gateway>',
+    '  ipconfig',
+    '  ping <ip>',
+    '  traceroute <ip>',
+];
+
 export class HelpCommand extends Command {
     readonly name = '?';
     readonly description = 'Show available commands';
@@ -21,7 +30,8 @@ export class HelpCommand extends Command {
         const output: string[] = [];
 
         // Use established help formatter
-        const helpLines = formatHelpLines(profile, device.cliState.view);
+        const helpLines =
+            device.type === 'PC' || device.model === 'PC' ? PC_HELP : formatHelpLines(profile, device.cliState.view);
         output.push(...helpLines);
 
         return this.createOutput(output, device);

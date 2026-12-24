@@ -15,9 +15,11 @@ import { Toasts } from './components/Toasts';
 import { LabsPanelEnhanced } from './features/labs/components/LabsPanelEnhanced';
 import { ToolsMenu } from './components/tools/ToolsMenu';
 import { FeaturePanelHost } from './components/tools/FeaturePanelHost';
+import { ShareLinkGate } from './features/share-link/ShareLinkGate';
 
 // Icons
-import { LayoutGrid, Map as MapIcon } from 'lucide-react';
+import { Keyboard, LayoutGrid, Map as MapIcon } from 'lucide-react';
+import { HotkeysModal } from './components/HotkeysModal';
 
 // Views
 import { RackView } from './components/Network/Rack/RackView';
@@ -99,7 +101,7 @@ function Simulator() {
       />
 
       {/* Main Content Area Wrapper */}
-      <main className="flex-1 relative flex flex-col bg-transparent overflow-hidden ml-4 rounded-l-3xl shadow-2xl border-l border-white/5 backdrop-blur-sm">
+      <main className="flex-1 relative flex flex-col bg-transparent overflow-clip ml-4 rounded-l-3xl shadow-2xl border-l border-white/5 backdrop-blur-sm">
 
         {/* Control hub (floating, top centre) */}
         <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[4000] flex items-center gap-2 glass-panel bg-black/45 border-white/[0.1] p-1.5 rounded-[1.6rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-3xl animate-fade-in-down ring-1 ring-white/10">
@@ -134,6 +136,18 @@ function Simulator() {
 
           {/* Feature panels */}
           <ToolsMenu />
+
+          {/* Keyboard shortcuts: the only way to open the list */}
+          <button
+            type="button"
+            onClick={uiState.hotkeysModal.open}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts"
+            className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 text-zinc-500 hover:text-white hover:bg-white/5 bg-white/5 border border-white/5"
+          >
+            <Keyboard size={13} strokeWidth={2.5} aria-hidden="true" />
+            <span className="hidden lg:inline">Keys</span>
+          </button>
         </div>
 
         {/* Content Views */}
@@ -153,7 +167,6 @@ function Simulator() {
               showMiniMap={uiState.showMiniMap}
               devices={topologyActions.devices}
               activeConsoleId={activeConsoleId}
-              hotkeysModal={uiState.hotkeysModal}
               showOnboarding={false}
               completeOnboarding={() => { }}
               skipOnboarding={() => { }}
@@ -169,6 +182,10 @@ function Simulator() {
       />
 
       <FeaturePanelHost />
+
+      <HotkeysModal isOpen={uiState.hotkeysModal.isOpen} onClose={uiState.hotkeysModal.close} />
+
+      <ShareLinkGate />
     </div>
   );
 }

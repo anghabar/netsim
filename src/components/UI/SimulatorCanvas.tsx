@@ -1,3 +1,6 @@
+import { FitOnNewDevice } from './FitOnNewDevice';
+import { rendersOnlyVisible } from '../../utils/topology/replaced';
+import { EmptyCanvasHint } from './EmptyCanvasHint';
 import { Suspense, lazy, useState, useCallback } from 'react';
 import ReactFlow, { Background, Controls, MiniMap, ReactFlowProvider } from 'reactflow';
 import { NetworkNode } from '../NetworkNode';
@@ -11,7 +14,6 @@ import { cn } from '../../utils/cn';
 
 // Lazy load heavy panels
 const Console = lazy(() => import('../Console'));
-const HotkeysModal = lazy(() => import('../HotkeysModal').then(mod => ({ default: mod.HotkeysModal })));
 const Onboarding = lazy(() => import('../Onboarding').then(mod => ({ default: mod.Onboarding })));
 const Inspector = lazy(() => import('../Inspector').then(mod => ({ default: mod.Inspector })));
 // Removed: Automation, Replay, Flashcards panels
@@ -49,7 +51,6 @@ interface SimulatorCanvasProps {
     showMiniMap: boolean;
     devices: any[];
     activeConsoleId: string | null;
-    hotkeysModal: any;
     showOnboarding: boolean;
     completeOnboarding: () => void;
     skipOnboarding: () => void;
@@ -60,7 +61,7 @@ interface SimulatorCanvasProps {
 export default function SimulatorCanvas({
     nodes, edges, onNodesChange, onEdgeDoubleClick,
     shouldRenderMiniMap, showMiniMap, devices,
-    /* activeConsoleId, */ hotkeysModal,
+    /* activeConsoleId, */
     showOnboarding, completeOnboarding, skipOnboarding,
     handleAddDevice, onNodeDoubleClick
 }: SimulatorCanvasProps) {
@@ -180,6 +181,7 @@ export default function SimulatorCanvas({
                     onDrop={onDrop}
                     onDragOver={onDragOver}
                     fitView
+                    fitViewOptions={{ padding: 0.3, maxZoom: 0.8 }}
                     snapToGrid
                     proOptions={{ hideAttribution: true }}
                     minZoom={0.05}
@@ -188,10 +190,12 @@ export default function SimulatorCanvas({
                     nodesDraggable={true}
                     nodesConnectable={true}
                     selectNodesOnDrag={false}
-                    onlyRenderVisibleElements={true}
+                    onlyRenderVisibleElements={rendersOnlyVisible(devices.length)}
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
+                    <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
+                    {devices.length === 0 && <EmptyCanvasHint />}
                     <Background
                         color="#ffffff"
                         gap={40}
@@ -232,10 +236,10 @@ export default function SimulatorCanvas({
             {hasOpenConsoles && (
                 <div
                     className={cn(
-                        'absolute right-0 top-0 bottom-0 z-[1100] animate-fade-in-right',
-                        'w-full md:w-[600px]',
+                        'absolute right-0 top-20 bottom-0 z-[1100] animate-fade-in-right',
+                        'w-full max-w-full md:w-[600px]',
                         'glass-panel-dark border-l border-white/10 shadow-[-30px_0_100px_rgba(0,0,0,0.8)]',
-                        'flex flex-col overflow-hidden'
+                        'flex flex-col overflow-clip'
                     )}
                 >
                     <Suspense fallback={<LoadingFallback />}>
@@ -253,7 +257,6 @@ export default function SimulatorCanvas({
             </Suspense>
 
             <Suspense fallback={null}>
-                <HotkeysModal isOpen={hotkeysModal.isOpen} onClose={hotkeysModal.close} />
             </Suspense>
 
             {showOnboarding && (

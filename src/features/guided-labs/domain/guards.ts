@@ -1,5 +1,6 @@
 import { err, isRecord, ok, readArray, readEnum, readNumber, readString, type Result } from '../../../utils/guards';
 import { parseIpv4 } from '../../../utils/ipv4';
+import { parseIpv6, parsePrefix } from '../../ipv6/domain/address';
 import {
   CRITERION_TYPES,
   PORT_FEATURES,
@@ -23,9 +24,17 @@ export const MAX_HINTS = 6;
 export const MAX_LAB_BYTES = 40000;
 export const LAB_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const CIDR = /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/;
-const NAME =/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/;
+const AREA_ID = /^\d{1,10}$/;
+const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/;
 const ENDPOINT = /^([A-Za-z0-9][A-Za-z0-9_-]{0,23}):([A-Za-z0-9/]{1,24})$/;
 const LEVELS: readonly LabLevel[] = ['beginner', 'intermediate', 'advanced'];
+
+/** True for a.b.c.d/n with every octet in range and a prefix length of 0 to 32. */
+export function isCidr(textValue: string): boolean {
+  if (!CIDR.test(textValue)) return false;
+  const [network, length] = textValue.split('/');
+  return parseIpv4(network) !== null && Number(length) <= 32;
+}
 
 export interface LabFormatError {
   path: string;
@@ -87,17 +96,56 @@ export function parseCriterion(value: unknown): Criterion | null {
       const count = readNumber(value, 'count', { min: 0, max: 64, integer: true });
       return count !== undefined ? { type, label, count } : null;
     }
-    case 'ospf-adjacency':
-      return a !== undefined && b !== undefined ? { type, label, a, b } : null;
+    case 'ospf-adjacency': {
+      if (a === undefined || b === undefined) return null;
+      // The format documents the area as a number (0 or 1); a text form ("0") is accepted too.
+      const rawArea = value.area;
+      const area = typeof rawArea === 'number' && Number.isInteger(rawArea) && rawArea >= 0
+        ? String(rawArea)
+        : text(value, 'area', 15);
+      if (rawArea === undefined) return { type, label, a, b };
+      if (area === undefined) return null;
+      return AREA_ID.test(area) ? { type, label, a, b, area } : null;
+    }
     case 'ospf-route': {
       const prefix = text(value, 'prefix', 18);
-      return device !== undefined && prefix !== undefined && CIDR.test(prefix) ? { type, label, device, prefix } : null;
+      return device !== undefined && prefix !== undefined && isCidr(prefix) ? { type, label, device, prefix } : null;
     }
     case 'static-route': {
       const prefix = text(value, 'prefix', 18);
       const nextHop = text(value, 'nextHop', 15);
-      return device !== undefined && prefix !== undefined && CIDR.test(prefix) && nextHop !== undefined && parseIpv4(nextHop) !== null
+      if (device === undefined || prefix === undefined || !isCidr(prefix)) return null;
+      if (nextHop === undefined || parseIpv4(nextHop) === null) return null;
+      if (value.preferenceAbove === undefined) return { type, label, device, prefix, nextHop };
+      const preferenceAbove = readNumber(value, 'preferenceAbove', { min: 0, max: 254, integer: true });
+      return preferenceAbove === undefined ? null : { type, label, device, prefix, nextHop, preferenceAbove };
+    }
+    case 'ipv6-route': {
+      const prefix = text(value, 'prefix', 49);
+      const nextHop = text(value, 'nextHop', 45);
+      return device !== undefined && prefix !== undefined && nextHop !== undefined && parsePrefix(prefix).ok && parseIpv6(nextHop).ok
         ? { type, label, device, prefix, nextHop }
+        : null;
+    }
+    case 'ipv6-reachable': {
+      const from = text(value, 'from', 24);
+      const address = text(value, 'address', 45);
+      const expected = Object.prototype.hasOwnProperty.call(value, 'expected') ? value.expected : true;
+      return from !== undefined && address !== undefined && parseIpv6(address).ok && typeof expected === 'boolean'
+        ? { type, label, from, address, expected }
+        : null;
+    }
+    case 'dhcp-lease': {
+      const leaseDevice = text(value, 'device', 24);
+      const server = text(value, 'server', 24);
+      return leaseDevice !== undefined && server !== undefined ? { type, label, device: leaseDevice, server } : null;
+    }
+    case 'dhcp-excluded': {
+      const server = text(value, 'server', 24);
+      const start = text(value, 'start', 15);
+      const end = text(value, 'end', 15);
+      return server !== undefined && start !== undefined && end !== undefined && parseIpv4(start) !== null && parseIpv4(end) !== null
+        ? { type, label, server, start, end }
         : null;
     }
     case 'ip-reachable': {
@@ -237,7 +285,7 @@ function parseRouteInit(value: unknown): LabRouteInit | null {
   const device = text(value, 'device', 24);
   const prefix = text(value, 'prefix', 18);
   const nextHop = text(value, 'nextHop', 15);
-  if (device === undefined || prefix === undefined || !CIDR.test(prefix) || nextHop === undefined) return null;
+  if (device === undefined || prefix === undefined || !isCidr(prefix) || nextHop === undefined) return null;
   return parseIpv4(nextHop) === null ? null : { device, prefix, nextHop };
 }
 

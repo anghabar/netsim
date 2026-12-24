@@ -43,40 +43,15 @@ const mapPortName = (portLabel: string, _kind: string): string => {
     return portLabel.replace(/\//g, '-').replace(/\s+/g, '');
 };
 
-const toYaml = (obj: any, indent = 0): string => {
-    const spaces = '  '.repeat(indent);
-    let yaml = '';
-
-    if (Array.isArray(obj)) {
-        obj.forEach(item => {
-            yaml += `${spaces}- ${typeof item === 'object' ? toYaml(item, indent + 1).trim() : item}\n`;
-        });
-    } else if (typeof obj === 'object' && obj !== null) {
-        Object.keys(obj).forEach(key => {
-            const value = obj[key];
-            if (Array.isArray(value)) {
-                if (value.length === 0) {
-                    yaml += `${spaces}${key}: []\n`;
-                } else if (typeof value[0] === 'string') {
-                    // Optimized for links references ["a", "b"]
-                    yaml += `${spaces}${key}: [${value.map((v: string) => `"${v}"`).join(', ')}]\n`;
-                } else {
-                    yaml += `${spaces}${key}:\n${toYaml(value, indent + 1)}`;
-                }
-            } else if (typeof value === 'object' && value !== null) {
-                if (Object.keys(value).length === 0) {
-                    yaml += `${spaces}${key}: {}\n`;
-                } else {
-                    yaml += `${spaces}${key}:\n${toYaml(value, indent + 1)}`;
-                }
-            } else {
-                yaml += `${spaces}${key}: ${value}\n`;
-            }
-        });
-    } else {
-        return String(obj);
-    }
-    return yaml;
+/** A function that returns `base`, or `base_2`, `base_3`... so that it never returns a name twice. */
+const uniqueNames = (): ((base: string) => string) => {
+    const used = new Set<string>();
+    return (base) => {
+        let candidate = base;
+        for (let n = 2; used.has(candidate); n += 1) candidate = `${base}_${n}`;
+        used.add(candidate);
+        return candidate;
+    };
 };
 
 export const generateContainerlabConfig = (
@@ -87,26 +62,35 @@ export const generateContainerlabConfig = (
     const clab: ContainerlabTopology = {
         name: name || 'netsim-topology',
         topology: {
-            nodes: {},
+            // No prototype: a device may be called "__proto__".
+            nodes: Object.create(null) as Record<string, any>,
             links: []
         }
     };
 
+    // Every node and port gets its final name before any link is written.
+    const nodeName = uniqueNames();
+    const nodeNames = new Map<string, string>();
+    const portNames = new Map<string, Map<string, string>>();
+
     // Process Nodes
     devices.forEach(dev => {
-        const safeName = sanitizeName(dev.hostname);
+        const safeName = nodeName(sanitizeName(dev.hostname));
+        nodeNames.set(dev.id, safeName);
+        const portName = uniqueNames();
 
         // Use containerlab config or defaults
         const kind = dev.containerlab?.kind || getDefaultKind(dev.vendor);
         const image = dev.containerlab?.image || getDefaultImage(dev.vendor);
+        portNames.set(dev.id, new Map(dev.ports.map(p => [p.id, portName(mapPortName(p.name, kind))])));
 
         const nodeConfig: any = {
             kind,
             image,
         };
 
-        if (dev.containerlab?.binds) nodeConfig.binds = dev.containerlab.binds;
-        if (dev.containerlab?.env) nodeConfig.env = dev.containerlab.env;
+        // Mounts and environment variables are never written: the app has no input
+        // for them, so they could only come from data the user did not type.
         if (dev.containerlab?.cmd) nodeConfig.cmd = dev.containerlab.cmd;
 
         clab.topology.nodes[safeName] = nodeConfig;
@@ -114,29 +98,18 @@ export const generateContainerlabConfig = (
 
     // Process Links
     cables.forEach(cable => {
-        const srcDev = devices.find(d => d.id === cable.sourceDeviceId);
-        const dstDev = devices.find(d => d.id === cable.targetDeviceId);
+        const srcName = nodeNames.get(cable.sourceDeviceId);
+        const dstName = nodeNames.get(cable.targetDeviceId);
+        const srcPort = portNames.get(cable.sourceDeviceId)?.get(cable.sourcePortId);
+        const dstPort = portNames.get(cable.targetDeviceId)?.get(cable.targetPortId);
 
-        if (srcDev && dstDev) {
-            const srcPortObj = srcDev.ports.find(p => p.id === cable.sourcePortId);
-            const dstPortObj = dstDev.ports.find(p => p.id === cable.targetPortId);
-
-            if (srcPortObj && dstPortObj) {
-                const srcName = sanitizeName(srcDev.hostname);
-                const dstName = sanitizeName(dstDev.hostname);
-
-                const srcKind = srcDev.containerlab?.kind || getDefaultKind(srcDev.vendor);
-                const dstKind = dstDev.containerlab?.kind || getDefaultKind(dstDev.vendor);
-
-                const srcPort = mapPortName(srcPortObj.name, srcKind);
-                const dstPort = mapPortName(dstPortObj.name, dstKind);
-
-                clab.topology.links.push({
-                    endpoints: [`${srcName}:${srcPort}`, `${dstName}:${dstPort}`]
-                });
-            }
+        if (srcName !== undefined && dstName !== undefined && srcPort !== undefined && dstPort !== undefined) {
+            clab.topology.links.push({
+                endpoints: [`${srcName}:${srcPort}`, `${dstName}:${dstPort}`]
+            });
         }
     });
 
-    return toYaml(clab);
+    // JSON is valid YAML, and it quotes every value: no name or setting can add a key.
+    return `${JSON.stringify(clab, null, 2)}\n`;
 };

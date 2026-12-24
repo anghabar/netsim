@@ -12,7 +12,7 @@ export class RouteCommand extends Command {
   canHandle(context: CommandContext): boolean {
     const isPc = context.device.vendor === 'PC' || context.device.model === 'PC';
     const cmd = context.normalizedCommand.toLowerCase();
-    return isPc && cmd === 'route' && context.args[1] === '-n';
+    return isPc && (cmd === 'route -n' || cmd === 'route print' || cmd === 'netstat -rn');
   }
 
   validate(_context: CommandContext): { valid: boolean; error?: string } {

@@ -22,11 +22,9 @@ export class OspfEnableCommand extends Command {
 
     device.ospfEnabled = true;
 
+    // Cisco prints nothing for an accepted router ospf command.
     if (profile.id === 'huawei') {
       output.push('Info: OSPF enabled.');
-    } else if (profile.id === 'cisco') {
-      output.push('Router(config)# router ospf 1');
-      output.push('Router(config-router)#');
     }
 
     return this.createOutput(output, device);
@@ -76,7 +74,7 @@ export class OspfTimerCommand extends Command {
     const d = Number.parseInt(args[5], 10);
 
     device.ospfTimers = { hello: h, dead: d };
-    output.push(`Info: OSPF timers set hello ${h}s dead ${d}s (simulado).`);
+    output.push(`Info: OSPF timers set hello ${h}s dead ${d}s.`);
 
     return this.createOutput(output, device);
   }

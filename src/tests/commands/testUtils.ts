@@ -60,7 +60,7 @@ export const createMockDevice = (overrides: Partial<NetworkDevice> = {}): Networ
         },
         routingTable: [],
         ...overrides
-    };
+    } as NetworkDevice;
 };
 
 /**

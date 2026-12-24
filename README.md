@@ -1,139 +1,116 @@
 # NetSim Community Edition
 
-<div align="center">
-  <img src="public/logo.png" alt="NetSim Logo" width="120" />
-  <h1>The Open Source Network Simulator</h1>
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg?style=flat-square)](https://github.com/anghabar/netsim/releases)
 
-  [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0)
-  [![Version](https://img.shields.io/badge/version-1.1.0-blue.svg?style=flat-square)](https://github.com/anghabar/netsim/releases)
-  [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
-  [![Rust](https://img.shields.io/badge/Engine-Rust/WASM-orange?style=flat-square&logo=rust)](https://www.rust-lang.org/)
-  [![TypeScript](https://img.shields.io/badge/UI-TypeScript-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+NetSim is an open-source network simulator that runs in your browser: you place
+switches, routers and PCs, type device commands in a console, and follow guided
+labs that check your configuration.
 
-  <p>
-    <strong>Engineered for High-Performance Network Labs.</strong><br>
-    A deterministic simulation engine written in <b>Rust</b> and compiled to <b>WebAssembly</b>.<br>
-    Zero virtualization. Zero latency. 100% Browser-native.
-  </p>
+**Try it:** open **https://app.netsim.dev**. Nothing to install. The hosted
+version may not be the same as this repository's `main` branch; run it locally
+(below) to work on `main`.
 
-  [**Try it in your browser**](https://app.netsim.dev) • [**Releases**](https://github.com/anghabar/netsim/releases) • [**Report Bug**](https://github.com/anghabar/netsim/issues) • [**Request Feature**](https://github.com/anghabar/netsim/issues)
-</div>
+![A NetSim lab session: switches on the canvas, a console and a guided lab step](docs/images/netsim-lab-session.png)
 
----
+## What you can practice today
 
-## 🚀 Overview
+There are 27 guided labs in [`public/labs/`](public/labs/): 19 use Huawei VRP
+style commands and 8 use Cisco IOS style commands. A guided lab checks the state
+of the simulated network, not the commands you typed, so any correct way of
+reaching the goal passes. Press Check to see which requirements are met; the lab
+you are working on survives a page reload.
 
-**NetSim Community Edition** is an open-source network simulator that runs entirely in your browser. Starting with **v1.1.0**, the core simulation logic has been migrated from TypeScript to **Rust/WebAssembly** to achieve near-native execution speeds and deterministic protocol behavior.
+| Topic | Guided labs |
+| :--- | :--- |
+| First steps | First router configuration; hosts in the same and in another network; a switch management address. |
+| VLANs and trunks | VLANs on two switches over one trunk; routing between VLANs on a layer 3 switch. |
+| Spanning tree and ports | Root bridge and blocked port; protecting the ports that face users; link aggregation with LACP. |
+| Routing | Static and default routes; a backup static route; OSPF with one area and with two areas. |
+| Addresses and services | DHCP; NAT with port translation; IPv6 static routes. |
+| Access lists | Block one host; allow only web traffic; an extended list on a router port. |
+| Troubleshooting | A broken network; a port in the wrong VLAN; a missing return route; a wrong subnet mask. |
 
-It provides a high-performance, client-side network simulation environment that runs entirely in your browser, bypassing the need for heavy VMs or backend servers.
+The guided-lab panel also lists 7 scenario labs (more OSPF, static routing
+between areas, Eth-Trunk load balancing, route redistribution and RIPv2). They
+are not guided labs: the checker described here does not check them.
 
-**Try it in your browser: https://app.netsim.dev** (hosted build of this repository, nothing to install).
+Not there today: VRRP, BGP sessions (they stay Idle), LLDP, QoS, DHCP relay,
+OSPF for IPv6 and native VLAN configuration.
 
-<div align="center">
-  <img src="docs/images/netsim-dashboard.png" alt="NetSim Dashboard" width="100%" style="border-radius: 8px; border: 1px solid #333;" />
-</div>
+The console also has a `diagnose` command for the topology, and the app has
+flashcards, a practice quiz, workspace snapshots and quick starter topologies.
 
----
+## Run it locally
 
-## ✨ Key Features (v1.1.0 WASM Core)
-
-* **🦀 Rust-Powered Engine:** High-performance core handling packet switching and complex routing logic with memory safety.
-* **🌐 100% Client-Side:** Runs entirely in your browser using WebAssembly. Zero latency, zero data egress.
-* **🔌 Multi-Vendor CLI:** Native support for Cisco (IOS) and Huawei (VRP) command syntaxes.
-* **🔒 Privacy First:** Your topologies and configurations never leave your machine.
-* **🔋 Built-in Labs:** Ready-to-use scenarios for STP, OSPF, and VLAN practice.
-* **🛠️ Modern Stack:** Built with React 19, Rust, and React Flow.
-
----
-
-## 👀 Visuals
-
-<div align="center">
-  <img src="docs/images/netsim-lab-session.png" alt="NetSim Lab Session" width="100%" style="border-radius: 8px; border: 1px solid #333; margin-top: 10px; margin-bottom: 20px;" />
-</div>
-
----
-
-## 📦 Quick Start
-
-### Prerequisites
-
-* **Node.js** 20.19+ or 22.12+ (required by the Vite 7 toolchain) with npm.
-* **Rust** stable toolchain, installed with [rustup](https://rustup.rs/).
-* **[wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)**, used to compile the core to WebAssembly.
-
-### Use it without installing anything
-
-Open **https://app.netsim.dev** in a current browser. It is the same application as this repository, served as static files; everything runs on your machine.
-
-### Run it locally
+You need Node.js 22 (20.19 or newer also works) and npm.
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/anghabar/netsim.git
-
-# 2. Enter the directory
 cd netsim
-
-# 3. Install the JavaScript dependencies
 npm install
-
-# 4. Build the WebAssembly core
-#    (needed before the first run and after every change in wasm-core/)
-npm run build:wasm
-
-# 5. Start the development server
-npm run dev
+npm run build:wasm   # compiles the Rust engine; needs wasm-pack, see below
+npm run dev          # open the address it prints, by default http://localhost:5173
 ```
 
-The development server prints the local address to open (by default `http://localhost:5173`).
-
-### Scripts
+`npm run build:wasm` needs [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)
+and a Rust toolchain from [rustup](https://rustup.rs/). Run it again after a change in `wasm-core/`.
+The unit tests and the guided-lab tests do not need the WebAssembly build.
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run build:wasm` | Compiles `wasm-core/` to WebAssembly with `wasm-pack` into `src/wasm/pkg`. |
-| `npm run dev` | Starts the Vite development server. |
+| `npm run dev` | Starts the development server. |
+| `npm run build:wasm` | Compiles `wasm-core/` into `src/wasm/pkg` with wasm-pack. |
 | `npm test` | Runs the unit tests with Vitest. |
-| `npm run typecheck` | Type-checks the TypeScript sources. |
-| `npm run lint` | Runs ESLint over the project. |
-| `npm run build` | Builds the WebAssembly core and the production bundle into `dist/`. |
+| `npm run typecheck` | Type-checks the application code. |
+| `npm run typecheck:tests` | Type-checks the tests and tool configuration. |
+| `npm run lint` | Runs ESLint. It reports warnings today, and no errors. |
+| `npm run build` | Builds the WebAssembly engine, type-checks and writes the production bundle to `dist/`. |
 
-The Rust tests run with `cargo test --manifest-path wasm-core/Cargo.toml`.
+`cargo test --manifest-path wasm-core/Cargo.toml` runs the Rust engine's tests.
+There are two today, for the IPv6 lines of its running configuration.
 
-## 🏗️ Architecture
+## How it works
 
-NetSim utilizes a decoupled architecture where a high-speed Rust core manages the network state, exposed to a React frontend via a typed WebAssembly bridge.
+- **The simulation** (switching, VLANs, spanning tree, routing, NAT, DHCP and
+  the command line) is written in TypeScript, in `src/`.
+- **`wasm-core/`** is a Rust engine compiled to WebAssembly. It is built and
+  loaded with the app, and it does not run the simulation today.
+- **The web application** (React, TypeScript, Zustand, React Flow) draws the
+  canvas and the panels. Its state is kept in the browser.
+- **The guided-lab checker** works out the expected state (VLANs, spanning tree,
+  OSPF neighbours and routes, static routes, reachability) from the device
+  configuration. It does not run the protocols the way real equipment does. The
+  rules are in [docs/labs-format.md](docs/labs-format.md).
+- **The console** accepts a subset of Huawei VRP and Cisco IOS style commands.
+  Each guided lab shows which of the two it uses.
 
-| Layer | Technology | Description |
-| :--- | :--- | :--- |
-| **Core Engine** | Rust + WASM | Logic for OSPF, BGP, STP, and CLI parsing. |
-| **State Management** | Zustand | Syncs the WASM state with the UI components. |
-| **Visualization** | React Flow | Interactive node-based topology editor. |
-| **Interface** | Tailwind CSS | Responsive, dark-themed professional UI. |
+## Privacy
 
-## 🔒 Privacy
+There is no account, no server and no analytics in the code. The application
+loads its own files, including the lab files, and does not send your topology or
+progress anywhere. Topologies and lab progress are kept in your browser's local
+storage. A network leaves your machine only when you export it
+or send someone a link to it: [Copy link](docs/share-links.md) puts the network
+in the link itself, and anyone who has the link can read it.
+Read [SECURITY.md](SECURITY.md) for what counts as a security problem here.
 
-NetSim is designed to run entirely in your browser: there is no account, no server and no telemetry or analytics. Topologies, lab progress and settings are kept in memory and in your browser's local storage, and they leave your machine only when you export a file yourself. Anything that breaks this promise is treated as a security issue; see [SECURITY.md](SECURITY.md).
+## Contributing
 
-## 🛡️ Security
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the project rules and the checks to run.
+2. New to the code? Follow [your first lab](docs/your-first-lab.md): it takes you
+   from a clone to a lab that passes its tests.
+3. Use the issue forms for [bugs](../../issues/new?template=bug_report.yml),
+   [new commands](../../issues/new?template=new_command.yml) and
+   [new labs](../../issues/new?template=new_lab.yml).
+4. Create your branch as `<type>/<topic-in-english>`, for example `fix/vlan-trunk-parsing`.
+5. Open a pull request. The first pull request needs a one-time signature of the
+   [contributor licence agreement](CLA.md); [CONTRIBUTING.md](CONTRIBUTING.md) explains how to sign.
 
-Please report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue for a suspected security problem.
+Security problems are not reported in public issues. Use the private form in
+[SECURITY.md](SECURITY.md).
 
-## 🤝 Contributing & Governance
+## License
 
-We welcome contributions! Please follow these steps:
-1.  Read our [Code of Conduct](CODE_OF_CONDUCT.md) to maintain a professional environment.
-2.  Read the [contributing guide](CONTRIBUTING.md): it covers the development setup, the checks to run before a pull request and the project policies.
-3.  Fork the repo and create your branch as `<type>/<topic-in-english>`.
-4.  Run the checks listed in the contributing guide, including `cargo test` for the Rust core.
-5.  Open a Pull Request and sign the [contributor licence agreement](CLA.md) by replying to the bot comment (one time only).
-
-## 📄 License
-
-NetSim is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE).
-
-<div align="center">
-  <p>netsim by anghabar · https://netsim.dev</p>
-  <p><small>Copyright (c) 2026 anghabar. Licensed under the GNU AGPL-3.0 (see LICENSE).</small></p>
-</div>
+NetSim is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+See [LICENSE](LICENSE).

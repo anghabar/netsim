@@ -1,4 +1,5 @@
 // CLI Slice - Network Simulator Command Line Interface
+import { dhcpConfigLines } from './cli/commands/pool/dhcpConfig';
 import { StateCreator } from 'zustand';
 import type {
   NetworkDevice,
@@ -12,7 +13,6 @@ import {
   CliVendorProfileId
 } from '../../utils/cliProfiles.js';
 import { getCliStrategy } from '../../plugins/cliParser.js';
-import { wasmExecuteCommand } from '../../wasm/wasmBridge';
 
 
 // Import refactored CLI modules
@@ -59,7 +59,7 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
 
   const buildDeviceRunningConfigSection = (dev: NetworkDevice): string[] => {
     const header = [`# Device ${dev.hostname} (${dev.model})`, `vendor ${dev.vendor}`];
-    return [...header, ...formatRunningConfig(dev)];
+    return [...header, ...formatRunningConfig(dev), ...dhcpConfigLines(dev)];
   };
 
   const buildRunningConfigText = (devices: NetworkDevice[]): string => {
@@ -128,57 +128,9 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
         // ALL commands are now handled via Command Pattern
         const history = get().sessionHistory[activeConsoleId] || [];
 
-        // Map TS view to Rust view format
-        const tsToRustViewMap: Record<string, string> = {
-          'user-view': 'userView',
-          'system-view': 'systemView',
-          'interface-view': 'interfaceView',
-          'bgp-view': 'bgpView',
-          'pool-view': 'poolView',
-        };
-        const currentTsView = currentDevice.cliState?.view || 'user-view';
-        const currentRustView = tsToRustViewMap[currentTsView] || 'userView';
-
-        // Try WASM execution first
-        const wasmResult = wasmExecuteCommand(activeConsoleId, cmdInput.trim(), currentRustView);
-
-        // Handle WASM result
-        if (wasmResult && wasmResult.success) {
-          get().addToHistory(activeConsoleId, cmdInput.trim());
-          set((state: any) => {
-            const devIndex = state.devices.findIndex((d: NetworkDevice) => d.id === activeConsoleId);
-            if (devIndex === -1) return state;
-
-            const newDev = { ...state.devices[devIndex] };
-            newDev.consoleLogs = [...newDev.consoleLogs, wasmResult.output];
-
-            // Handle view change
-            if (wasmResult.newView) {
-              // Map Rust view to TS view (roughly)
-              const viewMap: Record<string, string> = {
-                'userView': 'user-view',
-                'systemView': 'system-view',
-                'interfaceView': 'interface-view'
-              };
-              newDev.cliState = { ...newDev.cliState, view: (viewMap[wasmResult.newView] || newDev.cliState.view) as any };
-            }
-
-            // Handle hostname change - sync to UI
-            if (wasmResult.newHostname) {
-              newDev.hostname = wasmResult.newHostname;
-              // Also update the label for display
-              newDev.data = { ...newDev.data, label: wasmResult.newHostname };
-            }
-
-            const newDevices = [...state.devices];
-            newDevices[devIndex] = newDev;
-
-            return { ...state, devices: newDevices };
-          });
-          return;
-        }
-
-
+        // The TypeScript command set is the simulator. The WebAssembly engine is not
+        // consulted: it answers from its own copy of the topology, so the settings it
+        // accepted never reached the devices on the canvas.
         executeCliCommand(
           cmdInput.trim(),
           currentDevice,
@@ -199,8 +151,9 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
 
             if (result.device) {
               newDev = { ...result.device };
-              // Ensure we don't duplicate logs if the command already appended them
-              if (!newDev.consoleLogs.includes(result.output[result.output.length - 1])) {
+              // Ensure we don't duplicate logs if the command already appended them.
+              // Compare lengths: the same line can be on screen from an earlier command.
+              if (newDev.consoleLogs.length <= state.devices[devIndex].consoleLogs.length) {
                 newDev.consoleLogs = [...newDev.consoleLogs, ...result.output];
               }
             } else {
@@ -210,6 +163,15 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
 
             let newDevices = [...state.devices];
             newDevices[newDev.id === activeConsoleId ? devIndex : newDevices.findIndex(d => d.id === newDev.id)] = newDev;
+
+            // Devices the command changed besides the console's own (a NAT table
+            // filled by a ping, a DHCP server that gave out a lease).
+            if (result.deviceUpdates) {
+              newDevices = newDevices.map((d) => {
+                const update = result.deviceUpdates?.get(d.id);
+                return update && d.id !== newDev.id ? { ...update, consoleLogs: d.consoleLogs } : d;
+              });
+            }
 
             // Apply global network logic
             newDevices = cleanDhcpLeases(newDevices);

@@ -3,6 +3,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { useDeviceCatalogStore } from '../store/useDeviceCatalogStore';
 import { useUiStore } from '../store/useUiStore';
+import { freePosition } from '../utils/topology/freePosition';
 
 export function useTopologyActions() {
     const {
@@ -75,11 +76,11 @@ export function useTopologyActions() {
             return;
         }
 
-        const newDevice = addDevice(model.model, position);
+        const newDevice = addDevice(model.model, position ?? freePosition(devices.map((d) => d.position)));
 
         openConsole(newDevice.id);
         addToast(`${model.displayName} added to the topology`, 'success');
-    }, [models, devices.length, role, addDevice, addToast, openConsole]);
+    }, [models, devices, role, addDevice, addToast, openConsole]);
 
     const handleOpenDeviceConsole = useCallback((deviceId: string) => {
         openConsole(deviceId);

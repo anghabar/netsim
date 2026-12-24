@@ -1,0 +1,58 @@
+{
+  "formatVersion": 1,
+  "id": "dhcp-basics",
+  "title": "Give addresses with DHCP",
+  "level": "beginner",
+  "minutes": 20,
+  "summary": "Turn on the DHCP server of a router and let two PCs take their addresses from a pool, with one range kept back.",
+  "objectives": [
+    "Create a DHCP pool with a network, a gateway and a DNS server",
+    "Ask for an address from a PC and read the lease on the server",
+    "Exclude addresses that must never be handed out"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Huawei-AR617" },
+      { "name": "SW1", "model": "Huawei-S5700-28TP" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" }
+    ],
+    "links": [
+      { "from": "R1:GE0/0/0", "to": "SW1:GE0/0/1" },
+      { "from": "PC1:eth0", "to": "SW1:GE0/0/2" },
+      { "from": "PC2:eth0", "to": "SW1:GE0/0/3" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "198.51.100.1", "prefix": 24 }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "serve-addresses",
+      "title": "Serve addresses from a pool",
+      "description": "R1 should hand out addresses on 198.51.100.0/24, with 198.51.100.1 as the gateway and 8.8.8.8 as the DNS server. Then ask PC1 and PC2 for an address and check that PC1 can reach the gateway.",
+      "hints": [
+        "Start the DHCP service in system-view, then create a pool with ip pool LAN1.",
+        "The pool needs a network with its mask, a gateway-list and a dns-list.",
+        "On each PC, run dhclient. A PC only gets an address from a server on its own switched network."
+      ],
+      "criteria": [
+        { "type": "dhcp-lease", "device": "PC1", "server": "R1", "label": "PC1 has an address leased by R1" },
+        { "type": "dhcp-lease", "device": "PC2", "server": "R1", "label": "PC2 has an address leased by R1" },
+        { "type": "ip-reachable", "from": "PC1", "address": "198.51.100.1", "expected": true, "label": "PC1 reaches the gateway 198.51.100.1" }
+      ]
+    },
+    {
+      "id": "exclude-addresses",
+      "title": "Keep addresses back",
+      "description": "Addresses 198.51.100.1 to 198.51.100.10 belong to network devices. Exclude that range from the pool, so that the server never hands it out.",
+      "hints": [
+        "Inside the pool, excluded-ip-address takes a start address and an end address.",
+        "The range must cover the gateway as well as the addresses before 198.51.100.10."
+      ],
+      "criteria": [
+        { "type": "dhcp-excluded", "server": "R1", "start": "198.51.100.1", "end": "198.51.100.10", "label": "R1 excludes 198.51.100.1 to 198.51.100.10" }
+      ]
+    }
+  ]
+}

@@ -1,53 +1,35 @@
 /**
- * Pool Gateway Command - Configure gateway for DHCP pool
- * Handles: gateway-list <ip>
+ * Pool gateway command: `gateway-list <ip>` (Huawei) or `default-router <ip>` (Cisco).
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { ipToInt } from './dhcpMath.js';
+import { selectedPool, withPool } from './poolCommon.js';
 
 export class PoolGatewayCommand extends Command {
   readonly name = 'gateway-list';
-  readonly description = 'Configure gateway for DHCP pool';
+  readonly description = 'Default gateway handed out by the DHCP pool';
   readonly requiredView = ['pool-view'];
 
   canHandle(context: CommandContext): boolean {
-    return context.args[0]?.toLowerCase() === 'gateway-list';
+    const first = context.args[0]?.toLowerCase();
+    return context.device.cliState.view === 'pool-view' && (first === 'gateway-list' || first === 'default-router');
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
-    const viewCheck = super.validate(context);
-    if (!viewCheck.valid) {
-      return viewCheck;
-    }
-
-    if (!context.args[1]) {
+    const ip = context.args[1];
+    if (!ip || ipToInt(ip) === null) {
       return { valid: false, error: 'Error: gateway-list <ip>' };
     }
-
     return { valid: true };
   }
 
   execute(context: CommandContext): CommandResult {
     const { device, args } = context;
-    const output: string[] = [];
-    const poolName = device.cliState.currentPoolName;
+    const pool = selectedPool(device);
+    if (!pool) return this.createError('No pool selected.');
 
-    if (!poolName || !device.dhcpPools) {
-      return this.createError('No pool selected.');
-    }
-
-    const pIdx = device.dhcpPools.findIndex(p => p.name === poolName);
-    if (pIdx === -1) {
-      return this.createError('Pool not found.');
-    }
-
-    device.dhcpPools[pIdx].gateway = args[1];
-    // Add gateway to used IPs
-    device.dhcpPools[pIdx].usedIps = Array.from(
-      new Set([...(device.dhcpPools[pIdx].usedIps || []), args[1]])
-    );
-    output.push('Info: Gateway set.');
-
-    return this.createOutput(output, device);
+    const updated = withPool(device, pool.name, (p) => ({ ...p, gateway: args[1] }));
+    return this.createOutput([`Info: Gateway set to ${args[1]}.`], updated);
   }
 }

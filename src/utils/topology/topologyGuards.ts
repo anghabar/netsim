@@ -12,6 +12,7 @@ import type {
   Vendor,
 } from '../../types/NetworkTypes';
 import { err, isRecord, ok, toPlainJson, type PlainJsonLimits, type Result } from '../guards';
+import { BAD, SHAPES, type Check, type Drop } from './topologyShape';
 
 /**
  * Validation of untrusted topology data (files, storage, snapshots).
@@ -20,8 +21,7 @@ import { err, isRecord, ok, toPlainJson, type PlainJsonLimits, type Result } fro
  * cable is rebuilt from an allowlist of fields. Unknown fields are dropped and
  * reported as warnings. Link fields that are derived from the cables
  * (`connectedCableId`, `linked`) are dropped silently and recomputed. Optional
- * protocol tables are checked for their kind (scalar, object, list of
- * objects), not member by member.
+ * protocol tables are rebuilt member by member (see topologyShape.ts).
  */
 
 export interface TopologyLimits {
@@ -70,6 +70,7 @@ export interface ParsedTopology {
 }
 
 const MAX_WARNINGS = 200;
+const MAX_WARNING_PATH = 200;
 const MAX_COORDINATE = 1000000;
 const DEVICE_TYPES: readonly DeviceType[] = ['Switch', 'Router', 'PC', 'AP', 'Firewall', 'Wireless'];
 const VENDORS: readonly Vendor[] = ['Huawei', 'Cisco', 'D-Link', 'NetSim', 'PC', 'Router', 'Aruba', 'MikroTik'];
@@ -79,72 +80,15 @@ const PORT_MODES: readonly PortMode[] = ['access', 'trunk', 'hybrid', 'routed'];
 const CABLE_TYPES: readonly CableType[] = ['copper', 'fiber'];
 const CATALOG_MODELS: ReadonlySet<string> = new Set(defaultDeviceCatalog.map((entry) => entry.model));
 
-type Kind = 'str' | 'num' | 'bool' | 'rec' | 'recs' | 'strs' | 'nums' | 'json';
-const KINDS: readonly Kind[] = ['str', 'num', 'bool', 'rec', 'recs', 'strs', 'nums', 'json'];
-
 const every = (value: unknown, test: (item: unknown) => boolean): boolean => {
   if (!Array.isArray(value)) return false;
   const items: readonly unknown[] = value;
   return items.every(test);
 };
 
-const KIND_TESTS: Record<Kind, (value: unknown) => boolean> = {
-  str: (value) => typeof value === 'string' && value.length <= 1024,
-  num: (value) => typeof value === 'number',
-  bool: (value) => typeof value === 'boolean',
-  rec: isRecord,
-  recs: (value) => every(value, isRecord),
-  strs: (value) => every(value, (item) => typeof item === 'string'),
-  nums: (value) => every(value, (item) => typeof item === 'number'),
-  json: () => true,
-};
-
-function fieldTable(spec: Partial<Record<Kind, string>>): ReadonlyMap<string, Kind> {
-  const table = new Map<string, Kind>();
-  for (const kind of KINDS) {
-    for (const name of (spec[kind] ?? '').split(' ')) {
-      if (name) table.set(name, kind);
-    }
-  }
-  return table;
-}
-
-const DEVICE_FIELDS = fieldTable({
-  str: 'id type status vendor hostname model macAddress routerId defaultGateway stpMode',
-  num: 'stpPriority lastConfigSave startupConfigVersion',
-  bool: 'dhcpEnabled ospfEnabled hasInternet stpEnabled netconfEnabled restconfEnabled',
-  rec: 'position cliState containerlab bgpConfig netconfConfig restconfConfig',
-  recs: 'ports dhcpPools routingTable ospfNeighbors vlanifs ethTrunks lldpNeighbors natRules aclRules natSessions qosHistory vxlanVnis bridgeDomains',
-  strs: 'consoleLogs dnsServers',
-  nums: 'vlans',
-  json: 'candidateState ospfLsdb ospfTimers ospfRole securityState',
-});
-
-const PORT_FIELDS = fieldTable({
-  str: 'id name type status ethTrunkId',
-  num: 'speed bpduGuardHits loopGuardHits',
-  bool: 'loopDetectEnabled loopDetected bpduGuarded loopGuarded bpduFiltered poePowered',
-  rec: 'config',
-  json: 'sfpModule stpStatus stpRole loopLastEvent',
-});
-
 /** Link fields derived from the cables: never copied from the input and never reported. */
 const DERIVED_PORT_FIELDS: ReadonlySet<string> = new Set(['connectedCableId', 'linked']);
 const NO_FIELDS: ReadonlySet<string> = new Set<string>();
-
-const CONFIG_FIELDS = fieldTable({
-  str: 'mode ipAddress description ethTrunkId trunkId loopDetectAction',
-  num: 'vlan subnetMask bpduGuardHits loopGuardHits bpduFilterHits',
-  bool: 'enabled bpduGuard bpduFilter portFast loopGuard loopDetectEnabled bpduGuarded bpduFiltered loopDetected loopGuarded poePowered',
-  rec: 'qos qosUsage',
-  strs: 'helperAddresses',
-  nums: 'allowedVlans',
-  json: 'portSecurity loopLastEvent dhcpLease qinqTunnel',
-});
-
-const CABLE_FIELDS = fieldTable({
-  str: 'id type sourceDeviceId sourcePortId targetDeviceId targetPortId trunkId',
-});
 
 interface ParseContext {
   limits: TopologyLimits;
@@ -194,27 +138,35 @@ export function withLink(port: NetworkPort, cableId: string | null, status: Link
 }
 
 /**
- * Copies allowlisted fields of the expected kind; everything else is dropped
- * with a warning, except the names in `derived`, which are dropped silently.
+ * Copies the listed members that have the expected shape; everything else is
+ * dropped with a warning, except the names in `derived`, which are dropped
+ * silently.
  */
 function rebuild(
   source: Record<string, unknown>,
-  fields: ReadonlyMap<string, Kind>,
+  fields: Readonly<Record<string, Check>>,
   path: string,
   ctx: ParseContext,
   derived: ReadonlySet<string> = NO_FIELDS,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  const drop: Drop = (dropped) => ctx.warn('dropped-field', dropped.slice(0, MAX_WARNING_PATH));
   for (const name of Object.keys(source)) {
     if (derived.has(name)) continue;
     const value = source[name];
-    const kind = fields.get(name);
-    if (value === null && kind !== undefined && kind !== 'json') continue;
-    if (kind === undefined || !KIND_TESTS[kind](value)) {
-      ctx.warn('dropped-field', `${path}.${name.slice(0, 64)}`);
+    const known = Object.prototype.hasOwnProperty.call(fields, name);
+    // An empty SFP slot is written as null; other empty values are simply absent.
+    if (value === null && known) {
+      if (name === 'sfpModule') out[name] = null;
       continue;
     }
-    out[name] = value;
+    const memberPath = `${path}.${name.slice(0, 64)}`;
+    const result = known ? fields[name](value, memberPath, drop) : BAD;
+    if (result === BAD) {
+      drop(memberPath);
+      continue;
+    }
+    out[name] = result;
   }
   return out;
 }
@@ -275,7 +227,7 @@ function parseDevice(raw: unknown, path: string, ctx: ParseContext): Result<Netw
   if (!Array.isArray(rawPorts) || rawPorts.length > ctx.limits.maxPortsPerDevice) {
     return fail('invalid-device', `${path}.ports`);
   }
-  const device = rebuild(raw, DEVICE_FIELDS, path, ctx);
+  const device = rebuild(raw, SHAPES.device, path, ctx);
   const portItems: readonly unknown[] = rawPorts;
   const ports: NetworkPort[] = [];
   const portIds = new Set<string>();
@@ -284,8 +236,8 @@ function parseDevice(raw: unknown, path: string, ctx: ParseContext): Result<Netw
     const portPath = `${path}.ports[${i}]`;
     const rawConfig = isRecord(rawPort) ? rawPort.config : undefined;
     if (!isRecord(rawPort) || !isRecord(rawConfig)) return fail('invalid-device', portPath);
-    const port = rebuild(rawPort, PORT_FIELDS, portPath, ctx, DERIVED_PORT_FIELDS);
-    port.config = rebuild(rawConfig, CONFIG_FIELDS, `${portPath}.config`, ctx);
+    const port = rebuild(rawPort, SHAPES.port, portPath, ctx, DERIVED_PORT_FIELDS);
+    port.config = rebuild(rawConfig, SHAPES.config, `${portPath}.config`, ctx);
     port.connectedCableId = null;
     if (!isPort(port, ctx.limits.maxLabelLength)) return fail('invalid-device', portPath);
     if (portIds.has(port.id)) return fail('duplicate-id', portPath);
@@ -299,6 +251,15 @@ function parseDevice(raw: unknown, path: string, ctx: ParseContext): Result<Netw
     const lines: readonly unknown[] = logs;
     device.consoleLogs = lines.slice(-ctx.limits.maxConsoleLines);
     ctx.warn('console-truncated', path);
+  }
+
+  // Staged configuration is a second copy of the device and is checked like one.
+  const staged = device.candidateState;
+  delete device.candidateState;
+  if (staged !== undefined) {
+    const inner = isRecord(staged) && staged.candidateState === undefined ? parseDevice(staged, `${path}.candidateState`, ctx) : null;
+    if (inner?.ok) device.candidateState = inner.value;
+    else ctx.warn('dropped-field', `${path}.candidateState`);
   }
 
   if (!isDevice(device, ctx.limits)) return fail('invalid-device', path);
@@ -364,7 +325,7 @@ export function parseTopology(
     const path = `cables[${i}]`;
     const rawCable = rawCables[i];
     if (!isRecord(rawCable)) return fail('invalid-cable', path);
-    const cable = rebuild(rawCable, CABLE_FIELDS, path, ctx);
+    const cable = rebuild(rawCable, SHAPES.cable, path, ctx);
     if (!isCable(cable, limits.maxLabelLength)) return fail('invalid-cable', path);
     if (cableIds.has(cable.id)) return fail('duplicate-id', path);
     const source = portRef(cable.sourceDeviceId, cable.sourcePortId);
@@ -379,11 +340,15 @@ export function parseTopology(
     cables.push(cable);
   }
 
-  for (const device of devices) {
+  const linkPorts = (device: NetworkDevice, ownerId: string): void => {
     device.ports = device.ports.map((port) => {
-      const cableId = links.get(portRef(device.id, port.id)) ?? null;
+      const cableId = links.get(portRef(ownerId, port.id)) ?? null;
       return withLink(port, cableId, cableId === null ? 'down' : port.status);
     });
+  };
+  for (const device of devices) {
+    linkPorts(device, device.id);
+    if (device.candidateState !== undefined) linkPorts(device.candidateState as NetworkDevice, device.id);
   }
   return ok({ devices, cables, warnings });
 }

@@ -1,0 +1,101 @@
+{
+  "formatVersion": 1,
+  "id": "backup-static-route",
+  "title": "Backup static route between two offices",
+  "level": "intermediate",
+  "minutes": 30,
+  "summary": "Two links join the offices. Write static routes on both routers, then add a backup route with a higher preference that takes over when the main link is shut.",
+  "objectives": [
+    "Write a static route for each direction over the main link",
+    "Give a backup route a higher preference (a higher number) so it stays unused while the main link is up",
+    "Check that the backup takes over when the main link is shut, and that the routing table shows only the route in use"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Huawei-AR617" },
+      { "name": "R2", "model": "Huawei-AR617" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" }
+    ],
+    "links": [
+      { "from": "R1:GE0/0/0", "to": "R2:GE0/0/0" },
+      { "from": "R1:GE0/0/1", "to": "R2:GE0/0/1" },
+      { "from": "R1:GE0/0/2", "to": "PC1:eth0" },
+      { "from": "R2:GE0/0/2", "to": "PC2:eth0" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "192.0.2.1", "prefix": 30 },
+      { "device": "R2", "port": "GE0/0/0", "ip": "192.0.2.2", "prefix": 30 },
+      { "device": "R1", "port": "GE0/0/1", "ip": "192.0.2.5", "prefix": 30 },
+      { "device": "R2", "port": "GE0/0/1", "ip": "192.0.2.6", "prefix": 30 },
+      { "device": "R1", "port": "GE0/0/2", "ip": "198.51.100.1", "prefix": 24 },
+      { "device": "R2", "port": "GE0/0/2", "ip": "203.0.113.1", "prefix": 24 },
+      { "device": "PC1", "port": "eth0", "ip": "198.51.100.10", "prefix": 24, "gateway": "198.51.100.1" },
+      { "device": "PC2", "port": "eth0", "ip": "203.0.113.10", "prefix": 24, "gateway": "203.0.113.1" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "main-route-r1",
+      "title": "Main route from R1 to the second office",
+      "description": "Tell R1 that 203.0.113.0/24 is reached through R2 over the main link, at 192.0.2.2. Use the default preference.",
+      "hints": [
+        "A static route needs a destination network, its mask and the address of the next router.",
+        "The main link is GE0/0/0 on both routers, so the next hop is R2's address on that link.",
+        "Example on R1: system-view, then ip route-static 203.0.113.0 24 192.0.2.2"
+      ],
+      "criteria": [
+        { "type": "static-route", "device": "R1", "prefix": "203.0.113.0/24", "nextHop": "192.0.2.2", "label": "R1 has a route to 203.0.113.0/24 via 192.0.2.2" }
+      ]
+    },
+    {
+      "id": "main-route-r2",
+      "title": "Main route from R2 to the first office",
+      "description": "Do the same on R2 for 198.51.100.0/24, through R1 at 192.0.2.1 on the main link.",
+      "hints": [
+        "Mirror the route on R1: the destination is the first office LAN and the next hop is R1's main link address.",
+        "Example on R2: ip route-static 198.51.100.0 24 192.0.2.1"
+      ],
+      "criteria": [
+        { "type": "static-route", "device": "R2", "prefix": "198.51.100.0/24", "nextHop": "192.0.2.1", "label": "R2 has a route to 198.51.100.0/24 via 192.0.2.1" }
+      ]
+    },
+    {
+      "id": "backup-route-r1",
+      "title": "Backup route on R1 over the second link",
+      "description": "Add a second route to 203.0.113.0/24 through R2 at 192.0.2.6, on the backup link GE0/0/1. Give it preference 120. A route with a higher preference number is used only when the route with the lower number cannot be used.",
+      "hints": [
+        "The same destination can have two static routes with different next hops.",
+        "Add the preference at the end: ip route-static 203.0.113.0 24 192.0.2.6 preference 120",
+        "Check with display ip routing-table: only the main route should be listed for 203.0.113.0/24."
+      ],
+      "criteria": [
+        { "type": "static-route", "device": "R1", "prefix": "203.0.113.0/24", "nextHop": "192.0.2.6", "preferenceAbove": 60, "label": "R1 has a backup route to 203.0.113.0/24 via 192.0.2.6" }
+      ]
+    },
+    {
+      "id": "backup-route-r2",
+      "title": "Backup route on R2 over the second link",
+      "description": "Do the same on R2 for 198.51.100.0/24: a backup through R1 at 192.0.2.5 with preference 120.",
+      "hints": [
+        "The reply needs a route back as well, so R2 needs its own backup.",
+        "Example on R2: ip route-static 198.51.100.0 24 192.0.2.5 preference 120"
+      ],
+      "criteria": [
+        { "type": "static-route", "device": "R2", "prefix": "198.51.100.0/24", "nextHop": "192.0.2.5", "preferenceAbove": 60, "label": "R2 has a backup route to 198.51.100.0/24 via 192.0.2.5" }
+      ]
+    },
+    {
+      "id": "verify-reachability",
+      "title": "Verify reachability with the main link up",
+      "description": "With all links up, both PCs must reach each other. Then test the failover by hand: on R1 run system-view, interface GE0/0/0, shutdown, return. Ping 203.0.113.10 from PC1 again: it must still answer over the backup link. Check display ip routing-table on R1: the route through 192.0.2.6 now replaces the one through 192.0.2.2. Finally run undo shutdown on GE0/0/0. The checker reads the state as it is when you press check, so run the failover test with the link up again.",
+      "hints": [
+        "If a check fails, compare the next hop on each router with the address of the other router on the link it is meant to use."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "203.0.113.10", "expected": true, "label": "PC1 reaches PC2 (203.0.113.10)" },
+        { "type": "ip-reachable", "from": "PC2", "address": "198.51.100.10", "expected": true, "label": "PC2 reaches PC1 (198.51.100.10)" }
+      ]
+    }
+  ]
+}

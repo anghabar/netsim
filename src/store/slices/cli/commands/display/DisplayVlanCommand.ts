@@ -32,6 +32,9 @@ export class DisplayVlanCommand extends Command {
 
     output.push(`Total VLANs: ${uniqueVlans.length}`);
     output.push(`Active: ${uniqueVlans.join(' ')}`);
+    for (const entry of device.vlanNames ?? []) {
+      if (uniqueVlans.includes(entry.id)) output.push(`Description of VLAN ${entry.id}: ${entry.name}`);
+    }
 
     return this.createOutput(output, device);
   }

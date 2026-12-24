@@ -8,15 +8,16 @@ export function PacketInspectorPanel() {
   const devices = useNetworkStore((state) => state.devices);
   const cables = useNetworkStore((state) => state.cables);
 
+  const aclHits = packetTrace?.aclHits;
   const aclHitRows = useMemo<{ text: string }[]>(() => {
-    if (!packetTrace?.aclHits?.length) return [];
-    return packetTrace.aclHits.map((hit: PacketTraceAclHit) => {
+    if (!aclHits?.length) return [];
+    return aclHits.map((hit: PacketTraceAclHit) => {
       const device = devices.find((d: any) => d.id === hit.deviceId);
       return {
         text: `${hit.label} on ${device?.hostname ?? device?.model ?? 'Device'} (${hit.count} times)`
       };
     });
-  }, [packetTrace?.aclHits, devices]);
+  }, [aclHits, devices]);
 
   const hopSegments = useMemo(() => {
     if (!packetTrace) return [];

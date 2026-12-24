@@ -35,12 +35,22 @@ describe('lab 9: OSPF with two areas', () => {
     expect(failedTasks(result)).toEqual(['second-area', 'routes-across-areas', 'end-to-end']);
   });
 
+  it('does not pass when every network is in area 0 (the area check must hold)', async () => {
+    const built = buildLab(lab);
+    await typeCommands(built, 'R1', ['system-view', 'ospf 1 router-id 1.1.1.1', 'ospf 1 area 0 network 198.51.100.0 0.0.0.3', 'ospf 1 area 0 network 192.0.2.0 0.0.0.127']);
+    await typeCommands(built, 'R2', ['system-view', 'ospf 1 router-id 2.2.2.2', 'ospf 1 area 0 network 198.51.100.0 0.0.0.3', 'ospf 1 area 0 network 198.51.100.4 0.0.0.3']);
+    await typeCommands(built, 'R3', ['system-view', 'ospf 1 router-id 3.3.3.3', 'ospf 1 area 0 network 198.51.100.4 0.0.0.3', 'ospf 1 area 0 network 203.0.113.0 0.0.0.127']);
+    const result = evaluateLab(lab, built.devices, built.cables);
+    expect(failedTasks(result)).toContain('second-area');
+    expect(result.pass).toBe(false);
+  });
+
   it('does not exchange routes between two areas that do not touch area 0', async () => {
     const built = buildLab(lab);
     await typeCommands(built, 'R1', ['system-view', 'ospf 1 router-id 1.1.1.1', 'ospf 1 area 2 network 198.51.100.0 0.0.0.3', 'ospf 1 area 2 network 192.0.2.0 0.0.0.127']);
     await typeCommands(built, 'R2', ['system-view', 'ospf 1 router-id 2.2.2.2', 'ospf 1 area 2 network 198.51.100.0 0.0.0.3', 'ospf 1 area 1 network 198.51.100.4 0.0.0.3']);
     await typeCommands(built, 'R3', ['system-view', 'ospf 1 router-id 3.3.3.3', 'ospf 1 area 1 network 198.51.100.4 0.0.0.3', 'ospf 1 area 1 network 203.0.113.0 0.0.0.127']);
-    expect(failedTasks(evaluateLab(lab, built.devices, built.cables))).toEqual(['routes-across-areas', 'end-to-end']);
+    expect(failedTasks(evaluateLab(lab, built.devices, built.cables))).toEqual(['backbone', 'routes-across-areas', 'end-to-end']);
   });
 
   it('fails the ping when R3 does not advertise its LAN', async () => {
@@ -118,15 +128,17 @@ describe('lab 11: fix a broken network', () => {
     expect(failedTasks(evaluateLab(lab, built.devices, built.cables))).toEqual([]);
   });
 
-  it('keeps the route fault when the wrong route is not removed', async () => {
+  it('does not use a leftover route whose next hop is not on the link', async () => {
     const built = buildLab(lab);
     await typeCommands(built, 'SW1', ['system-view', 'interface GE0/0/24', 'port trunk allow-pass vlan 10']);
     await typeCommands(built, 'SW2', ['system-view', 'interface GE0/0/24', 'port trunk allow-pass vlan 10']);
     await typeCommands(built, 'R1', ['system-view', 'ip route-static 203.0.113.0 24 198.51.100.2']);
     const result = evaluateLab(lab, built.devices, built.cables);
-    expect(failedTasks(result)).toEqual(['fix-route', 'verify']);
-    expect(result.tasks[1].results[0].pass).toBe(true);
-    expect(result.tasks[1].results[1].pass).toBe(false);
+    expect(failedTasks(result)).toEqual([]);
+    const table = await typeCommands(built, 'R1', ['display ip routing-table']);
+    const rows = table.filter((line) => line.startsWith('203.0.113.0/24'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain('198.51.100.2');
   });
 
   it('keeps the layer 2 fault when only one trunk end is fixed', async () => {

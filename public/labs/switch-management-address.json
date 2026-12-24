@@ -1,0 +1,53 @@
+{
+  "formatVersion": 1,
+  "id": "switch-management-address",
+  "title": "Give a switch an address on VLAN 10",
+  "level": "beginner",
+  "minutes": 15,
+  "summary": "Give a switch an address on its VLAN interface, so a PC in that VLAN can reach the switch.",
+  "objectives": [
+    "Create a VLAN interface on a switch",
+    "Give the VLAN interface an address",
+    "Reach the switch from a PC in the same VLAN"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "SW1", "model": "Huawei-S5700-28TP" },
+      { "name": "PC1", "model": "PC" }
+    ],
+    "links": [
+      { "from": "PC1:eth0", "to": "SW1:GE0/0/1" }
+    ],
+    "vlans": [{ "device": "SW1", "vlans": [10] }],
+    "ports": [
+      { "device": "SW1", "port": "GE0/0/1", "mode": "access", "vlan": 10 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.11", "prefix": 24 }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "switch-address",
+      "title": "Address the VLAN 10 interface",
+      "description": "The switch needs an address so you can manage it. Give the VLAN 10 interface of SW1 the address 192.0.2.2 with a /24 mask.",
+      "hints": [
+        "Each VLAN can have a VLAN interface on the switch. Its name is vlanif followed by the VLAN number.",
+        "Enter the VLAN interface first, then give it an address.",
+        "Example: system-view, interface vlanif10, ip address 192.0.2.2 24"
+      ],
+      "criteria": [
+        { "type": "vlanif-address", "device": "SW1", "vlan": 10, "address": "192.0.2.2", "prefix": 24, "label": "VLAN 10 on SW1 has the address 192.0.2.2/24" }
+      ]
+    },
+    {
+      "id": "reach-switch",
+      "title": "Reach the switch from PC1",
+      "description": "PC1 must get an answer from the switch address 192.0.2.2.",
+      "hints": [
+        "PC1 and the switch address must be in the same network and in the same VLAN."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.2", "label": "PC1 reaches the switch (192.0.2.2)" }
+      ]
+    }
+  ]
+}

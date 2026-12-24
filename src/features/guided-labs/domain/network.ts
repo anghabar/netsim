@@ -1,7 +1,9 @@
+import { canonicalPortName } from '../../../utils/ipv4';
 import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/NetworkTypes';
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
-import { createIpReachability, type OspfRoute } from './l3';
+import { createIpReachability, type IpReachability, type OspfRoute } from './l3';
+import { ping6, type Ipv6PingResult, type Ipv6Topology } from '../../ipv6/domain/forwarding';
 
 /**
  * Derives protocol state (spanning tree, VLAN reachability, OSPF adjacencies and
@@ -25,11 +27,18 @@ export interface NetworkView {
   /** "<device>:<port>" of every port blocked by spanning tree. */
   blockedPorts: readonly string[];
   l2Reachable: (a: NetworkDevice, b: NetworkDevice) => boolean;
-  ospfAdjacent: (a: NetworkDevice, b: NetworkDevice) => boolean;
+  /** With an area, the neighbours must share a link in that area (compared as numbers). */
+  ospfAdjacent: (a: NetworkDevice, b: NetworkDevice, area?: string) => boolean;
   /** Prefixes ("198.51.100.0/24") a router learns from other routers, not its own. */
   ospfLearned: (device: NetworkDevice) => ReadonlySet<string>;
   /** A ping from the device to the address succeeds, request and reply, honouring routes and access lists. */
-  ipReachable: (from: NetworkDevice, address: string, service?: { protocol: string; port: number }) => boolean;
+  ipReachable: IpReachability;
+  /** The routes a device uses: one per destination, usable routes only (chosen in l3.ts). */
+  activeRoutes: IpReachability['activeRoutes'];
+  /** Devices and shared links as IPv6 forwarding sees them: the same layer 2 as IPv4. */
+  ipv6Topology: Ipv6Topology;
+  /** An IPv6 ping from the device to the address, request and reply, over IPv6 routes. */
+  ipv6Ping: (from: NetworkDevice, address: string) => Ipv6PingResult & { reason: string };
   /** Number of links of an Eth-Trunk on `device` that are bundled with a compatible Eth-Trunk on `peer`. */
   trunkLinks: (device: NetworkDevice, trunkId: string, peer: NetworkDevice) => number;
 }
@@ -38,14 +47,7 @@ const DEFAULT_STP_PRIORITY = 32768;
 const DEFAULT_HELLO = 10;
 const DEFAULT_DEAD = 40;
 
-/** "GigabitEthernet 0/0/1" and "GE0/0/1" name the same port. */
-export function canonicalPortName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\s+/g, '')
-    .replace(/^xgigabitethernet/, 'xge')
-    .replace(/^gigabitethernet/, 'ge');
-}
+export { canonicalPortName };
 
 const isUp = (port: NetworkPort): boolean => port.status === 'up' && port.config.enabled !== false;
 const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
@@ -263,6 +265,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
   };
   const adjacency = new Map<string, Set<string>>(routers.map((d) => [d.id, new Set<string>()]));
   const adjacentLinks: Array<Link & { area: string }> = [];
+  const adjacencyAreas: Array<[string, string, string]> = [];
   for (const l of links) {
     const pa = partsOf.get(l.x.id)?.find((p) => p.port.id === l.px.id);
     const pb = partsOf.get(l.y.id)?.find((p) => p.port.id === l.py.id);
@@ -273,6 +276,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     adjacency.get(l.x.id)?.add(l.y.id);
     adjacency.get(l.y.id)?.add(l.x.id);
     adjacentLinks.push({ ...l, area: pa.area });
+    adjacencyAreas.push([l.x.id, l.y.id, pa.area]);
   }
   // Routes by router and area: prefix -> hops and the neighbour address to send to.
   // Routers in one area share what they know; a router with an interface in area 0
@@ -375,8 +379,24 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     return Math.max(0, ...counts.values());
   };
 
+  const reachability = createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes });
+  const ipv6Topology: Ipv6Topology = {
+    devices: [...devices],
+    linked: (a, b) => {
+      const x = byId.get(a);
+      const y = byId.get(b);
+      return x !== undefined && y !== undefined && a !== b && l2Reachable(x, y);
+    },
+  };
   return {
-    ipReachable: createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes }),
+    ipReachable: reachability,
+    activeRoutes: reachability.activeRoutes,
+    ipv6Topology,
+    ipv6Ping: (from, address) => {
+      const result = ping6(ipv6Topology, from.id, address);
+      const reason = result.output.find((line) => line.includes('time out')) ?? result.output[0] ?? '';
+      return { ...result, reason: reason.trim() };
+    },
     trunkLinks,
     deviceByName: (name) => byName.get(name),
     portByName: (device, name) => {
@@ -387,7 +407,12 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     stpPort: (d, p) => stpPorts.get(key(d, p)),
     blockedPorts,
     l2Reachable,
-    ospfAdjacent: (a, b) => adjacency.get(a.id)?.has(b.id) === true,
+    ospfAdjacent: (a, b, area) => {
+      if (area === undefined) return adjacency.get(a.id)?.has(b.id) === true;
+      return adjacencyAreas.some(
+        ([x, y, found]) => ((x === a.id && y === b.id) || (x === b.id && y === a.id)) && Number(found) === Number(area),
+      );
+    },
     ospfLearned,
   };
 }

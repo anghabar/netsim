@@ -1,0 +1,49 @@
+name: New or changed CLI command
+description: Propose a CLI command that the simulator should accept, or a change to how an existing one behaves.
+labels: ["enhancement", "cli"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The simulator should behave like real equipment for the commands it accepts. If you know the vendor output, paste it; a short excerpt from a public manual is enough (quote it and name the source).
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command, with the view it is typed in (user view, system view, interface view).
+      placeholder: "for example: display ip routing-table (user view)"
+    validations:
+      required: true
+  - type: dropdown
+    id: vendor
+    attributes:
+      label: Vendor syntax
+      options:
+        - Huawei VRP
+        - Cisco IOS style
+        - Other or both
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should it do?
+      description: The output or the state change you expect, with example values from the reserved ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter for learning?
+      description: Which exercise or topic needs it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I checked that the command is not already in the simulator (`help` in the console or the documentation tab).
+          required: true
+        - label: The example values are made up.
+          required: true

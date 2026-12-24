@@ -31,7 +31,7 @@ export const lab4: Lab = {
             title: 'Configure IP on R1',
             description: 'Configure the IPs on GE0/0/0 and GE0/0/1 of Router1',
             instructions: [
-                'GE0/0/0 (Enlace R1-R2): 10.0.0.1/30',
+                'GE0/0/0 (R1-R2 link): 10.0.0.1/30',
                 'GE0/0/1 (LAN R1): 192.168.1.1/24'
             ],
             commands: {

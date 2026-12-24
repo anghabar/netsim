@@ -14,10 +14,20 @@ import {
 } from '../../../utils/networkUtils';
 
 import { PingCommand } from './commands/pc/PingCommand';
+import { ArpCommand } from './commands/pc/ArpCommand';
 import { IpCommand } from './commands/pc/IpCommand';
-import { VlanCommand } from './commands/network/VlanCommand';
+import { TracerouteCommand } from './commands/pc/TracerouteCommand';
+import { RouteCommand } from './commands/pc/RouteCommand';
+import { SysnameCommand } from './commands/system/SysnameCommand';
+import { EnableCommand } from './commands/system/EnableCommand';
+import { DisplayConfigurationCommand } from './commands/display/DisplayConfigurationCommand';
+import { DhcpEnableCommand, IpPoolCommand } from './commands/system/index';
+import { PoolNetworkCommand, PoolGatewayCommand, PoolDnsCommand, PoolExcludedIpCommand, PoolLeaseCommand, PoolStaticBindCommand, DisplayDhcpCommand } from './commands/pool/index';
+import { DhclientCommand } from './commands/pc/DhclientCommand';
+import { VlanCommand, HuaweiUndoVlanCommand, HuaweiVlanDescriptionCommand } from './commands/network/VlanCommand';
 import { BridgeDomainCommand } from './commands/network/BridgeDomainCommand';
 import { VxlanVniCommand } from './commands/network/VxlanVniCommand';
+import { DescriptionCommand } from './commands/interface/DescriptionCommand';
 import { SystemViewCommand, ReturnCommand } from './commands/navigation/SystemViewCommand';
 import { InterfaceCommand } from './commands/navigation/InterfaceCommand';
 import {
@@ -49,22 +59,45 @@ import { IpAddressCommand } from './commands/interface/IpAddressCommand';
 import { LacpModeCommand } from './commands/interface/LacpModeCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
 import { ArubaIpRouteCommand, ArubaNoIpRouteCommand } from './commands/system/ArubaIpRouteCommand';
+import { IosIpRouteCommand } from './commands/system/IosIpRouteCommand';
 import { ArubaRouterOspfCommand, ArubaOspfNetworkCommand, ArubaOspfRouterIdCommand } from './commands/system/ArubaOspfCommand';
 import { MikroTikIpRouteAddCommand, MikroTikIpRoutePrintCommand, MikroTikIpRouteRemoveCommand } from './commands/system/MikroTikIpRouteCommand';
 import { MikroTikOspfInstanceAddCommand, MikroTikOspfNetworkAddCommand, MikroTikOspfInstancePrintCommand, MikroTikOspfNeighborPrintCommand, MikroTikOspfInterfaceAddCommand } from './commands/system/MikroTikOspfCommand';
 import { BgpCommand, PeerCommand, NetworkCommand, RouterIdCommand, PreferenceCommand, EvpnCommand } from './commands/bgp/index';
+import { IOS_COMMANDS } from './commands/ios/IosCommands';
 
 // Register core commands
 export function initializeCommandRegistry(): void {
   try {
     // Register core commands
     globalCommandRegistry.register(new PingCommand());
+    globalCommandRegistry.register(new ArpCommand());
     globalCommandRegistry.register(new IpCommand());
+    globalCommandRegistry.register(new TracerouteCommand());
+    globalCommandRegistry.register(new RouteCommand());
+    globalCommandRegistry.register(new SysnameCommand());
+    globalCommandRegistry.register(new EnableCommand());
+    globalCommandRegistry.register(new DisplayConfigurationCommand());
+
+    // DHCP server and client
+    globalCommandRegistry.register(new DhcpEnableCommand());
+    globalCommandRegistry.register(new IpPoolCommand());
+    globalCommandRegistry.register(new PoolNetworkCommand());
+    globalCommandRegistry.register(new PoolGatewayCommand());
+    globalCommandRegistry.register(new PoolDnsCommand());
+    globalCommandRegistry.register(new PoolExcludedIpCommand());
+    globalCommandRegistry.register(new PoolLeaseCommand());
+    globalCommandRegistry.register(new PoolStaticBindCommand());
+    globalCommandRegistry.register(new DisplayDhcpCommand());
+    globalCommandRegistry.register(new DhclientCommand());
     globalCommandRegistry.register(new VlanCommand());
+    globalCommandRegistry.register(new HuaweiUndoVlanCommand());
+    globalCommandRegistry.register(new HuaweiVlanDescriptionCommand());
     globalCommandRegistry.register(new BridgeDomainCommand());
     globalCommandRegistry.register(new VxlanVniCommand());
     globalCommandRegistry.register(new SystemViewCommand());
     globalCommandRegistry.register(new ReturnCommand());
+    globalCommandRegistry.register(new DescriptionCommand());
     globalCommandRegistry.register(new InterfaceCommand());
     globalCommandRegistry.register(new DisplayInterfaceCommand());
     globalCommandRegistry.register(new ShutdownCommand());
@@ -84,6 +117,7 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new EvpnCommand());
 
     // Register Aruba CX commands
+    globalCommandRegistry.register(new IosIpRouteCommand());
     globalCommandRegistry.register(new ArubaIpRouteCommand());
     globalCommandRegistry.register(new ArubaNoIpRouteCommand());
     globalCommandRegistry.register(new ArubaRouterOspfCommand());
@@ -99,6 +133,9 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new MikroTikOspfInstancePrintCommand());
     globalCommandRegistry.register(new MikroTikOspfNeighborPrintCommand());
     globalCommandRegistry.register(new MikroTikOspfInterfaceAddCommand());
+
+    // Register the Cisco profile's own commands (router ospf, vlan, access lists)
+    IOS_COMMANDS.forEach(command => globalCommandRegistry.register(command));
 
     // Register new display commands
     globalCommandRegistry.register(new DisplayVlanCommand());
@@ -184,6 +221,9 @@ export async function executeCliCommand(
     }
   }
 
+  // The echoed line shows the view the command was typed in, not the one it leads to.
+  const prompt = getPrompt(device);
+
   // Build command context
   const context: CommandContext = {
     device: targetDevice,
@@ -232,8 +272,8 @@ export async function executeCliCommand(
   try {
     const result = await Promise.resolve(command.execute(context));
 
-    if (!result.output[0]?.includes(getPrompt(device))) {
-      result.output.unshift(`${getPrompt(device)} ${cmdInput}`);
+    if (!result.output[0]?.includes(prompt)) {
+      result.output.unshift(`${prompt} ${cmdInput}`);
     }
 
     if (pipeCmdRaw && result.output.length > 1) {

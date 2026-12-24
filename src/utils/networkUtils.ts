@@ -1,9 +1,8 @@
 import { NetworkDevice, NetworkCable } from '../types/NetworkTypes';
+import { networkOf } from './ipv4';
 
-export const getNetworkAddress = (ip: string, _mask: number): string => {
-  // Simple stub
-  return ip;
-};
+/** The network address of an IPv4 address and a prefix length (0 to 32); 0.0.0.0 when the input is not valid. */
+export const getNetworkAddress = (ip: string, mask: number): string => networkOf(ip, mask) ?? '0.0.0.0';
 
 export const getNextIp = (_network: string, _mask: number, _usedIps: string[], current?: string): string | null => {
   // Simple stub

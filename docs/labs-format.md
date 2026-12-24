@@ -78,9 +78,13 @@ When it fails, the checker adds a short observation such as "SW2 has no VLAN 10"
 | `stp-root` | `device` | The device is the only elected root bridge. |
 | `stp-blocked-ports` | `count` | Exactly that many ports are blocked by spanning tree. |
 | `ospf-enabled` | `device` | OSPF is running on the router. |
-| `ospf-adjacency` | `a`, `b` | The two routers are OSPF neighbours. |
+| `ospf-adjacency` | `a`, `b`, optional `area` (a number such as `0` or `1`) | The two routers are OSPF neighbours. With `area`, they must also share a link in that area. |
 | `ospf-route` | `device`, `prefix` (`198.51.100.0/30`) | The router learned the prefix from another router through OSPF. |
-| `static-route` | `device`, `prefix`, `nextHop` | The device has that static route. |
+| `static-route` | `device`, `prefix`, `nextHop`, optional `preferenceAbove` | The device has that static route; with `preferenceAbove`, its preference is a higher number than that. |
+| `ipv6-route` | `device`, `prefix` (`2001:db8:2::/64`), `nextHop` | The device has that IPv6 static route (`ipv6 route`). |
+| `ipv6-reachable` | `from`, `address`, `expected` (default `true`) | An IPv6 ping from the device to the address works, request and reply, through `ipv6 unicast-routing` on the routers and IPv6 static routes. See `src/features/ipv6/README.md`. |
+| `dhcp-lease` | `device`, `server` | The device holds an address that the server has on lease to it. |
+| `dhcp-excluded` | `server`, `start`, `end` | One excluded range of a pool on the server covers every address from `start` to `end`. |
 | `ip-reachable` | `from`, `address`, `expected` (default `true`) | A ping from the device to the address works, request and reply, following connected networks, static routes, default gateways, VLAN interfaces and access lists. |
 | `service-reachable` | `from`, `address`, `protocol` (`tcp` or `udp`), `port`, `expected` (default `true`) | Like `ip-reachable`, but the request is a TCP or UDP flow to that port (from a high source port) and the reply comes back from it, so access list rules that match a protocol or port apply. |
 | `vlanif-address` | `device`, `vlan`, `address`, `prefix` | The VLAN interface has that address. |
@@ -122,20 +126,29 @@ OSPF is configured with single-line commands in system view:
 `network` entries in the device's `ospfLsdb`.
 
 - **IP reachability** (`domain/l3.ts`): a packet is followed hop by hop. A device
-  uses the longest matching prefix among its connected networks, the routes it
-  learned through OSPF, its static routes and its default gateway (on equal
-  prefix lengths the earlier of that list wins, and among static routes the
-  first one written). A static route to 0.0.0.0/0 acts as a default route. The next hop must be an address on a shared
+  uses the usable route with the longest matching prefix, then the lowest
+  preference, then the lowest metric. Connected networks have preference 0,
+  OSPF routes 10 on Huawei and 110 on other vendors, a static route the value
+  typed with `preference <1-255>` (default 60; the IOS form
+  `ip route <net> <mask> <next-hop> <distance>` defaults to 1), and a
+  host's default gateway 60. Equal routes keep the order they were written or
+  learned in, so the first one wins. A route is usable only when its exit
+  interface is up and, when its next hop is on a connected link, that next hop
+  is up; a next hop that no device owns is still used, and the packet is lost.
+  The routing table lists only the routes in use, one per destination. A static route to 0.0.0.0/0 acts as a default route. The next hop must be an address on a shared
   segment: a direct cable, switches in the same VLAN between the two, or a VLAN
   interface of the switch the host is cabled to. Access list rules are matched
-  in order like the simulator does (first match; only `deny` blocks) on the
-  outgoing port of one device and the incoming port of the next. A plain ping has
+  in order on the outgoing port of one device and the incoming port of the next.
+  The first matching line decides. A Huawei ACL used by `traffic-filter` blocks
+  only with a matching `deny`; a Cisco list applied with `ip access-group` also
+  drops a packet that matches none of its lines (the implicit deny). A plain ping has
   no protocol or port, so it only matches rules whose protocol is `any`; a
   `service-reachable` flow also matches `protocol=` and `dstport=` / `srcport=`.
 - **Link aggregation**: see `eth-trunk-up` above.
 
-The simulator does not model DHCP leases (the address allocation helper is a
-stub), so there is no DHCP lab.
+DHCP leases are read from the pools of the server: `dhclient` on a PC takes an
+address from a pool on its own switched network. There is no DHCP relay. A share
+link does not carry leases, so a PC has to ask again after a link is opened.
 
 The feature also registers commands that the command library already contained
 but the executor did not register (see `feature.commands.ts`): `port link-type`,

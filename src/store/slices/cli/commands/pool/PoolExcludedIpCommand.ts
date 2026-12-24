@@ -1,50 +1,51 @@
 /**
- * Pool Excluded IP Command - Exclude IP from DHCP pool
- * Handles: excluded-ip <ip>
+ * Excluded addresses: `excluded-ip-address <start> [<end>]` inside a pool (Huawei), or
+ * `ip dhcp excluded-address <start> [<end>]` in system-view (Cisco, applies to every pool).
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { parseRange } from './dhcpMath.js';
+import { isPoolView, isSystemView, selectedPool, withPool } from './poolCommon.js';
+import type { DhcpPool, NetworkDevice } from '../../../../../types/NetworkTypes.js';
+
+const isCiscoForm = (context: CommandContext): boolean =>
+  context.args[0]?.toLowerCase() === 'ip' && context.args[1]?.toLowerCase() === 'dhcp' && context.args[2]?.toLowerCase() === 'excluded-address';
 
 export class PoolExcludedIpCommand extends Command {
-  readonly name = 'excluded-ip';
-  readonly description = 'Exclude IP from DHCP pool';
+  readonly name = 'excluded-ip-address';
+  readonly description = 'Addresses the DHCP server never hands out';
   readonly requiredView = ['pool-view'];
 
   canHandle(context: CommandContext): boolean {
-    return context.args[0]?.toLowerCase() === 'excluded-ip';
+    if (isCiscoForm(context)) return true;
+    return isPoolView(context) && context.args[0]?.toLowerCase() === 'excluded-ip-address';
+  }
+
+  private argsFrom(context: CommandContext): string[] {
+    return context.args.slice(isCiscoForm(context) ? 3 : 1);
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
-    const viewCheck = super.validate(context);
-    if (!viewCheck.valid) {
-      return viewCheck;
+    if (isCiscoForm(context) && !isSystemView(context) && !isPoolView(context)) {
+      return { valid: false, error: 'Error: Command requires system-view or pool-view' };
     }
-
-    if (!context.args[1]) {
-      return { valid: false, error: 'Error: excluded-ip <ip>' };
+    if (!parseRange(this.argsFrom(context))) {
+      return { valid: false, error: 'Error: excluded-ip-address <start> [<end>]' };
     }
-
     return { valid: true };
   }
 
   execute(context: CommandContext): CommandResult {
-    const { device, args } = context;
-    const output: string[] = [];
-    const poolName = device.cliState.currentPoolName;
+    const { device } = context;
+    const spec = this.argsFrom(context).join(' ');
+    const add = (pool: DhcpPool): DhcpPool => ({ ...pool, excluded: [...(pool.excluded ?? []), spec] });
 
-    if (!poolName || !device.dhcpPools) {
-      return this.createError('No pool selected.');
+    if (isCiscoForm(context) && !isPoolView(context)) {
+      const updated: NetworkDevice = { ...device, dhcpPools: (device.dhcpPools ?? []).map(add) };
+      return this.createOutput([`Info: Excluded ${spec}.`], updated);
     }
-
-    const pIdx = device.dhcpPools.findIndex(p => p.name === poolName);
-    if (pIdx === -1) {
-      return this.createError('Pool not found.');
-    }
-
-    device.dhcpPools[pIdx].excluded = device.dhcpPools[pIdx].excluded || [];
-    device.dhcpPools[pIdx].excluded!.push(args[1]);
-    output.push('Info: IP excluida.');
-
-    return this.createOutput(output, device);
+    const pool = selectedPool(device);
+    if (!pool) return this.createError('No pool selected.');
+    return this.createOutput([`Info: Excluded ${spec}.`], withPool(device, pool.name, add));
   }
 }

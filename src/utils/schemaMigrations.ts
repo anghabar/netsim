@@ -77,8 +77,6 @@ export const MIGRATIONS: Migration[] = [
           ...device,
           // Add empty arrays for new features if not present
           aclRules: device.aclRules || [],
-          natRules: device.natRules || [],
-          natSessions: device.natSessions || [],
           // Ensure ports have QoS and portSecurity config
           ports: device.ports.map((port: any) => ({
             ...port,
@@ -97,7 +95,7 @@ export const MIGRATIONS: Migration[] = [
         ...data,
         devices: data.devices.map(device => {
            
-          const { aclRules, natRules, natSessions, ...deviceWithoutV2 } = device;
+          const { aclRules, ...deviceWithoutV2 } = device;
           return {
             ...deviceWithoutV2,
             ports: device.ports.map((port: any) => {

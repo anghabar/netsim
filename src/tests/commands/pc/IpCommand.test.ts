@@ -47,6 +47,9 @@ describe('IpCommand', () => {
 
     it('should handle "ip dhcp" success', () => {
         const server = createMockDevice({ id: 'server', dhcpEnabled: true });
+        // The pool must sit on the network of an interface of the server
+        server.ports[0].config.ipAddress = '192.168.1.1';
+        server.ports[0].config.subnetMask = 24;
         server.dhcpPools = [{
             name: 'pool1',
             network: '192.168.1.0',
@@ -62,17 +65,15 @@ describe('IpCommand', () => {
         context.cables = [{
             id: 'c1', type: 'Copper',
             sourceDeviceId: device.id, sourcePortId: 'p1',
-            targetDeviceId: server.id, targetPortId: 'p2'
+            targetDeviceId: server.id, targetPortId: server.ports[0].id
         }];
 
-        // Mock getNextIp
-        context.utils.getNextIp = vi.fn().mockReturnValue('192.168.1.100');
-        context.utils.getNetworkAddress = vi.fn().mockReturnValue('192.168.1.0');
 
         const result = command.execute(context);
 
-        expect(result.output[0]).toContain('DHCP ACK: 192.168.1.100/24');
-        expect(device.ports[0].config.ipAddress).toBe('192.168.1.100');
+        // Gateway .1 is reserved, the first free host is .2
+        expect(result.output[0]).toContain('DHCP ACK: 192.168.1.2/24');
+        expect(result.device?.ports[0].config.ipAddress).toBe('192.168.1.2');
     });
 
     it('should handle "ip dhcp" no link', () => {

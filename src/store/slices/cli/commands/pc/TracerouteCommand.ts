@@ -1,18 +1,20 @@
 /**
- * Traceroute Command - Trace route to destination (PC)
+ * Traceroute Command - list the hops to a destination
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { validateIpAddress, validateArgumentCount } from '../../validators/index.js';
+import { natRecorder } from './natUpdates.js';
+import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 
 export class TracerouteCommand extends Command {
   readonly name = 'traceroute';
   readonly description = 'Trace route to destination IP';
-  readonly vendor = null; // Available on all PC devices
+  readonly vendor = null; // Available on every device
 
   canHandle(context: CommandContext): boolean {
-    const isPc = context.device.vendor === 'PC' || context.device.model === 'PC';
-    return isPc && context.normalizedCommand.toLowerCase() === 'traceroute';
+    const cmd = context.args[0]?.toLowerCase();
+    return cmd === 'traceroute' || cmd === 'tracert';
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
@@ -30,40 +32,23 @@ export class TracerouteCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const { device, devices, cables, utils, args } = context;
-    const output: string[] = [];
-
+    const { device, devices, cables, args } = context;
     const targetIp = args[1];
-    const nic = device.ports[0];
+    const output: string[] = [`Traceroute to ${targetIp}, 30 hops max`];
 
-    output.push(`Traceroute to ${targetIp}, 30 hops max`);
+    const hops: string[] = [];
+    const nat = natRecorder(devices);
+    const replied = buildNetworkView(devices, cables).ipReachable(device, targetIp, undefined, {
+      onHop: (address) => hops.push(address),
+      onNat: nat.onNat,
+    });
 
-    // First hop is the default gateway
-    const hop1 = device.defaultGateway || '192.168.1.1';
-    output.push(` 1  ${hop1}  1 ms  1 ms`);
-
-    // Find target device by IP
-    const targetDevice = devices.find((d) =>
-      d.ports.some((p) => p.config.ipAddress === targetIp) ||
-      (d.vlanifs || []).some((v) => v.ipAddress === targetIp)
-    );
-
-    if (!targetDevice) {
-      output.push('  *  *  *');
-      output.push('  unreachable');
-      return this.createOutput(output, device);
-    }
-
-    // Check if path exists
-    const path = utils.findPath(device.id, targetDevice.id, cables, devices, nic?.config.vlan ?? 1);
-
-    if (path) {
-      output.push(` 2  ${targetIp}  5 ms  5 ms`);
-    } else {
-      output.push('  *  *  *');
+    hops.forEach((address, index) => output.push(` ${index + 1}  ${address}  1 ms  1 ms`));
+    if (!replied) {
+      output.push(` ${hops.length + 1}  *  *  *`);
       output.push('  unreachable');
     }
 
-    return this.createOutput(output, device);
+    return { ...this.createOutput(output, device), deviceUpdates: nat.updates };
   }
 }

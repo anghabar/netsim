@@ -18,6 +18,7 @@ export interface WorkspaceImportOutcome {
   snapshot: WorkspaceSnapshot;
   ignoredFields: number;
   unknownModels: number;
+  containerSettingsLeftOut: number;
 }
 
 export interface WorkspaceSlice {
@@ -112,6 +113,7 @@ export const featureSlice: FeatureSliceDefinition = {
           snapshot: added.value,
           ignoredFields: file.value.ignoredFields,
           unknownModels: file.value.unknownModels,
+          containerSettingsLeftOut: file.value.containerSettingsLeftOut,
         });
       },
 

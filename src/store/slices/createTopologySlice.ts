@@ -196,7 +196,8 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
     return newDev;
   },
 
-  removeDevice: (id) =>
+  removeDevice: (id) => {
+    get().closeConsole(id);
     set((state) => {
       const gone = new Set(
         state.cables.filter((c) => c.sourceDeviceId === id || c.targetDeviceId === id).map((c) => c.id),
@@ -206,7 +207,8 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
         devices: state.devices.filter((d) => d.id !== id).map((d) => releasePorts(d, gone)),
         selectedPort: state.selectedPort?.deviceId === id ? null : state.selectedPort,
       };
-    }),
+    });
+  },
 
   addCable: (cable) =>
     set((state) => ({

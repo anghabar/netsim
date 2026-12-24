@@ -1,0 +1,57 @@
+{
+  "formatVersion": 1,
+  "id": "troubleshoot-wrong-prefix",
+  "title": "Troubleshooting: wrong subnet mask on a host",
+  "level": "beginner",
+  "minutes": 15,
+  "summary": "A workstation cannot reach its gateway. Its subnet mask is wrong. Find it and fix it.",
+  "objectives": [
+    "Read the address and mask of a host",
+    "Explain why a wrong mask stops a host from reaching its gateway",
+    "Set the right mask on a host"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Huawei-AR617" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "SRV", "model": "PC" }
+    ],
+    "links": [
+      { "from": "PC1:eth0", "to": "R1:GE0/0/0" },
+      { "from": "R1:GE0/0/1", "to": "SRV:eth0" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "192.0.2.1", "prefix": 24 },
+      { "device": "R1", "port": "GE0/0/1", "ip": "203.0.113.1", "prefix": 24 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.200", "prefix": 25, "gateway": "192.0.2.1" },
+      { "device": "SRV", "port": "eth0", "ip": "203.0.113.10", "prefix": 24, "gateway": "203.0.113.1" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "fix-mask",
+      "title": "Fix the mask on PC1",
+      "description": "PC1 cannot reach its gateway, 192.0.2.1. PC1 has the address 192.0.2.200, but its subnet mask is wrong. Its network is 192.0.2.0 with a /24 mask. Set the right mask on PC1.",
+      "hints": [
+        "Use ip show on PC1 to read its address and mask.",
+        "PC1 and its gateway must be in the same network. Which mask puts 192.0.2.1 and 192.0.2.200 in one network?",
+        "Example on PC1: ip set 192.0.2.200 24"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.1", "label": "PC1 reaches its gateway (192.0.2.1)" },
+        { "type": "ip-reachable", "from": "PC1", "address": "203.0.113.10", "label": "PC1 reaches the server (203.0.113.10)" }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Check the reply path",
+      "description": "The server must be able to answer PC1.",
+      "hints": [
+        "If the server cannot answer, check that PC1 has the right address and mask."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "SRV", "address": "192.0.2.200", "label": "The server reaches PC1 (192.0.2.200)" }
+      ]
+    }
+  ]
+}

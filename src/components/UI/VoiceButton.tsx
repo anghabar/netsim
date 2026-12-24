@@ -22,7 +22,7 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
     size = 18
 }) => {
     const { isListening, transcript, error, startListening, stopListening } = useVoiceRecognition();
-    const [hasPermissionError, setHasPermissionError] = useState(false);
+    const hasPermissionError = error === 'not-allowed';
 
     // Sync transcript progress
     useEffect(() => {
@@ -38,13 +38,6 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
         }
     }, [isListening, transcript, onTranscriptComplete]);
 
-    // Handle errors
-    useEffect(() => {
-        if (error === 'not-allowed') {
-            setHasPermissionError(true);
-        }
-    }, [error]);
-
     const toggleListening = () => {
         if (isListening) {
             stopListening();
@@ -54,7 +47,7 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
     };
 
     return (
-        <Tooltip content={isListening ? "Escuchando..." : (hasPermissionError ? "Error de Permiso Mic" : "Control por Voz")}>
+        <Tooltip content={isListening ? "Listening..." : (hasPermissionError ? "Microphone permission denied" : "Voice control")}>
             <button
                 type="button"
                 onClick={toggleListening}

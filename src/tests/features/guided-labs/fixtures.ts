@@ -13,6 +13,8 @@ export const LAB_FILE_IDS = [
   'spanning-tree-root',
   'ospf-single-area',
   'static-routes',
+  'backup-static-route',
+  'dhcp-basics',
   'inter-vlan-routing',
   'edge-port-protection',
   'access-list-block-host',
@@ -21,6 +23,19 @@ export const LAB_FILE_IDS = [
   'default-route',
   'fix-the-broken-network',
   'acl-allow-web-only',
+  'troubleshoot-wrong-prefix',
+  'troubleshoot-access-port-vlan',
+  'troubleshoot-missing-return-route',
+  'same-subnet-hosts',
+  'switch-management-address',
+  'ipv6-static-route',
+  'nat-pat-small-office',
+  'cli-first-config',
+  'cli-vlans-trunk',
+  'cli-routing-between-vlans',
+  'cli-static-and-default',
+  'cli-ospf-single-area',
+  'cli-access-list',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -72,20 +87,31 @@ export async function typeCommands(built: Built, hostname: string, commands: rea
   if (!device) throw new Error(`no device ${hostname}`);
   const lines: string[] = [];
   for (const command of commands) {
+    const current = built.devices.find((d) => d.hostname === hostname) ?? device;
     const result = await executeCliCommand(
       command,
-      device,
+      current,
       built.devices,
       built.cables,
       (id) => built.devices.find((d) => d.id === id),
       () => undefined,
     );
+    // Apply the results the way the console does: the device, then other devices the command changed
+    const replace = (updated: NetworkDevice): void => {
+      const index = built.devices.findIndex((d) => d.id === updated.id);
+      if (index !== -1) built.devices[index] = updated;
+    };
+    if (result.device) replace(result.device);
+    result.deviceUpdates?.forEach((updated) => replace(updated));
     lines.push(...result.output);
   }
   return lines;
 }
 
 export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
+  'nat-pat-small-office': [
+    ['R1', ['enable', 'configure terminal', 'access-list 1 permit 192.0.2.0 0.0.0.255', 'interface GE0/0/0', 'ip nat inside', 'exit', 'interface GE0/0/1', 'ip nat outside', 'exit', 'ip nat inside source list 1 interface GE0/0/1 overload', 'end']],
+  ],
   'vlans-and-trunks': [
     ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'return']],
     ['SW2', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'return']],
@@ -95,9 +121,18 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
     ['SW2', ['system-view', 'stp enable', 'stp root primary', 'return']],
     ['SW3', ['system-view', 'stp enable', 'return']],
   ],
+  'dhcp-basics': [
+    ['R1', ['system-view', 'dhcp enable', 'ip pool LAN1', 'gateway-list 198.51.100.1', 'network 198.51.100.0 mask 255.255.255.0', 'dns-list 8.8.8.8', 'excluded-ip-address 198.51.100.1 198.51.100.10', 'quit', 'return']],
+    ['PC1', ['dhclient']],
+    ['PC2', ['dhclient']],
+  ],
   'static-routes': [
     ['R1', ['system-view', 'ip route-static 203.0.113.0 24 192.0.2.2', 'return']],
     ['R2', ['system-view', 'ip route-static 198.51.100.0 255.255.255.0 192.0.2.1', 'return']],
+  ],
+  'backup-static-route': [
+    ['R1', ['system-view', 'ip route-static 203.0.113.0 24 192.0.2.2', 'ip route-static 203.0.113.0 24 192.0.2.6 preference 120', 'return']],
+    ['R2', ['system-view', 'ip route-static 198.51.100.0 24 192.0.2.1', 'ip route-static 198.51.100.0 24 192.0.2.5 preference 120', 'return']],
   ],
   'inter-vlan-routing': [
     ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface vlanif10', 'ip address 192.0.2.1 24', 'quit', 'interface vlanif20', 'ip address 198.51.100.1 24', 'quit', 'return']],
@@ -129,10 +164,54 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   'acl-allow-web-only': [
     ['R1', ['system-view', 'acl rule add WEB-OK permit GE0/0/1 in protocol=tcp dstport=80 src=192.0.2.0/24 dst=198.51.100.10/32', 'acl rule add DENY-REST deny GE0/0/1 in src=192.0.2.0/24 dst=198.51.100.10/32', 'return']],
   ],
+  'ipv6-static-route': [
+    ['PC1', ['ipv6 address 2001:db8:1::10/64', 'ipv6 gateway 2001:db8:1::1']],
+    ['PC2', ['ipv6 address 2001:db8:2::10/64', 'ipv6 gateway 2001:db8:2::1']],
+    ['R1', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:1::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::1/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:2::/64 2001:db8:12::2', 'exit']],
+    ['R2', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:2::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::2/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:1::/64 2001:db8:12::1', 'exit']],
+  ],
   'ospf-single-area': [
     ['R1', ['system-view', 'ospf 1 router-id 1.1.1.1', 'ospf 1 area 0 network 192.0.2.0 0.0.0.3', 'ospf 1 area 0 network 203.0.113.0 0.0.0.127', 'return']],
     ['R2', ['system-view', 'ospf 1 router-id 2.2.2.2', 'ospf 1 area 0 network 192.0.2.0 0.0.0.3', 'ospf 1 area 0 network 198.51.100.0 0.0.0.3', 'return']],
     ['R3', ['system-view', 'ospf 1 router-id 3.3.3.3', 'ospf 1 area 0 network 198.51.100.0 0.0.0.3', 'ospf 1 area 0 network 203.0.113.128 0.0.0.127', 'return']],
+  ],
+  'troubleshoot-wrong-prefix': [
+    ['PC1', ['ip set 192.0.2.200 24']],
+  ],
+  'troubleshoot-access-port-vlan': [
+    ['SW1', ['system-view', 'interface GE0/0/2', 'port default vlan 10', 'quit', 'return']],
+  ],
+  'troubleshoot-missing-return-route': [
+    ['R2', ['system-view', 'ip route-static 192.0.2.0 24 198.51.100.1', 'return']],
+  ],
+  'same-subnet-hosts': [
+    ['PC2', ['ip set 192.0.2.12 24']],
+    ['PC3', ['ip set 198.51.100.13 24']],
+  ],
+  'switch-management-address': [
+    ['SW1', ['system-view', 'interface vlanif10', 'ip address 192.0.2.2 24', 'quit', 'return']],
+  ],
+  'cli-first-config': [
+    ['R1', ['configure terminal', 'interface GigabitEthernet0/0/0', 'ip address 192.0.2.1 255.255.255.0', 'no shutdown', 'exit', 'interface GigabitEthernet0/0/1', 'ip address 198.51.100.1 255.255.255.0', 'no shutdown', 'end']],
+  ],
+  'cli-vlans-trunk': [
+    ['SW1', ['configure terminal', 'vlan 10', 'name Sales', 'exit', 'vlan 20', 'exit', 'interface GigabitEthernet0/0/1', 'switchport mode access', 'switchport access vlan 10', 'exit', 'interface GigabitEthernet0/0/24', 'switchport mode trunk', 'switchport trunk allowed vlan 10,20', 'end']],
+    ['SW2', ['configure terminal', 'vlan 10', 'exit', 'vlan 20', 'exit', 'interface GigabitEthernet0/0/1', 'switchport mode access', 'switchport access vlan 10', 'exit', 'interface GigabitEthernet0/0/2', 'switchport mode access', 'switchport access vlan 20', 'exit', 'interface GigabitEthernet0/0/24', 'switchport mode trunk', 'switchport trunk allowed vlan 10,20', 'end']],
+  ],
+  'cli-routing-between-vlans': [
+    ['SW1', ['configure terminal', 'vlan 10', 'exit', 'vlan 20', 'exit', 'interface GigabitEthernet0/0/1', 'switchport mode access', 'switchport access vlan 10', 'exit', 'interface GigabitEthernet0/0/2', 'switchport mode access', 'switchport access vlan 20', 'exit', 'interface vlan 10', 'ip address 192.0.2.1 255.255.255.0', 'no shutdown', 'exit', 'interface vlan 20', 'ip address 198.51.100.1 255.255.255.0', 'no shutdown', 'end']],
+  ],
+  'cli-static-and-default': [
+    ['R1', ['configure terminal', 'ip route 203.0.113.0 255.255.255.0 198.51.100.2', 'end']],
+    ['R2', ['configure terminal', 'ip route 0.0.0.0 0.0.0.0 198.51.100.1', 'end']],
+  ],
+  'cli-ospf-single-area': [
+    ['R1', ['configure terminal', 'router ospf 1', 'router-id 1.1.1.1', 'network 198.51.100.0 0.0.0.3 area 0', 'network 192.0.2.0 0.0.0.255 area 0', 'end']],
+    ['R2', ['configure terminal', 'router ospf 1', 'router-id 2.2.2.2', 'network 198.51.100.0 0.0.0.3 area 0', 'network 198.51.100.4 0.0.0.3 area 0', 'end']],
+    ['R3', ['configure terminal', 'router ospf 1', 'router-id 3.3.3.3', 'network 198.51.100.4 0.0.0.3 area 0', 'network 203.0.113.0 0.0.0.255 area 0', 'end']],
+  ],
+  'cli-access-list': [
+    ['R1', ['configure terminal', 'access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255', 'access-list 110 permit ip any any', 'interface GigabitEthernet0/0/0', 'ip access-group 110 in', 'end']],
   ],
 };
 

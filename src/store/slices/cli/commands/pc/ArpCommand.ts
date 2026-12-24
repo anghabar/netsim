@@ -11,7 +11,8 @@ export class ArpCommand extends Command {
 
   canHandle(context: CommandContext): boolean {
     const isPc = context.device.vendor === 'PC' || context.device.model === 'PC';
-    return isPc && context.normalizedCommand.toLowerCase() === 'arp';
+    const cmd = context.normalizedCommand.toLowerCase();
+    return isPc && (cmd === 'arp' || cmd === 'arp -a');
   }
 
   validate(_context: CommandContext): { valid: boolean; error?: string } {

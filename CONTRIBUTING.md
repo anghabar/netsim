@@ -30,7 +30,7 @@ cd netsim
 # Install the JavaScript dependencies
 npm install
 
-# Build the WebAssembly core (before the first run and after changes in wasm-core/)
+# Build the WebAssembly engine (before the first run and after changes in wasm-core/)
 npm run build:wasm
 
 # Start the development server
@@ -56,7 +56,7 @@ Keep your branch up to date with `main` and keep each pull request focused on on
 
 ## Checks to run before opening a pull request
 
-Run all of these locally. Every one must finish without errors.
+Run all of these locally. The type checks, the unit tests and the Rust tests must finish without errors. `npm run lint` is not clean yet: it reports warnings but no errors, and it fails on any warning, so CI runs it as advisory. A change should not add new warnings to the files it touches.
 
 ```bash
 # Lint (warnings are treated as errors)
@@ -71,9 +71,12 @@ npx tsc --noEmit -p tsconfig.vitest.json
 # Unit tests
 npx vitest run
 
-# Rust core tests
+# Rust engine tests (the engine is built with the app; the simulation itself is TypeScript, in src/)
 cargo test --manifest-path wasm-core/Cargo.toml
 ```
+
+New to the project? [Your first lab](docs/your-first-lab.md) walks you through the
+setup and a lab that passes its tests.
 
 `npm run typecheck` and `npm test` are the package scripts for the type checks and the unit tests.
 

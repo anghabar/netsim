@@ -73,6 +73,9 @@ pub struct PortConfig {
     pub subnet_mask: Option<u8>,
     pub enabled: bool,
     pub description: Option<String>,
+    /// IPv6 interface entries as typed, e.g. "2001:db8::1/64" or "enable". Missing in older topologies.
+    #[serde(default)]
+    pub ipv6_addresses: Option<Vec<String>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -101,6 +104,12 @@ pub struct NetworkDevice {
     pub ospf_enabled: Option<bool>,
     pub bgp_enabled: Option<bool>,
     pub dhcp_enabled: Option<bool>,
+    /// `ipv6 unicast-routing` on a router. Missing in older topologies.
+    #[serde(default)]
+    pub ipv6_unicast_routing: Option<bool>,
+    /// IPv6 static routes as typed, e.g. "2001:db8:2::/64 2001:db8:12::2".
+    #[serde(default)]
+    pub ipv6_routes: Option<Vec<String>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

@@ -39,7 +39,7 @@ If you are unsure whether something is a security problem, report it privately a
 - **Script or markup injection** through anything the application renders: device names, CLI output, lab content, imported files, pasted text or values read back from browser storage.
 - **Object-property injection (for example via `__proto__`) or code execution** triggered by imported files, clipboard content or stored data.
 - **Data leaving the browser.** Any network request that carries topology, configuration or usage data, and any form of telemetry, breaks the project's privacy promise and is handled as a vulnerability.
-- **Saved state that breaks the application.** Crafted input (a file, a lab, a command) that is persisted and leaves the application unusable on the next load, or that makes the WebAssembly core misbehave beyond a single failed command.
+- **Saved state that breaks the application.** Crafted input (a file, a lab, a command) that is persisted and leaves the application unusable on the next load, or that makes the WebAssembly engine misbehave beyond a single failed command.
 - **Downloads and exports** that use unsanitised file names or include data the user was not told about.
 - **Supply chain.** Malicious or vulnerable dependencies that end up in the shipped bundle, and weaknesses in this repository's build scripts, container file or CI workflows.
 
