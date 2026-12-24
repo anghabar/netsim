@@ -100,6 +100,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 30,
     summary: 'Let a workstation reach a server on one service only, by combining a permit rule and a deny rule in the right order.',
   },
+  {
+    id: 'nat-pat-small-office',
+    title: 'Internet access with PAT',
+    level: 'intermediate',
+    minutes: 25,
+    summary: 'Let a small office with private addresses reach a server outside the network by translating its addresses on the router.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';
