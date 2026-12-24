@@ -1,4 +1,4 @@
-import { FitOnReplace } from './FitOnReplace';
+import { FitOnNewDevice } from './FitOnNewDevice';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
 import { Suspense, lazy, useState, useCallback } from 'react';
 import ReactFlow, { Background, Controls, MiniMap, ReactFlowProvider } from 'reactflow';
@@ -194,7 +194,7 @@ export default function SimulatorCanvas({
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
-                    <FitOnReplace ids={devices.map((d: { id: string }) => d.id).join(' ')} />
+                    <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
                     {devices.length === 0 && <EmptyCanvasHint />}
                     <Background
                         color="#ffffff"
