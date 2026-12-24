@@ -30,4 +30,12 @@ describe('console commands', () => {
     await type('vlan batch 10');
     expect(read().vlans).toContain(10);
   });
+
+  it('shows the output again when the same command is repeated', async () => {
+    const { type, read } = openSwitch();
+    await type('display vlan');
+    const once = read().consoleLogs.length;
+    await type('display vlan');
+    expect(read().consoleLogs.length - once).toBe(once - 1);
+  });
 });

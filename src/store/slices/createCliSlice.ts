@@ -150,8 +150,9 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
 
             if (result.device) {
               newDev = { ...result.device };
-              // Ensure we don't duplicate logs if the command already appended them
-              if (!newDev.consoleLogs.includes(result.output[result.output.length - 1])) {
+              // Ensure we don't duplicate logs if the command already appended them.
+              // Compare lengths: the same line can be on screen from an earlier command.
+              if (newDev.consoleLogs.length <= state.devices[devIndex].consoleLogs.length) {
                 newDev.consoleLogs = [...newDev.consoleLogs, ...result.output];
               }
             } else {
