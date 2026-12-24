@@ -13,6 +13,13 @@ describe('interface names', () => {
     },
   );
 
+  it('moves from one interface to another without quitting', async () => {
+    const device = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const built = { devices: [device], cables: [] };
+    await typeCommands(built, device.hostname, ['system-view', 'interface GE0/0/1', 'interface GE0/0/2']);
+    expect(device.cliState.currentInterfaceId).toBe(device.ports[1].id);
+  });
+
   it('still refuses a port that does not exist', async () => {
     const device = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
     const built = { devices: [device], cables: [] };

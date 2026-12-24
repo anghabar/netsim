@@ -16,7 +16,7 @@ export class InterfaceCommand extends Command {
   readonly name = 'interface';
   readonly description = 'Enter interface configuration view';
   readonly aliases = ['int'];
-  readonly requiredView = ['system-view'];
+  readonly requiredView = ['system-view', 'interface-view'];
 
   canHandle(context: CommandContext): boolean {
     const cmd = context.args[0]?.toLowerCase();
