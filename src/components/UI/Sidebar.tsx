@@ -17,6 +17,8 @@ import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { cn } from '../../utils/cn';
 import { isActivationKey, openCategory, SIDEBAR_FRAME, startsCollapsed } from '../../utils/sidebarRules';
 import { Input } from './Input';
+import { FEW_COMMANDS_LABEL, hasFewCommands } from '../../utils/fewCommands';
+import type { SwitchModel } from '../../types/NetworkTypes';
 
 /** Tab ids the simulator shell may pass; the sidebar renders 'devices' and 'quick'. */
 export type SidebarTabId = 'quick' | 'devices' | 'labs' | 'status' | 'storage' | 'documentation';
@@ -389,6 +391,9 @@ export default function Sidebar(props: SidebarProps) {
                           <div className="flex-1 min-w-0">
                             <div className="text-xs font-black text-zinc-200 group-hover:text-white truncate uppercase tracking-tight">{device.label}</div>
                             <div className="text-[9px] text-zinc-500 group-hover:text-netsim-cyan font-medium">{device.model}</div>
+                            {hasFewCommands({ vendor: 'NetSim', model: device.model as SwitchModel }) && (
+                              <div className="text-[9px] font-bold text-amber-400">{FEW_COMMANDS_LABEL}</div>
+                            )}
                           </div>
                           <div className="flex flex-col items-center">
                             <Plus size={14} className="text-zinc-500 group-hover:text-netsim-cyan" />

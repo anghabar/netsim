@@ -1,4 +1,5 @@
 import { isIosStyle, viewName } from '../utils/viewText';
+import { FEW_COMMANDS_LABEL, hasFewCommands } from '../utils/fewCommands';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { getVendorBaseSuggestions, getVendorProfile } from '../utils/cliProfiles';
@@ -412,6 +413,9 @@ export default function Console() {
                 <span className="text-[9px] font-bold border border-white/10 px-2 py-0.5 rounded-full">{activeDevice.vendor.toUpperCase()} PLATFORM</span>
               </div>
               <div className="flex flex-col gap-1 text-[10px]">
+                {hasFewCommands(activeDevice) && (
+                  <p className="text-amber-400 font-bold">{FEW_COMMANDS_LABEL}: this console accepts only a few commands. Use a Huawei or Cisco device to practise.</p>
+                )}
                 <p className="opacity-80">CONNECTED: <span className="text-white">{new Date().toLocaleString()}</span></p>
                 <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help.</p>
               </div>
