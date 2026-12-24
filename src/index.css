@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The theme lives in the config file; Tailwind 4 only reads it through this line. */
+@config "../tailwind.config.js";
 @import "./styles/animations.css";
 
 /* ===== CSS CUSTOM PROPERTIES ===== */

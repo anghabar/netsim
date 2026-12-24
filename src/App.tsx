@@ -126,7 +126,7 @@ function Simulator() {
               className={cn(
                 "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2",
                 viewMode === 'physical'
-                  ? "bg-netsim-purple text-white shadow-neon-purple/40 scale-105"
+                  ? "bg-netsim-purple text-black shadow-neon-purple/40 scale-105"
                   : "text-zinc-500 hover:text-white hover:bg-white/5"
               )}
             >
