@@ -4,7 +4,7 @@ import type { NetworkDevice } from '../types/NetworkTypes';
 export const CARD_WIDTH = { host: 280, router: 560, switch: 640, switchSfp: 820, switchWide: 880 } as const;
 
 /** Heights as rendered in the browser. A card takes its height from its content. */
-export const CARD_HEIGHT = { host: 394, router: 323, switch: 426 } as const;
+export const CARD_HEIGHT = { host: 374, router: 323, switch: 426 } as const;
 
 /** Copper ports are drawn in stacks of this size. A third stack makes the card wider. */
 export const PORTS_PER_STACK = 12;
