@@ -41,12 +41,14 @@ describe('the running configuration shows what was typed', () => {
       ' description uplink',
       ' ip address 192.0.2.1 255.255.255.0',
       'ip route 198.51.100.0 255.255.255.0 192.0.2.2',
-      'ospf 1 area 0 network 192.0.2.0 0.0.0.255',
+      'router ospf 1',
+      ' network 192.0.2.0 0.0.0.255 area 0',
     ]) expect(router).toContain(line);
 
     await typeCommands(built, 'SW1', [
       'configure terminal',
       'vlan 10',
+      'exit',
       'interface GE0/0/1',
       'switchport mode access',
       'switchport access vlan 10',

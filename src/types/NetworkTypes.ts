@@ -17,6 +17,7 @@ export type LinkStatus = 'up' | 'down';
 export type PortMode = 'access' | 'trunk' | 'hybrid' | 'routed';
 export type CliView =
   | 'user-view' | 'system-view' | 'interface-view' | 'bgp-view' | 'pool-view'
+  | 'ospf-view' | 'vlan-view'
   | 'zone-view' | 'aaa-view' | 'acl-view'
   // Security Policy Views
   | 'security-policy-view' | 'security-rule-view'

@@ -1,0 +1,92 @@
+{
+  "formatVersion": 1,
+  "id": "cli-vlans-trunk",
+  "title": "VLANs and a trunk between two switches",
+  "level": "beginner",
+  "minutes": 25,
+  "summary": "Create two VLANs on two switches, put each PC port in its VLAN and carry both VLANs over one trunk.",
+  "objectives": [
+    "Create VLANs on each switch",
+    "Put access ports into a VLAN",
+    "Allow the VLANs on a trunk and check which PCs can reach each other"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "SW1", "model": "Cisco-Catalyst-2960L" },
+      { "name": "SW2", "model": "Cisco-Catalyst-2960L" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" },
+      { "name": "PC3", "model": "PC" }
+    ],
+    "links": [
+      { "from": "SW1:GE0/0/24", "to": "SW2:GE0/0/24" },
+      { "from": "SW1:GE0/0/1", "to": "PC1:eth0" },
+      { "from": "SW2:GE0/0/1", "to": "PC2:eth0" },
+      { "from": "SW2:GE0/0/2", "to": "PC3:eth0" }
+    ],
+    "ports": [
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.11", "prefix": 24 },
+      { "device": "PC2", "port": "eth0", "ip": "192.0.2.12", "prefix": 24 },
+      { "device": "PC3", "port": "eth0", "ip": "192.0.2.13", "prefix": 24 }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "create-vlans",
+      "title": "Create VLAN 10 and VLAN 20 on both switches",
+      "description": "Each switch needs VLAN 10 and VLAN 20. A name is optional: this simulator does not keep names, so the names are not checked.",
+      "hints": [
+        "Enter the VLAN with vlan 10, then leave it with exit.",
+        "Example on SW1: configure terminal, vlan 10, exit, vlan 20, exit"
+      ],
+      "criteria": [
+        { "type": "vlan-exists", "device": "SW1", "vlan": 10, "label": "SW1 has VLAN 10" },
+        { "type": "vlan-exists", "device": "SW1", "vlan": 20, "label": "SW1 has VLAN 20" },
+        { "type": "vlan-exists", "device": "SW2", "vlan": 10, "label": "SW2 has VLAN 10" },
+        { "type": "vlan-exists", "device": "SW2", "vlan": 20, "label": "SW2 has VLAN 20" }
+      ]
+    },
+    {
+      "id": "access-ports",
+      "title": "Put each PC port in its VLAN",
+      "description": "PC1 and PC2 belong to VLAN 10. PC3 belongs to VLAN 20. Make each PC port an access port in the right VLAN.",
+      "hints": [
+        "Select the port: interface GigabitEthernet0/0/1, then switchport mode access.",
+        "Put it in the VLAN: switchport access vlan 10"
+      ],
+      "criteria": [
+        { "type": "port-access-vlan", "device": "SW1", "port": "GE0/0/1", "vlan": 10, "label": "SW1 port GE0/0/1 (PC1) is in VLAN 10" },
+        { "type": "port-access-vlan", "device": "SW2", "port": "GE0/0/1", "vlan": 10, "label": "SW2 port GE0/0/1 (PC2) is in VLAN 10" },
+        { "type": "port-access-vlan", "device": "SW2", "port": "GE0/0/2", "vlan": 20, "label": "SW2 port GE0/0/2 (PC3) is in VLAN 20" }
+      ]
+    },
+    {
+      "id": "configure-trunk",
+      "title": "Carry both VLANs over the link between the switches",
+      "description": "Make the port GE0/0/24 on each switch a trunk that allows VLAN 10 and VLAN 20.",
+      "hints": [
+        "Set the mode first: switchport mode trunk",
+        "Allow the VLANs with a list: switchport trunk allowed vlan 10,20"
+      ],
+      "criteria": [
+        { "type": "trunk-allows", "device": "SW1", "port": "GE0/0/24", "vlan": 10, "label": "SW1 trunk carries VLAN 10" },
+        { "type": "trunk-allows", "device": "SW1", "port": "GE0/0/24", "vlan": 20, "label": "SW1 trunk carries VLAN 20" },
+        { "type": "trunk-allows", "device": "SW2", "port": "GE0/0/24", "vlan": 10, "label": "SW2 trunk carries VLAN 10" },
+        { "type": "trunk-allows", "device": "SW2", "port": "GE0/0/24", "vlan": 20, "label": "SW2 trunk carries VLAN 20" }
+      ]
+    },
+    {
+      "id": "verify-isolation",
+      "title": "Check which PCs share a VLAN",
+      "description": "PC1 and PC2 are in the same VLAN and must reach each other. PC1 and PC3 are in different VLANs and must not reach each other.",
+      "hints": [
+        "If PC1 cannot reach PC2, check that both access ports and the trunk allow VLAN 10.",
+        "If PC1 can reach PC3, a port still sits in VLAN 1: check the access VLAN of each port."
+      ],
+      "criteria": [
+        { "type": "l2-reachable", "a": "PC1", "b": "PC2", "expected": true, "label": "PC1 reaches PC2 (same VLAN)" },
+        { "type": "l2-reachable", "a": "PC1", "b": "PC3", "expected": false, "label": "PC1 does not reach PC3 (different VLAN)" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "formatVersion": 1,
+  "id": "cli-routing-between-vlans",
+  "title": "Routing between VLANs on a layer 3 switch",
+  "level": "intermediate",
+  "minutes": 25,
+  "summary": "Put two PCs in different VLANs, then give the switch a VLAN interface in each VLAN so the PCs can reach each other.",
+  "objectives": [
+    "Create VLANs and put access ports in them",
+    "Give each VLAN interface an address",
+    "Check that the PCs reach each other through the switch"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "SW1", "model": "Cisco-Catalyst-9300" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" }
+    ],
+    "links": [
+      { "from": "SW1:GE0/0/1", "to": "PC1:eth0" },
+      { "from": "SW1:GE0/0/2", "to": "PC2:eth0" }
+    ],
+    "ports": [
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.10", "prefix": 24, "gateway": "192.0.2.1" },
+      { "device": "PC2", "port": "eth0", "ip": "198.51.100.10", "prefix": 24, "gateway": "198.51.100.1" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "vlans-and-ports",
+      "title": "Create the VLANs and put each PC in its own VLAN",
+      "description": "Create VLAN 10 and VLAN 20. PC1 belongs to VLAN 10 on port GE0/0/1, and PC2 belongs to VLAN 20 on port GE0/0/2.",
+      "hints": [
+        "Create each VLAN with vlan 10, then exit.",
+        "Make each port an access port, then choose its VLAN: switchport access vlan 10"
+      ],
+      "criteria": [
+        { "type": "vlan-exists", "device": "SW1", "vlan": 10, "label": "SW1 has VLAN 10" },
+        { "type": "vlan-exists", "device": "SW1", "vlan": 20, "label": "SW1 has VLAN 20" },
+        { "type": "port-access-vlan", "device": "SW1", "port": "GE0/0/1", "vlan": 10, "label": "GE0/0/1 (PC1) is in VLAN 10" },
+        { "type": "port-access-vlan", "device": "SW1", "port": "GE0/0/2", "vlan": 20, "label": "GE0/0/2 (PC2) is in VLAN 20" }
+      ]
+    },
+    {
+      "id": "vlan-interfaces",
+      "title": "Give each VLAN an address on the switch",
+      "description": "The PCs use the switch as their gateway. Give the VLAN 10 interface the address 192.0.2.1 and the VLAN 20 interface the address 198.51.100.1, both with a mask of 255.255.255.0.",
+      "hints": [
+        "Select the VLAN interface: interface vlan 10",
+        "Set the address: ip address 192.0.2.1 255.255.255.0, then no shutdown"
+      ],
+      "criteria": [
+        { "type": "vlanif-address", "device": "SW1", "vlan": 10, "address": "192.0.2.1", "prefix": 24, "label": "VLAN 10 interface has 192.0.2.1/24" },
+        { "type": "vlanif-address", "device": "SW1", "vlan": 20, "address": "198.51.100.1", "prefix": 24, "label": "VLAN 20 interface has 198.51.100.1/24" }
+      ]
+    },
+    {
+      "id": "verify-routing",
+      "title": "Ping across the VLANs",
+      "description": "PC1 and PC2 are in different VLANs. Check that they can ping each other in both directions.",
+      "hints": [
+        "If the ping fails, check the VLAN of each port and the address of each VLAN interface."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "198.51.100.10", "label": "PC1 pings PC2 (198.51.100.10)" },
+        { "type": "ip-reachable", "from": "PC2", "address": "192.0.2.10", "label": "PC2 pings PC1 (192.0.2.10)" }
+      ]
+    }
+  ]
+}

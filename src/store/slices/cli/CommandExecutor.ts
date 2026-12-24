@@ -63,6 +63,7 @@ import { ArubaRouterOspfCommand, ArubaOspfNetworkCommand, ArubaOspfRouterIdComma
 import { MikroTikIpRouteAddCommand, MikroTikIpRoutePrintCommand, MikroTikIpRouteRemoveCommand } from './commands/system/MikroTikIpRouteCommand';
 import { MikroTikOspfInstanceAddCommand, MikroTikOspfNetworkAddCommand, MikroTikOspfInstancePrintCommand, MikroTikOspfNeighborPrintCommand, MikroTikOspfInterfaceAddCommand } from './commands/system/MikroTikOspfCommand';
 import { BgpCommand, PeerCommand, NetworkCommand, RouterIdCommand, PreferenceCommand, EvpnCommand } from './commands/bgp/index';
+import { IOS_COMMANDS } from './commands/ios/IosCommands';
 
 // Register core commands
 export function initializeCommandRegistry(): void {
@@ -128,6 +129,9 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new MikroTikOspfInstancePrintCommand());
     globalCommandRegistry.register(new MikroTikOspfNeighborPrintCommand());
     globalCommandRegistry.register(new MikroTikOspfInterfaceAddCommand());
+
+    // Register the Cisco profile's own commands (router ospf, vlan, access lists)
+    IOS_COMMANDS.forEach(command => globalCommandRegistry.register(command));
 
     // Register new display commands
     globalCommandRegistry.register(new DisplayVlanCommand());

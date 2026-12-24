@@ -8,11 +8,31 @@ import { ipv6GlobalLines, ipv6InterfaceLines } from '../../../features/ipv6/doma
 import { natGlobalLines, natInterfaceLines } from '../../../features/nat/domain/natFormat';
 import { aclLines, ospfLines, portFeatureLines, stpLines } from './configLines';
 import { prefixToMask } from '../../../utils/ipv4';
+import { isRecord } from '../../../utils/guards';
+import { describeAddress } from './commands/ios/IosCommands';
 
 /**
  * Generate CLI prompt based on device state and view
  */
+/** Prompts of a Cisco device in its modes (the simulator has no enable password, so user mode is privileged). */
+const ciscoPrompt = (dev: NetworkDevice): string | undefined => {
+  switch (dev.cliState.view) {
+    case 'user-view': return `${dev.hostname}#`;
+    case 'system-view': return `${dev.hostname}(config)#`;
+    case 'interface-view': return `${dev.hostname}(config-if)#`;
+    case 'pool-view': return `${dev.hostname}(config-dhcp)#`;
+    case 'ospf-view':
+    case 'bgp-view': return `${dev.hostname}(config-router)#`;
+    case 'vlan-view': return `${dev.hostname}(config-vlan)#`;
+    default: return undefined;
+  }
+};
+
 export const getPrompt = (dev: NetworkDevice): string => {
+  if (dev.vendor === 'Cisco') {
+    const cisco = ciscoPrompt(dev);
+    if (cisco) return cisco;
+  }
   if (dev.cliState.view === 'user-view') return `<${dev.hostname}>`;
   if (dev.cliState.view === 'system-view') return `[${dev.hostname}]`;
   if (dev.cliState.view === 'interface-view') {
@@ -20,6 +40,8 @@ export const getPrompt = (dev: NetworkDevice): string => {
     return `[${dev.hostname}-${iface?.name ?? 'Interface'}]`;
   }
   if (dev.cliState.view === 'pool-view') return `[${dev.hostname}-ip-pool-${dev.cliState.currentPoolName}]`;
+  if (dev.cliState.view === 'ospf-view') return `[${dev.hostname}-router-ospf]`;
+  if (dev.cliState.view === 'vlan-view') return `[${dev.hostname}-vlan]`;
   return `<${dev.hostname}>`;
 };
 
@@ -30,23 +52,31 @@ const CISCO_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^exit$/i, 'quit'],
   [/^switchport\s+mode\s+(access|trunk)$/i, 'port link-type $1'],
   [/^switchport\s+access\s+vlan\s+/i, 'port default vlan '],
-  [/^switchport\s+trunk\s+allowed\s+vlan\s+(?:add\s+)?/i, 'port trunk allow-pass vlan '],
+  [/^spanning-tree\s+mode\s+rapid-pvst$/i, 'stp mode rstp'],
+  [/^spanning-tree\s+mode\s+pvst$/i, 'stp mode stp'],
+  [/^spanning-tree\s+mode\s+mst$/i, 'stp mode mstp'],
   [/^no\s+shutdown$/i, 'undo shutdown'],
   [/^no\s+ip\s+route\s+(?=\d)/i, 'undo ip route-static '],
 ];
+
+/** Short words of the Cisco console, written in full before the lookups below. */
+const CISCO_WORDS: Record<string, string> = { sh: 'show', conf: 'configure' };
 
 /**
  * Normalize command input using vendor-specific aliases
  */
 export const normalizeCommand = (cmd: string, profile: CliVendorProfile): string => {
-  const trimmed = cmd.trim();
+  let trimmed = cmd.trim();
   if (!trimmed) return '';
-  const lower = trimmed.toLowerCase();
   if (profile.id === 'cisco') {
     for (const [pattern, replacement] of CISCO_SPELLINGS) {
       if (pattern.test(trimmed)) return trimmed.replace(pattern, replacement);
     }
+    const [first, ...rest] = trimmed.split(/\s+/);
+    const full = CISCO_WORDS[first.toLowerCase()];
+    if (full) trimmed = [full, ...rest].join(' ');
   }
+  const lower = trimmed.toLowerCase();
   if (profile.aliases[lower]) {
     return profile.aliases[lower];
   }
@@ -138,6 +168,16 @@ export const formatCiscoIpInterfaceBrief = (dev: NetworkDevice): string[] => {
 /**
  * Format Cisco IP route output
  */
+/** The network of an address for a prefix length, as dotted text. */
+const networkOf = (ip: string, prefix: number): string => {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some(part => Number.isNaN(part))) return ip;
+  const value = ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
+  const mask = prefix <= 0 ? 0 : (0xffffffff << (32 - Math.min(prefix, 32))) >>> 0;
+  const network = (value & mask) >>> 0;
+  return [24, 16, 8, 0].map(shift => (network >>> shift) & 255).join('.');
+};
+
 export const formatCiscoIpRoute = (dev: NetworkDevice): string[] => {
   const lines: string[] = [];
   const defaultRoute = dev.routingTable?.find(r => r.mask === 0);
@@ -148,12 +188,60 @@ export const formatCiscoIpRoute = (dev: NetworkDevice): string[] => {
   lines.push('Destination        Gateway           Flags Metric LocPrf Weight Path');
   (dev.routingTable || []).forEach(route => {
     const code = route.proto === 'OSPF' ? 'O' : route.proto === 'Static' ? 'S' : 'C';
-    const dest = `${route.destination}/${route.mask}`;
+    const dest = `${networkOf(route.destination, route.mask)}/${route.mask}`;
+    if (route.proto === 'Direct') {
+      const port = dev.ports.find(p => p.id === route.interface);
+      lines.push(`C ${dest.padEnd(18)} is directly connected, ${port?.name ?? route.interface}`);
+      return;
+    }
     const gateway = route.nextHop.padEnd(15);
     lines.push(`${code} ${dest.padEnd(17)} ${gateway} ${route.pre.toString().padEnd(6)} ${route.cost.toString().padEnd(3)} ${route.nextHop}`);
   });
   if (!dev.routingTable?.length) {
     lines.push('No routing entries.');
+  }
+  return lines;
+};
+
+/** OSPF as the Cisco running configuration writes it. */
+const ciscoOspfLines = (dev: NetworkDevice): string[] => {
+  if (!dev.ospfEnabled) return [];
+  const lines = ['router ospf 1'];
+  if (dev.routerId) lines.push(` router-id ${dev.routerId}`);
+  for (const entry of dev.ospfLsdb ?? []) {
+    if (isRecord(entry) && entry.type === 'network' && typeof entry.network === 'string' && typeof entry.wildcard === 'string') {
+      lines.push(` network ${entry.network} ${entry.wildcard} area ${String(entry.area ?? 0)}`);
+    }
+  }
+  return lines;
+};
+
+/** Extended access lists as the Cisco running configuration writes them, one list after another. */
+const ciscoAccessLines = (dev: NetworkDevice): string[] => {
+  const templates = (dev.aclRules ?? []).filter(rule => !rule.interfaceId);
+  const numbers = [...new Set(templates.map(rule => /^acl-(\d+)$/.exec(rule.name ?? '')?.[1]))]
+    .filter((number): number is string => number !== undefined)
+    .map(Number)
+    .sort((a, b) => a - b);
+  return numbers.flatMap(number =>
+    templates
+      .filter(rule => rule.name === `acl-${number}`)
+      .map(rule => {
+        const proto = rule.protocol === 'any' ? 'ip' : rule.protocol;
+        const eq = rule.dstPort !== undefined ? ` eq ${rule.dstPort}` : '';
+        return `access-list ${number} ${rule.action} ${proto} ${describeAddress(rule.srcCidr)} ${describeAddress(rule.dstCidr)}${eq}`;
+      }),
+  );
+};
+
+/** The access groups applied to one port, as interface lines. */
+const ciscoAccessGroupLines = (dev: NetworkDevice, portId: string): string[] => {
+  const lines: string[] = [];
+  for (const rule of dev.aclRules ?? []) {
+    const number = /^acl-(\d+)$/.exec(rule.name ?? '')?.[1];
+    if (rule.interfaceId !== portId || number === undefined) continue;
+    const line = ` ip access-group ${number} ${rule.direction ?? 'in'}`;
+    if (!lines.includes(line)) lines.push(line);
   }
   return lines;
 };
@@ -185,6 +273,7 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
       if (port.config.allowedVlans?.length) lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
     }
     if (port.config.ipAddress) lines.push(` ip address ${port.config.ipAddress} ${mask(port.config.subnetMask)}`);
+    lines.push(...ciscoAccessGroupLines(dev, port.id));
     lines.push(...portFeatureLines(port));
     lines.push(...ipv6InterfaceLines(port));
     lines.push(...natInterfaceLines(dev.ipNat, port.id));
@@ -201,7 +290,7 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
     rest.push(`ip route ${r.destination} ${mask(r.mask)} ${r.nextHop}${r.pre !== undefined && r.pre !== 1 ? ` ${r.pre}` : ''}`);
   }
   if (dev.defaultGateway && dev.type !== 'PC') rest.push(`ip default-gateway ${dev.defaultGateway}`);
-  rest.push(...ospfLines(dev), ...aclLines(dev));
+  rest.push(...ciscoOspfLines(dev), ...ciscoAccessLines(dev));
   if (rest.length) lines.push('', ...rest);
   lines.push(...ipv6GlobalLines(dev));
 

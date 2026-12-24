@@ -26,7 +26,7 @@ const lab = readLab('nat-pat-small-office');
 const fresh = (): Built => buildLab(lab);
 
 const r1 = (built: Built) => built.devices.find((d) => d.hostname === 'R1')!;
-const body = (lines: string[]): string[] => lines.filter((l) => !l.startsWith('<R1> ') && !l.startsWith('[R1] '));
+const body = (lines: string[]): string[] => lines.filter((l) => !/^(<R1> |\[R1\] |R1(\([a-z-]+\))?[#>] )/.test(l));
 
 describe('lab: internet access with PAT', () => {
   it('is unsolved before any NAT command', () => {
