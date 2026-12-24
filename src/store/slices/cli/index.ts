@@ -13,7 +13,6 @@ export {
   formatCiscoIpRoute,
   formatCiscoRunningConfig,
   formatRunningConfig,
-  formatCiscoVersion,
   formatCiscoInterfaceStatusLines,
   formatCiscoQosHistory,
   formatStpFlags,

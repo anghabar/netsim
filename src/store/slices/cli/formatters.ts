@@ -314,14 +314,6 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
 };
 
 /**
- * Format Cisco version output
- */
-export const formatCiscoVersion = (): string[] => [
-  'Cisco IOS XE Software, Version 17.15',
-  'Copyright (c) 1986-2024 by Cisco Systems, Inc.'
-];
-
-/**
  * Format Cisco interface status lines
  */
 export const formatCiscoInterfaceStatusLines = (dev: NetworkDevice, filter?: string): string[] => {

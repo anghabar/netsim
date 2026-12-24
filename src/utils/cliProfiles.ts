@@ -28,6 +28,7 @@ const huaweiHelp: VendorHelpMap = {
     'ip pool <name>',
     'ip route-static <dest> <mask} <nexthop>',
     'ospf enable',
+    'undo network <ip> <wildcard>',
     'display ip interface brief',
     'display version',
     'display loopback-detect',
@@ -242,6 +243,7 @@ const ciscoHelp: VendorHelpMap = {
   'ospf-view': [
     'router-id <ip>',
     'network <ip> <wildcard> area <id>',
+    'no network <ip> <wildcard> area <id>',
     'exit',
     '?'
   ],
@@ -285,6 +287,8 @@ const ciscoAliases: Record<string, string> = {
   'show vlan brief': 'show vlan brief',
   'sh vlan br': 'show vlan brief',
   'show vlan br': 'show vlan brief',
+  'sh ver': 'show version',
+  'show ver': 'show version',
   'sh ip route': 'show ip route',
   'show ip ro': 'show ip route',
   'sh ip ro': 'show ip route',
