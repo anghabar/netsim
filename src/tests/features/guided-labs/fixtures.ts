@@ -167,8 +167,8 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   'ipv6-static-route': [
     ['PC1', ['ipv6 address 2001:db8:1::10/64', 'ipv6 gateway 2001:db8:1::1']],
     ['PC2', ['ipv6 address 2001:db8:2::10/64', 'ipv6 gateway 2001:db8:2::1']],
-    ['R1', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:1::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::1/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:2::/64 2001:db8:12::2', 'exit']],
-    ['R2', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:2::1/64', 'exit', 'configure terminal', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::2/64', 'exit', 'configure terminal', 'ipv6 route 2001:db8:1::/64 2001:db8:12::1', 'exit']],
+    ['R1', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:1::1/64', 'exit', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::1/64', 'exit', 'ipv6 route 2001:db8:2::/64 2001:db8:12::2', 'exit']],
+    ['R2', ['configure terminal', 'ipv6 unicast-routing', 'interface GE0/0/1', 'ipv6 address 2001:db8:2::1/64', 'exit', 'interface GE0/0/0', 'ipv6 address 2001:db8:12::2/64', 'exit', 'ipv6 route 2001:db8:1::/64 2001:db8:12::1', 'exit']],
   ],
   'ospf-single-area': [
     ['R1', ['system-view', 'ospf 1 router-id 1.1.1.1', 'ospf 1 area 0 network 192.0.2.0 0.0.0.3', 'ospf 1 area 0 network 203.0.113.0 0.0.0.127', 'return']],

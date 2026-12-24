@@ -54,8 +54,8 @@
       "title": "Turn on IPv6 routing and add the static routes",
       "description": "Enable IPv6 unicast routing on both routers. R1 needs a route to 2001:db8:2::/64 through 2001:db8:12::2. R2 needs a route to 2001:db8:1::/64 through 2001:db8:12::1.",
       "hints": [
-        "Routing is off until you type ipv6 unicast-routing in system view on each router.",
-        "An IPv6 static route is ipv6 route 2001:db8:2::/64 2001:db8:12::2 in system view."
+        "Routing is off until you type ipv6 unicast-routing in global configuration mode (after configure terminal) on each router.",
+        "An IPv6 static route is ipv6 route 2001:db8:2::/64 2001:db8:12::2, also in global configuration mode."
       ],
       "criteria": [
         { "type": "ipv6-route", "device": "R1", "prefix": "2001:db8:2::/64", "nextHop": "2001:db8:12::2", "label": "R1 has a route to 2001:db8:2::/64 via 2001:db8:12::2" },

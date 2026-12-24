@@ -34,7 +34,7 @@
     {
       "id": "create-vlans",
       "title": "Create VLAN 10 and VLAN 20 on both switches",
-      "description": "Each switch needs VLAN 10 and VLAN 20. A name is optional: this simulator does not keep names, so the names are not checked.",
+      "description": "Each switch needs VLAN 10 and VLAN 20. A name is optional and is not checked. To give one, type name Sales inside the VLAN; show vlan brief lists it.",
       "hints": [
         "Enter the VLAN with vlan 10, then leave it with exit.",
         "Example on SW1: configure terminal, vlan 10, exit, vlan 20, exit"
