@@ -1,6 +1,7 @@
 import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/NetworkTypes';
 import { deviceFactory } from '../../../store/slices/createTopologySlice';
 import { err, ok, type Result } from '../../../utils/guards';
+import { freePosition } from '../../../utils/topology/freePosition';
 import type { IdSource, RandomSource } from '../../../utils/runtime';
 import { canonicalPortName } from './network';
 import type { GuidedLab } from './types';
@@ -24,8 +25,8 @@ export function buildGuidedLabTopology(
 ): Result<{ devices: NetworkDevice[]; cables: NetworkCable[] }, SetupError> {
   const devices: NetworkDevice[] = [];
   const byName = new Map<string, NetworkDevice>();
-  lab.setup.devices.forEach((spec, index) => {
-    const device = deviceFactory(spec.model, { x: 150 + (index % 3) * 250, y: 150 + Math.floor(index / 3) * 200 }, deps);
+  lab.setup.devices.forEach((spec) => {
+    const device = deviceFactory(spec.model, freePosition(devices.map((d) => d.position)), deps);
     device.hostname = spec.name;
     devices.push(device);
     byName.set(spec.name, device);
