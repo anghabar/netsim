@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Handle, Position } from 'reactflow';
+import { Handle, Position, useStore } from 'reactflow';
 import { Trash2, Terminal, Monitor } from 'lucide-react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { OspfBadge } from './Network/OspfBadge';
@@ -8,6 +8,7 @@ import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { cardWidth, PORTS_PER_STACK } from '../utils/cardSize';
+import { nameFontSize, zoomTier } from '../utils/cardName';
 
 type PortBlockProps = {
   label: string;
@@ -63,6 +64,22 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
   const modelLabel = isRouter ? 'Layer 3 Router' : isPC ? 'Host Node' : 'Layer 3 Switch';
   const nodeWidth = cardWidth(data);
+  // A string, so the card renders again only when a threshold is crossed.
+  const tier = useStore((state) => zoomTier(state.transform[2]));
+  const hideDetail = tier === 'far' || tier === 'farthest';
+  const name = (data?.hostname || 'anonymous').toUpperCase();
+  // A host card is too narrow for a large name in its header, so it goes in the body.
+  const nameInBody = isPC && tier !== 'near';
+  const headerRoom = nodeWidth - 280 - (hasAlarm ? 70 : 0) - (needsPoE ? 60 : 0) - (data.ospfEnabled ? 50 : 0);
+  const headerNameStyle =
+    tier === 'near' || isPC
+      ? undefined
+      : {
+          fontSize: Math.max(14, nameFontSize(tier, name.length, headerRoom)),
+          lineHeight: '14px',
+          maxWidth: headerRoom,
+          top: hideDetail ? 10 : 0,
+        };
 
   return (
     <div
@@ -71,6 +88,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         'relative rounded-[1.5rem] overflow-hidden group',
         'glass-panel-dark border border-white/10 shadow-[0_40px_100px_rgba(0,0,0,0.8)]',
         'transition-all duration-500 ease-out',
+        hideDetail && 'node-zoomed-out',
         'hover:shadow-[0_50px_120px_rgba(0,0,0,0.9),0_0_50px_rgba(41,217,255,0.05)]',
         'hover:scale-[1.01]',
         data.selected && 'ring-2 ring-netsim-cyan shadow-neon-cyan/20 scale-[1.02]'
@@ -98,10 +116,16 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           <div className="h-8 w-px bg-white/5" />
 
           <div className="flex flex-col">
-            <h3 className="text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors">
-              {(data?.hostname || 'anonymous').toUpperCase()}
+            <h3
+              className={cn(
+                'relative whitespace-nowrap overflow-x-clip text-white font-black text-sm tracking-tight leading-none group-hover:text-netsim-cyan transition-colors',
+                nameInBody && 'invisible'
+              )}
+              style={headerNameStyle}
+            >
+              {name}
             </h3>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="node-detail flex items-center gap-2 mt-1">
               <span className="text-[9px] font-black text-white/40 uppercase tracking-[0.2em]">{modelLabel}</span>
               <Badge variant={isRouter ? 'purple' : 'cyan'} className="text-[8px] h-4 px-1.5 font-black uppercase">
                 {data.model}
@@ -114,7 +138,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           {hasAlarm && (
             <div className="flex items-center gap-1.5 px-2 py-1 bg-rose-500/10 border border-rose-500/20 rounded-full animate-pulse">
               <div className="w-1.5 h-1.5 bg-rose-500 rounded-full shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
-              <span className="text-[8px] font-black text-rose-400 uppercase tracking-tighter">Alarm</span>
+              <span className="node-detail text-[8px] font-black text-rose-400 uppercase tracking-tighter">Alarm</span>
             </div>
           )}
 
@@ -164,7 +188,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
                     : 'bg-emerald-500 shadow-[0_0_12px_rgba(52,211,153,0.8)]'
                   : 'bg-zinc-900 border border-white/5'
               )} />
-              <span className="text-[7px] font-black text-zinc-700 font-mono group-hover/led:text-zinc-500 transition-colors uppercase">{led}</span>
+              <span className="node-detail text-[7px] font-black text-zinc-700 font-mono group-hover/led:text-zinc-500 transition-colors uppercase">{led}</span>
             </div>
           ))}
         </div>
@@ -175,7 +199,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
             <div className="flex gap-6">
               <div className="flex-1 p-5 rounded-[1.5rem] bg-black/20 border border-white/5 relative overflow-hidden group/stack">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-white/5 to-transparent" />
-                <span className="text-[10px] font-black text-zinc-600 tracking-[0.2em] block mb-5 uppercase group-hover/stack:text-netsim-cyan transition-colors">Gigabit Access Fabric</span>
+                <span className="node-detail text-[10px] font-black text-zinc-600 tracking-[0.2em] block mb-5 uppercase group-hover/stack:text-netsim-cyan transition-colors">Gigabit Access Fabric</span>
                 <div className="grid grid-cols-2 gap-5">
                   {geBlocks.map((block) => (
                     <PortBlock
@@ -192,7 +216,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
               </div>
 
               <div className="w-44 p-5 rounded-[1.5rem] bg-netsim-cyan/5 border border-netsim-cyan/20 relative group/uplink">
-                <span className="text-[10px] font-black text-netsim-cyan tracking-[0.2em] block mb-5 uppercase opacity-60 group-hover/uplink:opacity-100 transition-opacity">10G Uplink</span>
+                <span className="node-detail text-[10px] font-black text-netsim-cyan tracking-[0.2em] block mb-5 uppercase opacity-60 group-hover/uplink:opacity-100 transition-opacity">10G Uplink</span>
                 <PortBlock
                   label="XGE Fibra"
                   columns={2}
@@ -209,7 +233,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
           {is24SfpOnly && (
             <div className="p-6 rounded-[2rem] bg-netsim-purple/5 border border-netsim-purple/20">
-              <span className="text-[11px] font-black text-netsim-purple tracking-[0.3em] uppercase block mb-6">Core Fabric / 24x10G SFP+ Platinum</span>
+              <span className="node-detail text-[11px] font-black text-netsim-purple tracking-[0.3em] uppercase block mb-6">Core Fabric / 24x10G SFP+ Platinum</span>
               <div className="flex flex-col gap-5">
                 {sfpBlocks.map(block => (
                   <PortBlock
@@ -229,12 +253,12 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
           {isRouter && (
             <div className="p-5 rounded-[2rem] bg-white/[0.03] border border-white/5">
-              <span className="text-[9px] font-black text-zinc-500 tracking-[0.2em] block mb-3 uppercase">Interfaces</span>
+              <span className="node-detail text-[9px] font-black text-zinc-500 tracking-[0.2em] block mb-3 uppercase">Interfaces</span>
               <div className="flex flex-wrap gap-4 bg-black/40 p-4 rounded-3xl border border-white/5">
                 {ports.map((p: any) => (
                   <div key={p.id} className="flex flex-col items-center gap-1">
                     <PortItem p={p} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === p.id} isSfp={p.type === 'SFP'} />
-                    <span className="text-[8px] font-mono text-zinc-400">{p.name}</span>
+                    <span className="node-detail text-[8px] font-mono text-zinc-400">{p.name}</span>
                   </div>
                 ))}
               </div>
@@ -242,11 +266,22 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           )}
 
           {isPC && (
-            <div className="py-8 px-6 text-center rounded-[2rem] bg-white/[0.03] border border-white/5 group/pc">
-              <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover/pc:bg-netsim-cyan/10 transition-colors">
+            <div className="relative py-8 px-6 text-center rounded-[2rem] bg-white/[0.03] border border-white/5 group/pc">
+              {nameInBody && (
+                // The header keeps the name for screen readers; this is the readable copy.
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-4 h-[108px] flex items-center justify-center">
+                  <span
+                    className="max-w-full truncate font-black tracking-tight text-white leading-tight"
+                    style={{ fontSize: nameFontSize(tier, name.length, 210) }}
+                  >
+                    {name}
+                  </span>
+                </div>
+              )}
+              <div className={cn(nameInBody && 'invisible', 'w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover/pc:bg-netsim-cyan/10 transition-colors')}>
                 <Monitor size={24} className="text-zinc-500 group-hover/pc:text-netsim-cyan transition-colors" />
               </div>
-              <span className="text-[10px] font-black text-zinc-600 tracking-[0.1em] block mb-4 uppercase">Direct Gigabit Uplink</span>
+              <span className={cn(nameInBody && 'invisible', 'text-[10px] font-black text-zinc-600 tracking-[0.1em] block mb-4 uppercase')}>Direct Gigabit Uplink</span>
               <div className="flex justify-center scale-150">
                 <PortItem p={rj45Ports[0]} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === rj45Ports[0]?.id} />
               </div>
@@ -257,7 +292,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
       {/* Equipment Footer Bar */}
       <div className="px-8 py-3 border-t border-white/5 flex justify-between items-center bg-black/40 relative">
-        <div className="flex gap-8">
+        <div className="node-detail flex gap-8">
           <div className="flex flex-col">
             <span className="text-[8px] font-black text-zinc-700 uppercase tracking-widest">MAC Identity</span>
             <span className="text-[10px] font-mono text-netsim-cyan font-bold">{(data?.macAddress || '00:00:00:00:00:00').toUpperCase()}</span>
@@ -284,7 +319,7 @@ export default NetworkNode;
 const PortBlock = memo(function PortBlock({ label, columns, ports, deviceId, onPortClick, selectedPort, isSfp = false }: PortBlockProps) {
   return (
     <div className="p-2 bg-black/40 rounded-lg border border-white/[0.03]">
-      <span className="text-[8px] text-zinc-500 font-bold block mb-1">{label}</span>
+      <span className="node-detail text-[8px] text-zinc-500 font-bold block mb-1">{label}</span>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {ports.map((p: any) => (
           <PortItem

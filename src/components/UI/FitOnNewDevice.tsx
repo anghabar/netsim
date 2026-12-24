@@ -9,7 +9,10 @@ export function FitOnNewDevice({ ids, miniMap }: { ids: string; miniMap: boolean
   const store = useStoreApi();
   const previous = useRef('');
   const hasMiniMap = useRef(miniMap);
-  hasMiniMap.current = miniMap;
+
+  useEffect(() => {
+    hasMiniMap.current = miniMap;
+  }, [miniMap]);
 
   useEffect(() => {
     const grew = topologyGrew(previous.current.split(' '), ids.split(' '));

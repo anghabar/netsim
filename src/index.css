@@ -645,6 +645,11 @@ body,
   color: white !important;
 }
 
+/* Zoomed out: texts too small to read are hidden; they keep their place. */
+.node-zoomed-out .node-detail {
+  visibility: hidden;
+}
+
 /* ===== KEYFRAMES ===== */
 @keyframes meshGradient {
 
