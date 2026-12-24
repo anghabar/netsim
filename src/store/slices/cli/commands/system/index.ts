@@ -7,12 +7,6 @@ export { OspfEnableCommand, OspfTimerCommand } from './OspfCommand.js';
 export { DhcpEnableCommand } from './DhcpEnableCommand.js';
 export { IpPoolCommand } from './IpPoolCommand.js';
 export { IpRouteStaticCommand } from './IpRouteStaticCommand.js';
-export {
-  NatShowCommand,
-  NatStaticAddCommand,
-  NatDynamicAddCommand,
-  NatRuleDeleteCommand
-} from './NatCommand.js';
 export { AclRuleAddCommand, AclRuleDeleteCommand } from './AclCommand.js';
 export {
   SaveCommand,

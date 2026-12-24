@@ -11,8 +11,6 @@ import type {
   LacpPartnerInfo,
   LacpPortState,
   LldpNeighbor,
-  NatRule,
-  NatSession,
   NetworkDevice,
   NetworkPort,
   OspfNeighbor,
@@ -353,33 +351,6 @@ const aclFields: Fields<AclRule> = {
   hits: num,
 };
 
-const natFields: Fields<NatRule> = {
-  id: text,
-  type: text,
-  name: text,
-  privateIp: text,
-  publicIp: text,
-  interfaceId: text,
-  protocol: text,
-  pat: bool,
-  publicPort: num,
-  privatePort: num,
-  hits: num,
-};
-
-const natSessionFields: Fields<NatSession> = {
-  id: text,
-  ruleId: text,
-  type: text,
-  privateIp: text,
-  privatePort: num,
-  publicIp: text,
-  publicPort: num,
-  protocol: text,
-  createdAt: num,
-  lastUsed: num,
-};
-
 const qosHistoryFields: Fields<QosHistoryEntry> = {
   id: text,
   timestamp: num,
@@ -476,12 +447,10 @@ const deviceFields: Omit<Fields<NetworkDevice>, 'securityState'> = {
   lldpNeighbors: list(object(lldpFields, ['id', 'localPort', 'remoteDevice', 'remotePort', 'capabilities'])),
   lastConfigSave: num,
   hasInternet: bool,
-  natRules: list(object(natFields, ['id', 'type'])),
   aclRules: list(object(aclFields, ['id', 'action', 'protocol', 'source', 'destination'])),
   dnsServers: strictList(text),
   // Rebuilt field by field by the NAT reader; a save from before NAT has none.
   ipNat: (value) => readIpNat(value) ?? BAD,
-  natSessions: list(object(natSessionFields, ['id', 'type', 'privateIp', 'protocol'])),
   qosHistory: list(object(qosHistoryFields, ['timestamp'])),
   startupConfigVersion: num,
   stpEnabled: bool,

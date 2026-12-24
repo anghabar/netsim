@@ -15,9 +15,7 @@ export {
   formatRunningConfig,
   formatCiscoVersion,
   formatCiscoInterfaceStatusLines,
-  formatCiscoNatLines,
   formatCiscoQosHistory,
-  formatHuaweiNatLines,
   formatStpFlags,
   formatStpCounters,
   expandPortRange,
@@ -47,10 +45,6 @@ export {
   recordQosUsage,
   applyQosLimit,
   // NAT functions
-  describeNatTranslation,
-  buildNatSession,
-  getNatRuleForOut,
-  analyzeNatPath
 } from './helpers.js';
 
 // Commands (Command Pattern)

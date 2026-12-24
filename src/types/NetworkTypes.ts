@@ -234,10 +234,8 @@ export interface NetworkDevice {
   lldpNeighbors?: LldpNeighbor[];
   lastConfigSave?: number;
   hasInternet?: boolean;
-  natRules?: NatRule[];
   aclRules?: AclRule[];
   dnsServers?: string[];
-  natSessions?: NatSession[];
   /** Cisco style NAT configuration and table (see src/features/nat). Absent on older saves. */
   ipNat?: IpNatState;
   qosHistory?: QosHistoryEntry[];
@@ -532,33 +530,6 @@ export interface AclRule {
   interfaceId?: string;
   direction?: string;
   hits?: number;
-}
-
-export interface NatRule {
-  id: string;
-  type: 'static' | 'dynamic';
-  name?: string;
-  privateIp?: string;
-  publicIp?: string;
-  interfaceId?: string;
-  protocol?: string;
-  pat?: boolean;
-  publicPort?: number;
-  privatePort?: number;
-  hits?: number;
-}
-
-export interface NatSession {
-  id: string;
-  ruleId?: string;
-  type: string;
-  privateIp: string;
-  privatePort?: number;
-  publicIp?: string;
-  publicPort?: number;
-  protocol: string;
-  createdAt: number;
-  lastUsed: number;
 }
 
 export interface QosHistoryEntry {

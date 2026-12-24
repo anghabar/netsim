@@ -6,8 +6,6 @@ import {
   NetworkDevice,
   NetworkCable,
   NetworkPort,
-  NatRule,
-  NatSession,
   QosHistoryEntry,
   AclRule
 } from '../../../types/NetworkTypes';
@@ -313,82 +311,4 @@ export const recordQosUsage = (
       }
     });
   });
-};
-
-// ============================================================
-// NAT Functions
-// ============================================================
-
-/**
- * Describe a NAT translation for output
- */
-export const describeNatTranslation = (rule: NatRule | undefined, srcIp: string): string | null => {
-  if (!rule) return null;
-  const base = `NAT ${rule.type} -> ${rule.publicIp} (${srcIp})`;
-  if (rule.privateIp) return `${base} for ${rule.privateIp}`;
-  if (rule.pat && rule.publicPort) return `${base} PAT port ${rule.publicPort}`;
-  return base;
-};
-
-/**
- * Build a NAT session from a rule and source IP
- */
-export const buildNatSession = (rule: NatRule, srcIp: string): NatSession => {
-  const now = Date.now();
-  const session: NatSession = {
-    id: generateUUID(),
-    ruleId: rule.id,
-    type: rule.type,
-    privateIp: srcIp,
-    privatePort: rule.privatePort,
-    publicIp: rule.publicIp,
-    publicPort: rule.publicPort ?? (rule.pat ? 50000 : undefined),
-    protocol: rule.protocol ?? 'any',
-    createdAt: now,
-    lastUsed: now
-  };
-  return session;
-};
-
-/**
- * Find NAT rule for outgoing traffic
- */
-export const getNatRuleForOut = (router: NetworkDevice | undefined, srcIp: string): NatRule | null => {
-  if (!router?.natRules?.length) return null;
-  return router.natRules.find(rule => {
-    if (rule.type === 'static' && rule.privateIp) {
-      return rule.privateIp === srcIp;
-    }
-    return rule.type === 'dynamic';
-  }) ?? null;
-};
-
-/**
- * Analyze NAT along a path
- */
-export const analyzeNatPath = (
-  path: string[],
-  devices: NetworkDevice[],
-  cables: NetworkCable[],
-  sourceId: string,
-  srcIp: string,
-  recordSession?: (routerId: string, session: NatSession) => void
-): { routerId: string; ruleId: string; message: string | null } | null => {
-  let current = sourceId;
-  for (const cableId of path) {
-    const cable = cables.find(c => c.id === cableId);
-    if (!cable) break;
-    const router = devices.find(d => d.id === current && d.natRules?.length);
-    if (router) {
-      const nat = getNatRuleForOut(router, srcIp);
-      if (nat) {
-        if (recordSession) {
-          recordSession(router.id, buildNatSession(nat, srcIp));
-        }
-        return { routerId: router.id, ruleId: nat.id, message: describeNatTranslation(nat, srcIp) };
-      }
-    }
-    current = cable.sourceDeviceId === current ? cable.targetDeviceId : cable.sourceDeviceId;
-  }
-  return null;
 };

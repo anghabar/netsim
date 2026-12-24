@@ -125,8 +125,6 @@ function fullTopology(): { devices: Json[]; cables: Json[] } {
     ospfLsdb: [{ type: 'network', network: '192.0.2.0', wildcard: '0.0.0.255', area: '0', advertisedBy: 'a' }],
     ospfTimers: { hello: 10, dead: 40, processId: 1 },
     lldpNeighbors: [{ id: '1', localPort: 'GE0/0/1', remoteDevice: 'b', remotePort: 'GE0/0/0', capabilities: 'R' }],
-    natRules: [{ id: 'nat-1', type: 'static', privateIp: '192.0.2.5', publicIp: '198.51.100.5' }],
-    natSessions: [{ id: 's-1', type: 'static', privateIp: '192.0.2.5', protocol: 'tcp', createdAt: 1, lastUsed: 2 }],
     aclRules: [{ id: 'acl-1', action: 'permit', protocol: 'any', source: 'any', destination: 'any', hits: 0 }],
     dnsServers: ['192.0.2.53'],
     qosHistory: [{ id: 'q-1', timestamp: 1700000000000, portName: 'GE0/0/1', note: 'limit 10Mbps' }],

@@ -5,7 +5,6 @@ import type {
   BridgeDomain,
   DhcpPool,
   EthTrunk,
-  NatRule,
   NetworkCable,
   NetworkDevice,
   NetworkPort,
@@ -283,20 +282,6 @@ const aclFields: Fields<AclRule> = {
   hits: num,
 };
 
-const natFields: Fields<NatRule> = {
-  id: short,
-  type: short,
-  name: short,
-  privateIp: short,
-  publicIp: short,
-  interfaceId: short,
-  protocol: short,
-  pat: bool,
-  publicPort: num,
-  privatePort: num,
-  hits: num,
-};
-
 const neighborFields: Fields<BgpNeighbor> = {
   ip: short,
   remoteAs: num,
@@ -364,7 +349,6 @@ const deviceFields: Fields<NetworkDevice> = {
   lldpNeighbors: null,
   lastConfigSave: null,
   hasInternet: bool,
-  natRules: list(object(natFields, ['id', 'type']), 256),
   aclRules: list(object(aclFields, ['id', 'action', 'protocol', 'source', 'destination']), 512),
   dnsServers: list(short, 16),
   // The NAT configuration travels; the table the traffic fills does not.
@@ -372,7 +356,6 @@ const deviceFields: Fields<NetworkDevice> = {
     const state = readIpNat(value);
     return state ? { ...state, translations: [] } : BAD;
   },
-  natSessions: null,
   qosHistory: null,
   startupConfigVersion: num,
   stpEnabled: bool,

@@ -251,42 +251,6 @@ export const formatCiscoInterfaceStatusLines = (dev: NetworkDevice, filter?: str
 };
 
 /**
- * Format Cisco NAT translations output
- */
-export const formatCiscoNatLines = (dev: NetworkDevice): string[] => {
-  const lines: string[] = [];
-  const sessions = dev.natSessions || [];
-  if (!sessions.length) {
-    lines.push('No NAT translations active.');
-  } else {
-    lines.push('Inside Local        Inside Global        Protocol   Type');
-    sessions.forEach(session => {
-      const insideLocalIp = session.privateIp || '*';
-      const insideGlobalIp = session.publicIp || '*';
-      const insideLocal = `${insideLocalIp}${session.privatePort ? `:${session.privatePort}` : ''}`;
-      const insideGlobal = `${insideGlobalIp}${session.publicPort ? `:${session.publicPort}` : ''}`;
-      const proto = (session.protocol || 'any').toUpperCase();
-      lines.push(`${insideLocal.padEnd(18)} ${insideGlobal.padEnd(18)} ${proto.padEnd(9)} ${session.type.toUpperCase()}`);
-    });
-  }
-  const rules = dev.natRules || [];
-  if (rules.length) {
-    lines.push('');
-    lines.push('Configured NAT rules:');
-    rules.forEach(rule => {
-      const typeLabel = rule.type === 'static' ? 'STATIC' : 'DYNAMIC';
-      const privateSide = `${rule.privateIp ?? '*'}` + (rule.privatePort ? `:${rule.privatePort}` : '');
-      const publicSide = `${rule.publicIp}${rule.publicPort ? `:${rule.publicPort}` : ''}`;
-      lines.push(`${typeLabel.padEnd(8)} ${privateSide.padEnd(20)} -> ${publicSide}`);
-    });
-  }
-  if (!sessions.length && !rules.length) {
-    lines.push('No NAT rules configured.');
-  }
-  return lines;
-};
-
-/**
  * Format Cisco QoS history output
  */
 export const formatCiscoQosHistory = (dev: NetworkDevice): string[] => {
@@ -361,41 +325,6 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
   return out;
 };
 
-
-/**
- * Format Huawei NAT translations output
- */
-export const formatHuaweiNatLines = (dev: NetworkDevice): string[] => {
-  const lines: string[] = [];
-  const sessions = dev.natSessions || [];
-  if (!sessions.length) {
-    lines.push('No NAT translations active.');
-  } else {
-    lines.push('Local               Global              Type');
-    sessions.forEach(session => {
-      const localIp = session.privateIp || '*';
-      const globalIp = session.publicIp || '*';
-      const local = `${localIp}${session.privatePort ? `:${session.privatePort}` : ''}`;
-      const global = `${globalIp}${session.publicPort ? `:${session.publicPort}` : ''}`;
-      lines.push(`${local.padEnd(19)} ${global.padEnd(19)} ${session.type}`);
-    });
-  }
-  const rules = dev.natRules || [];
-  if (rules.length) {
-    lines.push('');
-    lines.push('Configured NAT rules:');
-    rules.forEach(rule => {
-      const typeLabel = rule.type === 'static' ? 'static' : 'dynamic';
-      const privateSide = `${rule.privateIp ?? 'any'}${rule.privatePort ? `:${rule.privatePort}` : ''}`;
-      const publicSide = `${rule.publicIp}${rule.publicPort ? `:${rule.publicPort}` : ''}`;
-      lines.push(`${typeLabel.padEnd(8)} ${privateSide.padEnd(20)} -> ${publicSide}`);
-    });
-  }
-  if (!sessions.length && !rules.length) {
-    lines.push('No NAT rules configured.');
-  }
-  return lines;
-};
 
 // ============================================================
 // STP formatters
