@@ -1,3 +1,4 @@
+import { canonicalPortName } from '../../../utils/ipv4';
 import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/NetworkTypes';
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
@@ -38,14 +39,7 @@ const DEFAULT_STP_PRIORITY = 32768;
 const DEFAULT_HELLO = 10;
 const DEFAULT_DEAD = 40;
 
-/** "GigabitEthernet 0/0/1" and "GE0/0/1" name the same port. */
-export function canonicalPortName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\s+/g, '')
-    .replace(/^xgigabitethernet/, 'xge')
-    .replace(/^gigabitethernet/, 'ge');
-}
+export { canonicalPortName };
 
 const isUp = (port: NetworkPort): boolean => port.status === 'up' && port.config.enabled !== false;
 const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
