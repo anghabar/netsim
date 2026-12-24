@@ -18,6 +18,7 @@ import { IpCommand } from './commands/pc/IpCommand';
 import { TracerouteCommand } from './commands/pc/TracerouteCommand';
 import { RouteCommand } from './commands/pc/RouteCommand';
 import { SysnameCommand } from './commands/system/SysnameCommand';
+import { EnableCommand } from './commands/system/EnableCommand';
 import { DisplayConfigurationCommand } from './commands/display/DisplayConfigurationCommand';
 import { VlanCommand } from './commands/network/VlanCommand';
 import { BridgeDomainCommand } from './commands/network/BridgeDomainCommand';
@@ -67,6 +68,7 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new TracerouteCommand());
     globalCommandRegistry.register(new RouteCommand());
     globalCommandRegistry.register(new SysnameCommand());
+    globalCommandRegistry.register(new EnableCommand());
     globalCommandRegistry.register(new DisplayConfigurationCommand());
     globalCommandRegistry.register(new VlanCommand());
     globalCommandRegistry.register(new BridgeDomainCommand());

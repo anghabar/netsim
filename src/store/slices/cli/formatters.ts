@@ -2,6 +2,7 @@
  * CLI Formatters - Functions for formatting CLI output for different vendors
  */
 
+import { prefixToMask } from '../../../utils/ipv4';
 import { NetworkDevice, NetworkPort, CliView } from '../../../types/NetworkTypes';
 import { CliVendorProfile, getVendorHelpLines } from '../../../utils/cliProfiles.js';
 
@@ -167,7 +168,10 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
     lines.push('');
     lines.push(`interface ${port.name}`);
     if (port.config.description) lines.push(` description ${port.config.description}`);
-    lines.push(port.status === 'down' ? ' shutdown' : ' no shutdown');
+    lines.push(port.config.enabled === false ? ' shutdown' : ' no shutdown');
+    if (port.config.ipAddress) {
+      lines.push(` ip address ${port.config.ipAddress} ${prefixToMask(port.config.subnetMask ?? 24)}`);
+    }
     if (port.config.mode === 'access') {
       lines.push(' switchport mode access');
       if (port.config.vlan) lines.push(` switchport access vlan ${port.config.vlan}`);
@@ -176,6 +180,10 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
       if (port.config.allowedVlans?.length) lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
     }
   });
+
+  const statics = (dev.routingTable ?? []).filter(r => r.proto === 'Static');
+  if (statics.length) lines.push('');
+  for (const r of statics) lines.push(`ip route ${r.destination} ${prefixToMask(r.mask)} ${r.nextHop}`);
 
   if (dev.netconfEnabled) {
     lines.push('');
