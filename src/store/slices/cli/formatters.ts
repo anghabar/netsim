@@ -32,7 +32,6 @@ const CISCO_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^switchport\s+access\s+vlan\s+/i, 'port default vlan '],
   [/^switchport\s+trunk\s+allowed\s+vlan\s+(?:add\s+)?/i, 'port trunk allow-pass vlan '],
   [/^no\s+shutdown$/i, 'undo shutdown'],
-  [/^ip\s+route\s+(?=\d)/i, 'ip route-static '],
   [/^no\s+ip\s+route\s+(?=\d)/i, 'undo ip route-static '],
 ];
 

@@ -59,7 +59,11 @@ export class IosIpRouteCommand extends Command {
       nextHop: hop,
       interface: ''
     };
-    device.routingTable = [...(device.routingTable || []), route];
+    // Writing the same route again replaces it, so it can be given a new distance.
+    const others = (device.routingTable || []).filter(
+      (r) => !(r.proto === 'Static' && r.destination === net && r.mask === route.mask && r.nextHop === hop),
+    );
+    device.routingTable = [...others, route];
     return this.createOutput([], device);
   }
 }
