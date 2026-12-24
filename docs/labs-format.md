@@ -125,8 +125,8 @@ OSPF is configured with single-line commands in system view:
   uses the usable route with the longest matching prefix, then the lowest
   preference, then the lowest metric. Connected networks have preference 0,
   OSPF routes 10 on Huawei and 110 on other vendors, a static route the value
-  typed with `preference <1-255>` (default 60, the `ip route <net> <mask>
-  <next-hop> <distance>` form of the IOS-style console defaults to 1), and a
+  typed with `preference <1-255>` (default 60; the IOS form
+  `ip route <net> <mask> <next-hop> <distance>` defaults to 1), and a
   host's default gateway 60. Equal routes keep the order they were written or
   learned in, so the first one wins. A route is usable only when its exit
   interface is up and, when its next hop is on a connected link, that next hop
