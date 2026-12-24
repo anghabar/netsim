@@ -9,7 +9,7 @@ import { PortfastCommand } from '../../store/slices/cli/commands/interface/Portf
 import { StpCommand } from '../../store/slices/cli/commands/network/StpCommand';
 import { AclRuleDeleteCommand } from '../../store/slices/cli/commands/system/AclCommand';
 import { AclRuleAddByPortName, IpRouteStaticChecked, UndoIpRouteStatic } from './cli/LabFriendlyCommands';
-import { OspfConfigCommand } from './cli/OspfConfigCommand';
+import { OspfConfigCommand, UndoOspfNetworkCommand } from './cli/OspfConfigCommand';
 
 /**
  * The guided labs need these settings to be typed in the consoles. Most of the
@@ -32,4 +32,5 @@ export const featureCommands: readonly ICommand[] = [
   new AclRuleAddByPortName(),
   new AclRuleDeleteCommand(),
   new OspfConfigCommand(),
+  new UndoOspfNetworkCommand(),
 ];

@@ -6,6 +6,7 @@
  *   router ospf <id>                       enters OSPF router view
  *     router-id <ip>                       (router view)
  *     network <ip> <wildcard> area <id>    (router view)
+ *     no network <ip> <wildcard> area <id> (router view)
  *   vlan <id>                              enters VLAN view
  *     name <text>                          (VLAN view; the name is stored with the VLAN)
  *   no vlan <id>                           deletes a VLAN
@@ -20,6 +21,7 @@ import type { AclRule, NetworkDevice } from '../../../../../types/NetworkTypes.j
 import { validateVlanId } from '../../validators/index.js';
 import { parseVlanList } from '../interface/PortTrunkAllowVlanCommand.js';
 import { setVlanName } from '../../vlanNames.js';
+import { removeOspfNetwork } from '../../ospfStatements.js';
 
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const EXTENDED_ACL = /^(1[0-9]{2})$/;
@@ -246,6 +248,43 @@ export class IosOspfNetworkCommand extends Command {
     );
     device.ospfLsdb = [...kept, { type: 'network', network: args[1], wildcard: args[2], area, advertisedBy: device.hostname }];
     device.ospfEnabled = true;
+    return this.createOutput([], device);
+  }
+}
+
+/** no network <ip> <wildcard> area <id> inside the OSPF router view. */
+export class IosNoOspfNetworkCommand extends Command {
+  readonly name = 'ios no ospf network';
+  readonly description = 'Remove an OSPF network statement';
+  readonly vendor = 'cisco';
+  readonly requiredView = ['ospf-view'];
+
+  canHandle(context: CommandContext): boolean {
+    return (
+      context.args[0]?.toLowerCase() === 'no' &&
+      context.args[1]?.toLowerCase() === 'network' &&
+      context.device.cliState.view === 'ospf-view'
+    );
+  }
+
+  validate(context: CommandContext): { valid: boolean; error?: string } {
+    const viewCheck = super.validate(context);
+    if (!viewCheck.valid) return viewCheck;
+    const { args } = context;
+    const ok =
+      args.length === 6 &&
+      ipToInt(args[2] ?? '') !== null &&
+      ipToInt(args[3] ?? '') !== null &&
+      args[4]?.toLowerCase() === 'area' &&
+      /^\d+$/.test(args[5] ?? '');
+    return ok ? { valid: true } : { valid: false, error: 'Error: no network <ip> <wildcard> area <id>' };
+  }
+
+  execute(context: CommandContext): CommandResult {
+    const { device, args } = context;
+    if (!removeOspfNetwork(device, args[2], args[3], args[5])) {
+      return this.createError('The network statement does not exist.');
+    }
     return this.createOutput([], device);
   }
 }
@@ -542,6 +581,7 @@ export const IOS_COMMANDS: readonly Command[] = [
   new IosRouterOspfCommand(),
   new IosOspfRouterIdCommand(),
   new IosOspfNetworkCommand(),
+  new IosNoOspfNetworkCommand(),
   new IosVlanCommand(),
   new IosVlanNameCommand(),
   new IosNoVlanCommand(),
