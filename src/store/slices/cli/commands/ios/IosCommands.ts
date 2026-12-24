@@ -131,8 +131,18 @@ const writeBindings = (
 ): void => {
   const others = (device.aclRules ?? []).filter((rule) => rule.name !== aclName(list));
   const templates = templatesOf(device, list);
+  // As on a real device, a port may name a list that has no lines yet. The binding is kept as a
+  // "permit any" copy, so everything passes until the first line of the list replaces it.
+  const open: AclRule = {
+    id: '',
+    name: aclName(list),
+    action: 'permit',
+    protocol: 'any',
+    source: 'any',
+    destination: 'any',
+  };
   const copies = bindings.flatMap((binding) =>
-    templates.map((rule) => ({
+    (templates.length > 0 ? templates : [open]).map((rule) => ({
       ...rule,
       id: newId(),
       interfaceId: binding.portId,
