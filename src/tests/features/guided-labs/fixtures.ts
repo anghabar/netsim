@@ -21,6 +21,7 @@ export const LAB_FILE_IDS = [
   'default-route',
   'fix-the-broken-network',
   'acl-allow-web-only',
+  'nat-pat-small-office',
 ] as const;
 
 export const labFilePath = (id: string): string =>

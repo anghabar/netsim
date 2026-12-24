@@ -1,4 +1,5 @@
 // src/types/NetworkTypes.ts
+import type { IpNatState } from '../features/nat/domain/natModel';
 
 export type DeviceType = 'Switch' | 'Router' | 'PC' | 'AP' | 'Firewall' | 'Wireless';
 export type Vendor = 'Huawei' | 'Cisco' | 'D-Link' | 'NetSim' | 'PC' | 'Router' | 'Aruba' | 'MikroTik';
@@ -232,6 +233,8 @@ export interface NetworkDevice {
   aclRules?: AclRule[];
   dnsServers?: string[];
   natSessions?: NatSession[];
+  /** Cisco style NAT configuration and table (see src/features/nat). Absent on older saves. */
+  ipNat?: IpNatState;
   qosHistory?: QosHistoryEntry[];
   startupConfigVersion?: number;
   stpEnabled?: boolean;

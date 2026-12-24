@@ -4,6 +4,7 @@
 
 import { NetworkDevice, NetworkPort, CliView } from '../../../types/NetworkTypes';
 import { CliVendorProfile, getVendorHelpLines } from '../../../utils/cliProfiles.js';
+import { natGlobalLines, natInterfaceLines } from '../../../features/nat/domain/natFormat';
 
 /**
  * Generate CLI prompt based on device state and view
@@ -157,7 +158,14 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
       lines.push(' switchport mode trunk');
       if (port.config.allowedVlans?.length) lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
     }
+    lines.push(...natInterfaceLines(dev.ipNat, port.id));
   });
+
+  const natLines = natGlobalLines(dev);
+  if (natLines.length) {
+    lines.push('');
+    lines.push(...natLines);
+  }
 
   if (dev.netconfEnabled) {
     lines.push('');

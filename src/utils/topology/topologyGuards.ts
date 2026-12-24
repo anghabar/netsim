@@ -12,6 +12,7 @@ import type {
   Vendor,
 } from '../../types/NetworkTypes';
 import { err, isRecord, ok, toPlainJson, type PlainJsonLimits, type Result } from '../guards';
+import { readIpNat } from '../../features/nat/domain/natModel';
 
 /**
  * Validation of untrusted topology data (files, storage, snapshots).
@@ -117,7 +118,7 @@ const DEVICE_FIELDS = fieldTable({
   recs: 'ports dhcpPools routingTable ospfNeighbors vlanifs ethTrunks lldpNeighbors natRules aclRules natSessions qosHistory vxlanVnis bridgeDomains',
   strs: 'consoleLogs dnsServers',
   nums: 'vlans',
-  json: 'candidateState ospfLsdb ospfTimers ospfRole securityState',
+  json: 'candidateState ospfLsdb ospfTimers ospfRole securityState ipNat',
 });
 
 const PORT_FIELDS = fieldTable({
@@ -276,6 +277,10 @@ function parseDevice(raw: unknown, path: string, ctx: ParseContext): Result<Netw
     return fail('invalid-device', `${path}.ports`);
   }
   const device = rebuild(raw, DEVICE_FIELDS, path, ctx);
+  // NAT state is rebuilt field by field: a save from before NAT has none and still opens.
+  const nat = readIpNat(raw.ipNat);
+  if (nat) device.ipNat = nat;
+  else delete device.ipNat;
   const portItems: readonly unknown[] = rawPorts;
   const ports: NetworkPort[] = [];
   const portIds = new Set<string>();
