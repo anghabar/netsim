@@ -407,7 +407,7 @@ export default function Console() {
               </div>
               <div className="flex flex-col gap-1 text-[10px]">
                 <p className="opacity-80">CONNECTED: <span className="text-white">{new Date().toLocaleString()}</span></p>
-                <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help, &quot;display this&quot; for context-aware configuration.</p>
+                <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help.</p>
               </div>
             </div>
 
