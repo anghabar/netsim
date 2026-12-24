@@ -163,6 +163,15 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
             let newDevices = [...state.devices];
             newDevices[newDev.id === activeConsoleId ? devIndex : newDevices.findIndex(d => d.id === newDev.id)] = newDev;
 
+            // Devices the command changed besides the console's own (a NAT table
+            // filled by a ping, a DHCP server that gave out a lease).
+            if (result.deviceUpdates) {
+              newDevices = newDevices.map((d) => {
+                const update = result.deviceUpdates?.get(d.id);
+                return update && d.id !== newDev.id ? { ...update, consoleLogs: d.consoleLogs } : d;
+              });
+            }
+
             // Apply global network logic
             newDevices = cleanDhcpLeases(newDevices);
             const recomputed = recomputeOspf(newDevices, state.cables);

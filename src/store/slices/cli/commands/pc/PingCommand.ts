@@ -4,6 +4,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { validateIpAddress, validateArgumentCount } from '../../validators/index.js';
+import { natRecorder } from './natUpdates.js';
 import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 
 const COUNT = 4;
@@ -51,8 +52,10 @@ export class PingCommand extends Command {
     // The same rules as the lab checks: cables, VLANs, subnets, routes and access lists.
     // Switches and routers send from the interface that faces the target.
     const hops: string[] = [];
+    const nat = natRecorder(devices);
     const replied = buildNetworkView(devices, cables).ipReachable(device, targetIp, undefined, {
       onHop: (address) => hops.push(address),
+      onNat: nat.onNat,
     });
 
     const known = devices.some(
@@ -80,6 +83,6 @@ export class PingCommand extends Command {
       });
     }
 
-    return this.createOutput(output, device);
+    return { ...this.createOutput(output, device), deviceUpdates: nat.updates };
   }
 }

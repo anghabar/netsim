@@ -28,6 +28,7 @@ export const LAB_FILE_IDS = [
   'same-subnet-hosts',
   'switch-management-address',
   'ipv6-static-route',
+  'nat-pat-small-office',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -93,6 +94,9 @@ export async function typeCommands(built: Built, hostname: string, commands: rea
 }
 
 export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
+  'nat-pat-small-office': [
+    ['R1', ['enable', 'configure terminal', 'access-list 1 permit 192.0.2.0 0.0.0.255', 'interface GE0/0/0', 'ip nat inside', 'exit', 'interface GE0/0/1', 'ip nat outside', 'exit', 'ip nat inside source list 1 interface GE0/0/1 overload', 'end']],
+  ],
   'vlans-and-trunks': [
     ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'return']],
     ['SW2', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'return']],

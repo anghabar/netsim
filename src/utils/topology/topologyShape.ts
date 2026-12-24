@@ -25,6 +25,7 @@ import type {
   VxlanVni,
 } from '../../types/NetworkTypes';
 import { isRecord } from '../guards';
+import { readIpNat } from '../../features/nat/domain/natModel';
 
 /**
  * What the nested parts of a stored or imported topology may hold, member by
@@ -478,6 +479,8 @@ const deviceFields: Omit<Fields<NetworkDevice>, 'securityState'> = {
   natRules: list(object(natFields, ['id', 'type'])),
   aclRules: list(object(aclFields, ['id', 'action', 'protocol', 'source', 'destination'])),
   dnsServers: strictList(text),
+  // Rebuilt field by field by the NAT reader; a save from before NAT has none.
+  ipNat: (value) => readIpNat(value) ?? BAD,
   natSessions: list(object(natSessionFields, ['id', 'type', 'privateIp', 'protocol'])),
   qosHistory: list(object(qosHistoryFields, ['timestamp'])),
   startupConfigVersion: num,

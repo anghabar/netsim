@@ -149,6 +149,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 25,
     summary: 'Give two IPv6 networks an address each, turn on IPv6 routing on two routers and add a static route in each direction.',
   },
+  {
+    id: 'nat-pat-small-office',
+    title: 'Internet access with PAT',
+    level: 'intermediate',
+    minutes: 25,
+    summary: 'Let a small office with private addresses reach a server outside the network by translating its addresses on the router.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';

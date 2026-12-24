@@ -17,6 +17,7 @@ import type {
   VxlanVni,
 } from '../../../types/NetworkTypes';
 import { isRecord } from '../../../utils/guards';
+import { readIpNat } from '../../nat/domain/natModel';
 
 /**
  * What a shared link may carry, member by member. A link is written by a
@@ -366,6 +367,11 @@ const deviceFields: Fields<NetworkDevice> = {
   natRules: list(object(natFields, ['id', 'type']), 256),
   aclRules: list(object(aclFields, ['id', 'action', 'protocol', 'source', 'destination']), 512),
   dnsServers: list(short, 16),
+  // The NAT configuration travels; the table the traffic fills does not.
+  ipNat: (value) => {
+    const state = readIpNat(value);
+    return state ? { ...state, translations: [] } : BAD;
+  },
   natSessions: null,
   qosHistory: null,
   startupConfigVersion: num,

@@ -9,6 +9,15 @@ import {
   routePreference,
   VRP_STATIC_PREFERENCE,
 } from '../../../utils/routing/preference';
+import { translateInbound, translateOutbound } from '../../nat/domain/natEngine';
+import type { IpNatState } from '../../nat/domain/natModel';
+
+/** NAT state of each router during one reachability check, keyed by device id. */
+type NatRun = Map<string, IpNatState>;
+
+/** The NAT state a router has during a check: changed by this check, else as saved. */
+const natOf = (run: NatRun, device: NetworkDevice): IpNatState | undefined =>
+  run.get(device.id) ?? device.ipNat;
 
 /**
  * IPv4 reachability derived from interface addresses, VLAN interfaces, static
@@ -69,6 +78,8 @@ const inside = (ip: string, net: string, prefix: number): boolean => {
 export interface Probe {
   /** Called with the address of every device the request reaches. */
   onHop: (address: string) => void;
+  /** Called for every router whose NAT table the packet changed or used for a new entry. */
+  onNat?: (deviceId: string, state: IpNatState) => void;
 }
 
 export type IpReachability = ((
@@ -126,10 +137,18 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     );
   };
 
-  const neighbourWithIp = (i: Iface, ip: string): Iface | undefined => {
+  const neighbourWithIp = (i: Iface, ip: string, nat: NatRun): Iface | undefined => {
     for (const d of ctx.devices) {
       for (const j of ifaces(d)) {
         if (j.ip === ip && j.net === i.net && j.prefix === i.prefix && attached(i, j)) return j;
+      }
+    }
+    // A NAT address (pool or static) is answered by the router that holds its translation.
+    for (const d of ctx.devices) {
+      const state = natOf(nat, d);
+      if (!state || translateInbound(state, ip) === undefined) continue;
+      for (const j of ifaces(d)) {
+        if (j.port && state.outsideIfaces.includes(j.port.id) && attached(i, j)) return j;
       }
     }
     return undefined;
@@ -154,7 +173,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
   const metricOf = (r: RouteEntry): number => (typeof r.cost === 'number' ? r.cost : 0);
 
   /** One forwarding step: where the packet goes next, or null when it cannot go on. */
-  const step = (d: NetworkDevice, dst: string): { from: Iface; to: Iface } | null => {
+  const step = (d: NetworkDevice, dst: string, nat: NatRun): { from: Iface; to: Iface } | null => {
     const mine = ifaces(d);
     const found: Candidate[] = [];
     for (const i of mine) {
@@ -183,7 +202,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     for (const candidate of found) {
       const out = candidate.via ?? mine.find((i) => inside(candidate.nextHop, i.net, i.prefix));
       if (!out) continue;
-      const next = neighbourWithIp(out, candidate.nextHop);
+      const next = neighbourWithIp(out, candidate.nextHop, nat);
       if (!next && candidate.via === null && addressOwned(candidate.nextHop)) continue;
       usable.push({ candidate, out, next });
     }
@@ -207,7 +226,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     const gatewayUsable = (r: RouteEntry): boolean => {
       if (typeof r.nextHop !== 'string') return false;
       const out = mine.find((i) => inside(r.nextHop, i.net, i.prefix));
-      return out !== undefined && (neighbourWithIp(out, r.nextHop) !== undefined || !addressOwned(r.nextHop));
+      return out !== undefined && (neighbourWithIp(out, r.nextHop, new Map()) !== undefined || !addressOwned(r.nextHop));
     };
     const usable = (r: RouteEntry): boolean => {
       if (r.proto === 'Direct') return directUsable(r);
@@ -227,29 +246,52 @@ export function createIpReachability(ctx: L3Context): IpReachability {
 
   const owns = (d: NetworkDevice, ip: string): boolean => ifaces(d).some((i) => i.ip === ip);
 
-  /** Follows one packet; returns the device that received it, or null when it is lost or denied. */
+  /**
+   * Follows one packet. Returns the device that received it and the source
+   * address it carried there (changed when a router translated it), or null
+   * when it is lost, denied, or refused by NAT.
+   */
   const send = (
     from: NetworkDevice,
     srcIp: string,
     dstIp: string,
-    flow: Flow = {},
+    flow: Flow,
+    nat: NatRun,
+    origin: string,
     onHop?: (address: string) => void,
-  ): NetworkDevice | null => {
+  ): { device: NetworkDevice; srcSeen: string; dstSeen: string } | null => {
     let here = from;
+    let arrived: string | null = null;
+    let src = srcIp;
+    let dst = dstIp;
     for (let hops = 0; hops < MAX_HOPS; hops += 1) {
-      if (owns(here, dstIp)) return here;
-      const next = step(here, dstIp);
+      const state = natOf(nat, here);
+      // A reply to an outside address is translated back before routing.
+      if (state && arrived !== null && state.outsideIfaces.includes(arrived)) {
+        const back = translateInbound(state, dst, origin);
+        if (back) dst = back.inside;
+      }
+      if (owns(here, dst)) return { device: here, srcSeen: src, dstSeen: dst };
+      const next = step(here, dst, nat);
       if (!next) return null;
       if (next.from.port) {
-        const rule = findRuleMatch(here.aclRules, next.from.port.id, 'out', srcIp, dstIp, flow.protocol, flow.srcPort, flow.dstPort);
+        const rule = findRuleMatch(here.aclRules, next.from.port.id, 'out', src, dst, flow.protocol, flow.srcPort, flow.dstPort);
         if (rule?.action === 'deny') return null;
       }
       if (next.to.port) {
-        const rule = findRuleMatch(next.to.device.aclRules, next.to.port.id, 'in', srcIp, dstIp, flow.protocol, flow.srcPort, flow.dstPort);
+        const rule = findRuleMatch(next.to.device.aclRules, next.to.port.id, 'in', src, dst, flow.protocol, flow.srcPort, flow.dstPort);
         if (rule?.action === 'deny') return null;
+      }
+      // Inside to outside: the source is translated on the way out.
+      if (state && arrived !== null && next.from.port && state.insideIfaces.includes(arrived) && state.outsideIfaces.includes(next.from.port.id)) {
+        const out = translateOutbound(state, src, (id) => here.ports.find((p) => p.id === id)?.config.ipAddress);
+        if (!out.ok) return null;
+        nat.set(here.id, out.state);
+        src = out.translation.outside;
       }
       here = next.to.device;
       onHop?.(next.to.ip);
+      arrived = next.to.port?.id ?? null;
     }
     return null;
   };
@@ -261,12 +303,19 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     service?: { protocol: string; port: number },
     probe?: Probe,
   ): boolean => {
-    const own = (probe && step(from, address)?.from) ?? ifaces(from)[0];
+    // One NAT table per check: translations made for the request serve the reply.
+    // The lab checks save nothing; a console command is told what changed.
+    const nat: NatRun = new Map();
+    const own = (probe && step(from, address, nat)?.from) ?? ifaces(from)[0];
     if (!own) return false;
     const request: Flow = service ? { protocol: service.protocol, srcPort: CLIENT_PORT, dstPort: service.port } : {};
     const reply: Flow = service ? { protocol: service.protocol, srcPort: service.port, dstPort: CLIENT_PORT } : {};
-    const target = send(from, own.ip, address, request, probe?.onHop);
-    return target !== null && send(target, address, own.ip, reply) === from;
+    const target = send(from, own.ip, address, request, nat, own.ip, probe?.onHop);
+    // A translation exists as soon as the packet left, even when no reply comes back.
+    for (const [deviceId, state] of nat) probe?.onNat?.(deviceId, state);
+    if (!target) return false;
+    const back = send(target.device, target.dstSeen, target.srcSeen, reply, nat, own.ip);
+    return back !== null && back.device === from;
   };
 
   return Object.assign(reachable, { activeRoutes });

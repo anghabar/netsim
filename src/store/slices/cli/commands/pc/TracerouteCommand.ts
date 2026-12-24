@@ -4,6 +4,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { validateIpAddress, validateArgumentCount } from '../../validators/index.js';
+import { natRecorder } from './natUpdates.js';
 import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 
 export class TracerouteCommand extends Command {
@@ -36,8 +37,10 @@ export class TracerouteCommand extends Command {
     const output: string[] = [`Traceroute to ${targetIp}, 30 hops max`];
 
     const hops: string[] = [];
+    const nat = natRecorder(devices);
     const replied = buildNetworkView(devices, cables).ipReachable(device, targetIp, undefined, {
       onHop: (address) => hops.push(address),
+      onNat: nat.onNat,
     });
 
     hops.forEach((address, index) => output.push(` ${index + 1}  ${address}  1 ms  1 ms`));
@@ -46,6 +49,6 @@ export class TracerouteCommand extends Command {
       output.push('  unreachable');
     }
 
-    return this.createOutput(output, device);
+    return { ...this.createOutput(output, device), deviceUpdates: nat.updates };
   }
 }
