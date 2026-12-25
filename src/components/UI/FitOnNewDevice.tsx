@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createFitGate } from '../../utils/fitGate';
 import { useReactFlow, useStore, useStoreApi } from 'reactflow';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { panelInsets } from '../../utils/canvasFit';
@@ -22,7 +23,6 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
   const { getNodes, setViewport } = useReactFlow();
   const store = useStoreApi();
   const previous = useRef('');
-  const timer = useRef<number | undefined>(undefined);
   const pendingFit = useRef(false);
   const panels = useNetworkStore(
     (state) =>
@@ -52,6 +52,26 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
     if (viewport) setViewport(viewport);
   }, [getNodes, setViewport, store]);
 
+  const [gate] = useState(() => createFitGate(SETTLE_MS));
+
+  useEffect(() => {
+    const onMap = (event: Event) => !!store.getState().domNode?.contains(event.target as Node);
+    const press = (event: PointerEvent) => { if (onMap(event)) gate.press(event.pointerId); };
+    const release = (event: PointerEvent) => gate.release(event.pointerId);
+    const wheel = (event: WheelEvent) => { if (onMap(event)) gate.touched(); };
+    window.addEventListener('pointerdown', press, true);
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
+    window.addEventListener('wheel', wheel, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', press, true);
+      window.removeEventListener('pointerup', release, true);
+      window.removeEventListener('pointercancel', release, true);
+      window.removeEventListener('wheel', wheel, true);
+      gate.cancel();
+    };
+  }, [gate, store]);
+
   // New devices are always shown; removing one leaves the map where it is.
   useEffect(() => {
     const changed = previous.current !== ids;
@@ -64,23 +84,19 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
       pendingFit.current = true;
       return;
     }
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(fit, SETTLE_MS);
-  }, [ids, panels, inspectorOpen, size, fit]);
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+    gate.schedule(fit, grew);
+  }, [ids, panels, inspectorOpen, size, fit, gate]);
 
   useEffect(() => {
     const onDragEnd = () => {
       if (!pendingFit.current) return;
       pendingFit.current = false;
       if (mapMoved()) return;
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(fit, SETTLE_MS);
+      gate.schedule(fit);
     };
     window.addEventListener(MAP_DRAG_END, onDragEnd);
     return () => window.removeEventListener(MAP_DRAG_END, onDragEnd);
-  }, [fit]);
+  }, [fit, gate]);
 
   useEffect(() => {
     window.addEventListener(FIT_REQUEST, fit);

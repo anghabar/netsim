@@ -1,4 +1,5 @@
 import { coveredRight } from '../utils/panelSide';
+import { useToolPanelBox } from '../utils/toolPanelBox';
 import { isPlainKey } from '../utils/plainKey';
 import { deleteCables, deleteDevice } from '../store/undoableDelete';
 import { useEscapeClose } from '../hooks/useEscapeClose';
@@ -297,19 +298,18 @@ export function Inspector() {
   };
 
   // With a console open the window sits to its left and never over it.
-  const box = inspectorBounds(pos, viewport.width, viewport.height);
+  // A tool panel, such as the guided labs, lies over whatever is under its side of the screen.
+  const panelWidth = useToolPanelBox(state => state.width);
+  const covered = coveredRight(panelWidth, consoleOpen ? 1 : 0);
+  const free = viewport.width - covered;
+  const box = inspectorBounds(pos, covered && free >= OFFER_WIDTH ? free : viewport.width, viewport.height);
   const consoleSize = consoleWidth(viewport.width);
   const room = viewport.width - consoleSize - box.width - 12;
   const noRoom = consoleOpen && !selectedPort && room < INSPECTOR_MARGIN;
   // By itself it opens only outside labs, and only where it does not cover the sidebar.
   const waits = !selectedPort && !asked && (quiet || labKey !== null || (consoleOpen && room < MAP_ROOM));
   const shown = !!dev && !noRoom && !closed && !waits;
-  // A tool panel, such as the guided labs, lies over whatever is under its side of the screen.
-  const panelOpen = useNetworkStore(state => state.activeToolPanel !== null);
-  const covered = coveredRight(panelOpen, consoleOpen ? 1 : 0, viewport.width);
-  const left = consoleOpen
-    ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room))
-    : covered ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, viewport.width - covered - box.width - 12)) : box.left;
+  const left = consoleOpen ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
 
   const close = useCallback(() => { setClosed(true); setAsked(false); }, []);
   const open = useCallback(() => { takeFocus.current = true; setClosed(false); setAsked(true); }, []);

@@ -92,7 +92,7 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
         variant="glass"
         size="icon"
         aria-label={`Open console of ${data.hostname}`}
-        className="bg-panel text-fg border border-line-strong hover:bg-hover"
+        className="nodrag nopan bg-panel text-fg border border-line-strong hover:bg-hover"
         style={{ width: button, height: button }}
         onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
       >
@@ -231,7 +231,7 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
           aria-pressed={isSelected}
           data-state={socket}
           data-sfp={isSfp ? (hasModule ? 'module' : pendingSfpModule ? 'pending' : 'empty') : undefined}
-          className="nodrag net-port relative z-10 block h-[24px] w-[18px]"
+          className="nodrag nopan net-port relative z-10 block h-[24px] w-[18px]"
           onClick={(event) => {
             event.stopPropagation();
             onPortClick(deviceId, p.id);

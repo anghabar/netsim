@@ -3,6 +3,7 @@ import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { listFeatureUi } from '../../features/featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { panelSide } from '../../utils/panelSide';
+import { useToolPanelBox } from '../../utils/toolPanelBox';
 import { UiIcon } from '../UI/Icon';
 
 /** Renders the feature panel selected in the Tools menu inside a shared frame. */
@@ -24,11 +25,27 @@ export function FeaturePanelHost() {
   }, [closeToolPanel]);
   useEscapeClose('panel', shown, close);
 
+  // The stylesheet decides how wide the panel is, and that changes with what it shows.
+  const frame = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const panel = frame.current;
+    if (!shown || !panel) return;
+    const measure = () => useToolPanelBox.setState({ width: panel.offsetWidth });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      useToolPanelBox.setState({ width: 0 });
+    };
+  }, [shown, activeToolPanel]);
+
   if (!feature) return null;
   const Panel = feature.Panel;
 
   return (
     <aside
+      ref={frame}
       role="dialog"
       data-map-panel
       data-tool-panel

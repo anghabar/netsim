@@ -47,6 +47,8 @@ export function useTopologyActions() {
             sourceHandle: `${c.sourcePortId}-s`, // Use handle ID suffix to match NetworkNode
             targetHandle: `${c.targetPortId}-t`,
             type: 'smart',
+            // A press on a cable that moves a little is a press, not the start of a map drag.
+            className: 'nopan',
             data: {
                 type: c.type,
                 trunkId,
