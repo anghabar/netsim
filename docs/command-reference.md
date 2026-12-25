@@ -143,7 +143,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `display ospf lsdb` — Display OSPF Link State Database Vendor: huawei. Also: dis ospf lsdb.
 - `display qos` — Prints QoS configuration. No console command sets QoS, so the table stays empty. Also: dis qos, show qos.
 - `display snetconf server status` — Display NETCONF server status
-- `display stp` — Display STP information Vendor: huawei. Also: dis stp.
+- `display stp` — Display STP information Vendor: huawei. Also: dis stp, display stp brief, dis stp brief.
 - `display this` — Display configuration in current view Vendor: yunshan.
 - `display vlan` — Display VLAN information Vendor: huawei. Also: dis vlan.
 - `enable` — Accepted on Cisco devices. The simulator has no privilege levels, so it changes nothing.
@@ -163,6 +163,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `show ipv6 interface brief` — Display IPv6 addresses and status of interfaces
 - `show ipv6 route` — Display the IPv6 routing table
 - `show running-config` — Display current running configuration Vendor: cisco. Also: show run.
+- `show spanning-tree` — Display spanning tree port roles and states Vendor: cisco.
 - `show version` — Display the simulator version and the device model
 - `show vlan brief` — Display VLAN information in brief format Vendor: cisco. Also: show vlan.
 - `system-view` — Enter system view Also: sys. Labs: access-list-block-host, acl-allow-web-only, backup-static-route, cli-access-list, cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-static-and-default, cli-vlans-trunk, default-route, dhcp-basics, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, ospf-single-area, ospf-two-areas, router-on-a-stick, spanning-tree-root, static-routes, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-missing-return-route, troubleshoot-trunk-missing-vlan, vlans-and-trunks, vrrp-gateway.
