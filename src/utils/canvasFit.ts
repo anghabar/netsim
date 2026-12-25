@@ -1,5 +1,7 @@
 /** Below this width the minimap would cover too much of the topology. */
 export const MINIMAP_MIN_CANVAS_WIDTH = 640;
+/** On a phone the map stays at this zoom so the cards and the 44 px terminal buttons stay usable. */
+export const PHONE_MIN_ZOOM = 1;
 /** With less free width than this between the panels, the map is fitted to the whole canvas. */
 const MIN_FREE_WIDTH = 200;
 
@@ -59,11 +61,13 @@ export function viewportInArea(
   const top = HUB_CLEARANCE + BUTTON_CLEARANCE;
   const height = canvasHeight - top - bottom;
   if (height <= 0) return null;
-  const zoom = Math.min(
+  const fitted = Math.min(
     (width - 2 * Math.min(EDGE, width / 10)) / (bounds.width * (1 + PADDING)),
     height / (bounds.height * (1 + PADDING)),
     MAX_ZOOM,
   );
+  // A phone keeps the cards large; the learner pans to the rest of the topology.
+  const zoom = canvasWidth < MINIMAP_MIN_CANVAS_WIDTH ? Math.max(fitted, PHONE_MIN_ZOOM) : fitted;
   return {
     x: free.left + (width - bounds.width * zoom) / 2 - bounds.x * zoom,
     y: top + (height - bounds.height * zoom) / 2 - bounds.y * zoom,

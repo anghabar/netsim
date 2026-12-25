@@ -199,7 +199,7 @@ export default function SimulatorCanvas({
                     fitViewOptions={{ padding: 0.3, maxZoom: 0.8 }}
                     snapToGrid
                     proOptions={{ hideAttribution: true }}
-                    minZoom={0.05}
+                    minZoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 1 : 0.05}
                     maxZoom={4}
                     defaultViewport={{ x: 0, y: 0, zoom: 0.5 }}
                     nodesDraggable={true}
@@ -303,6 +303,15 @@ export default function SimulatorCanvas({
           bottom: 24px !important;
           width: 240px !important;
           height: 160px !important;
+        }
+        @media (max-width: 767px) {
+          .react-flow__node button[aria-label="Open console"],
+          .react-flow__node-toolbar button[aria-label^="Open console of"] {
+            width: 44px !important;
+            height: 44px !important;
+            min-width: 44px !important;
+            min-height: 44px !important;
+          }
         }
       `}</style>
         </div>

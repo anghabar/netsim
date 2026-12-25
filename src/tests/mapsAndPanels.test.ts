@@ -6,7 +6,7 @@ import { ReactFlowProvider } from 'reactflow';
 import { describe, expect, it } from 'vitest';
 import { NetworkNode } from '../components/NetworkNode';
 import { createNetworkStore } from '../store/useNetworkStore';
-import { panelInsets, viewportInArea } from '../utils/canvasFit';
+import { PHONE_MIN_ZOOM, panelInsets, viewportInArea } from '../utils/canvasFit';
 import { boxesOverlap } from '../utils/inspectorBox';
 import { menuLeft } from '../utils/menuPlace';
 import { hasPortAlarm, portState } from '../utils/portState';
@@ -128,3 +128,20 @@ describe('the map fits again when a panel opens or closes', () => {
     expect(panel).toMatch(/top-20|top-24/);
   });
 });
+describe('the map on a phone', () => {
+  it('keeps a readable zoom on a 390 px canvas so the cards are not tiny', () => {
+    const bounds = { x: 0, y: 0, width: 1880, height: 1400 };
+    const view = viewportInArea(bounds, 390, 844)!;
+    expect(PHONE_MIN_ZOOM).toBe(1);
+    expect(view.zoom).toBeGreaterThanOrEqual(PHONE_MIN_ZOOM);
+  });
+
+  it('makes each terminal button at least 44 px and keeps the side bar at the bottom', () => {
+    const canvas = source('components/UI/SimulatorCanvas.tsx');
+    expect(canvas).toMatch(/Open console[\s\S]*44px|44px[\s\S]*Open console/);
+    expect(source('App.tsx')).toContain('flex-col-reverse');
+    expect(source('components/UI/Sidebar.tsx')).toContain('SIDEBAR_FRAME_PHONE');
+    expect(source('components/UI/Sidebar.tsx')).toContain('foldsToBottom');
+  });
+});
+

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isActivationKey, openCategory, SIDEBAR_FRAME, startsCollapsed } from '../utils/sidebarRules';
+import { foldsToBottom, isActivationKey, openCategory, SIDEBAR_FRAME, SIDEBAR_FRAME_PHONE, startsCollapsed } from '../utils/sidebarRules';
 
 describe('sidebar', () => {
   it('adds a device with Enter or Space', () => {
@@ -17,5 +17,13 @@ describe('sidebar', () => {
 
   it('starts closed on a phone', () => {
     expect([390, 1024].map(startsCollapsed)).toEqual([true, false]);
+  });
+
+  it('folds the side bar to the bottom on a phone and gives the map the whole width', () => {
+    expect(foldsToBottom(390)).toBe(true);
+    expect(foldsToBottom(768)).toBe(false);
+    expect(SIDEBAR_FRAME_PHONE.split(' ')).toContain('w-full');
+    expect(SIDEBAR_FRAME_PHONE.split(' ')).not.toContain('w-20');
+    expect(SIDEBAR_FRAME_PHONE.split(' ')).not.toContain('fixed');
   });
 });
