@@ -262,7 +262,7 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
       <ul className="flex flex-col gap-2">
         {snapshots.length === 0 ? <li className="text-[14px] text-dim">No snapshots yet.</li> : null}
         {snapshots.map((snapshot) => (
-          <li key={snapshot.id} className="flex flex-col gap-1 rounded-xl border border-line bg-raised p-3">
+          <li key={snapshot.id} className="flex flex-col gap-1 border border-line bg-raised p-3">
             <span className="break-words text-[14px] font-semibold">{snapshot.name}</span>
             <span className="text-[13px] text-dim">
               {formatDate(snapshot.createdAt)} · {plural(snapshot.topology.devices.length, 'device')} ·{' '}

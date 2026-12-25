@@ -51,7 +51,7 @@ export function Badge({
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1.5 font-medium rounded-full border transition-all duration-300',
+                'inline-flex items-center gap-1.5 font-medium border transition-all duration-300',
                 variantStyles[variant as keyof typeof variantStyles],
                 sizeStyles[size],
                 glow && 'animate-neon-pulse',
@@ -59,7 +59,7 @@ export function Badge({
             )}
             {...props}
         >
-            {dot && <span className={cn('w-1.5 h-1.5 rounded-full', dotColors[variant as keyof typeof dotColors] || dotColors.default)} />}
+            {dot && <span className={cn('w-1.5 h-1.5', dotColors[variant as keyof typeof dotColors] || dotColors.default)} />}
             {children}
         </span>
     );

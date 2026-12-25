@@ -46,7 +46,7 @@ export function TabList({ children, className, ...props }: TabListProps) {
     return (
         <div
             role="tablist"
-            className={cn('flex gap-1 p-1 bg-raised rounded-xl border border-line', className)}
+            className={cn('flex gap-1 p-1 bg-raised border border-line', className)}
             {...props}
         >
             {children}
@@ -79,7 +79,7 @@ export function Tab({ value, children, className, disabled, variant = 'cyan', ..
             disabled={disabled}
             onClick={() => setActiveTab(value)}
             className={cn(
-                'flex-1 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-300',
+                'flex-1 px-4 py-2 text-sm font-semibold transition-all duration-300',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]',
                 isActive
                     ? cn('border', activeStyles[variant])

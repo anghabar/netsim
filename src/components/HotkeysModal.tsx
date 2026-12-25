@@ -61,7 +61,7 @@ function Kbd({ children }: { children: string }) {
         'min-w-[24px] h-5 px-1.5',
         'text-[13px] font-bold font-mono',
         'bg-raised border border-line',
-        'rounded text-fg'
+        'text-fg'
       )}
     >
       {children}
@@ -76,7 +76,7 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
       {/* Header */}
       <div className="flex items-center justify-between -mx-6 -mt-4 px-6 py-4 bg-raised border-b border-line">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-raised border border-line rounded-xl">
+          <div className="p-3 bg-raised border border-line">
             <Keyboard className="w-6 h-6 text-link" aria-hidden="true" />
           </div>
           <div>
@@ -88,7 +88,7 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
           type="button"
           onClick={onClose}
           aria-label="Close keyboard shortcuts"
-          className="p-2 rounded-lg text-dim hover:text-fg hover:bg-raised transition-colors"
+          className="btn-icon"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -107,7 +107,7 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
                   key={sh.description}
                   className={cn(
                     'flex items-center justify-between gap-4',
-                    'px-3 py-2 rounded-lg',
+                    'px-3 py-2 ',
                     'bg-raised border border-line'
                   )}
                 >

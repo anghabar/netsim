@@ -66,7 +66,7 @@ export default function FlashcardsPanel() {
   return (
     <div className="flex flex-col gap-4 text-fg">
       {saveError !== null && (
-        <p role="alert" className="rounded-lg border border-warn bg-raised p-2 text-[14px] text-warn">
+        <p role="alert" className="border border-warn bg-raised p-2 text-[14px] text-warn">
           Progress could not be saved: {SAVE_ERROR_TEXT[saveError]}. It is kept until this page is closed.
         </p>
       )}
@@ -76,7 +76,7 @@ export default function FlashcardsPanel() {
           <p className="text-[14px] text-dim">
             Card {session.index + 1} of {session.queue.length} · {session.recalled}/{session.studied} recalled
           </p>
-          <div className="rounded-xl border border-line bg-raised p-4">
+          <div className="border border-line bg-raised p-4">
             <p className="text-[13px] text-dim">{card.difficulty}</p>
             <p className="mt-2 text-base font-medium">{card.front}</p>
             {!session.revealed && showHint && card.hint !== undefined && (

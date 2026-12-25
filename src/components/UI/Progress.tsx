@@ -46,12 +46,12 @@ export const Progress: React.FC<ProgressProps> = ({
                 </div>
             )}
             <div className={cn(
-                'w-full bg-raised rounded-full overflow-hidden border border-line ',
+                'w-full bg-raised overflow-hidden border border-line ',
                 sizes[size]
             )}>
                 <div
                     className={cn(
-                        'h-full rounded-full transition-all duration-500 ease-out relative',
+                        'h-full transition-all duration-500 ease-out relative',
                         variants[variant],
                         animated && 'after:absolute after:inset-0 after:animate-shimmer after:translate-x-[-100%]'
                     )}

@@ -56,7 +56,7 @@ export const Avatar: React.FC<AvatarProps> = ({
     return (
         <div className={cn('relative inline-flex flex-shrink-0', className)}>
             <div className={cn(
-                'rounded-full flex items-center justify-center overflow-hidden border border-line transition-transform duration-300 hover:scale-110',
+                'flex items-center justify-center overflow-hidden border border-line transition-transform duration-300 hover:scale-110',
                 sizes[size],
                 !src && cn(' text-fg font-bold', variants[variant])
             )}>
@@ -73,7 +73,7 @@ export const Avatar: React.FC<AvatarProps> = ({
 
             {status && (
                 <div className={cn(
-                    'absolute bottom-0 right-0 rounded-full',
+                    'absolute bottom-0 right-0 ',
                     statusColors[status],
                     statusSizes[size]
                 )} />

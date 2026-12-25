@@ -52,7 +52,7 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
                 type="button"
                 onClick={toggleListening}
                 className={cn(
-                    "relative p-2 rounded-xl transition-all duration-300",
+                    "relative p-2 transition-all duration-300",
                     isListening
                         ? "bg-raised text-bad scale-110"
                         : "text-dim hover:text-fg hover:bg-raised",
@@ -62,7 +62,7 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
             >
                 {/* Visual Pulse Animation when listening */}
                 {isListening && (
-                    <span className="absolute inset-0 rounded-xl bg-raised animate-ping opacity-75" />
+                    <span className="absolute inset-0 bg-raised animate-ping opacity-75" />
                 )}
 
                 {isListening ? (

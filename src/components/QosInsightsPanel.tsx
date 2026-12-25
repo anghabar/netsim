@@ -31,7 +31,7 @@ export function QosInsightsPanel() {
         <span>QoS Insights</span>
         <span className="text-[13px] text-dim">{time}</span>
       </div>
-      <div className="rounded-2xl border border-line bg-raised p-3 space-y-1">
+      <div className="border border-line bg-raised p-3 space-y-1">
         <div className="text-[13px] text-fg font-semibold">{device.hostname}</div>
         <div className="text-[13px] text-dim">Port {entry.portName}</div>
         <div className="text-[13px] text-ok font-mono ">{entry.note || 'No recent events'}</div>

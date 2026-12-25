@@ -146,7 +146,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
           'relative w-full max-w-sm',
           ' bg-panel',
           ' border border-line',
-          'rounded-3xl ',
+          '',
           'overflow-hidden',
           'animate-fade-in-scale'
         )}
@@ -162,7 +162,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
         {/* Close Button */}
         <button
           onClick={handleClose}
-          className="absolute top-3 right-3 p-2 rounded-lg text-dim hover:text-fg hover:bg-raised transition-colors"
+          className="absolute top-3 right-3 p-2 text-dim hover:text-fg hover:bg-raised transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -174,7 +174,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
             className={cn(
               'w-20 h-20 mx-auto mb-6',
               'flex items-center justify-center',
-              'bg-raised border border-line rounded-2xl',
+              'bg-raised border border-line ',
               ''
             )}
           >
@@ -202,7 +202,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
               <div
                 key={i}
                 className={cn(
-                  'w-2 h-2 rounded-full transition-all duration-200',
+                  'w-2 h-2 transition-all duration-200',
                   i === activeStep
                     ? 'bg-straw text-ink w-4'
                     : 'bg-raised hover:bg-raised'

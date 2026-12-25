@@ -83,6 +83,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
     [lab, seenDevices, seenCables],
   );
   const openConsole = useNetworkStore((state) => state.openConsole);
+  const closeToolPanel = useNetworkStore((state) => state.closeToolPanel);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
 
   // Each lab's command style comes from its own device models; the lab files stay neutral.
@@ -224,7 +225,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
                         <House />
                         <span className="h-1 flex-1 border-t-4 border-dashed border-ink" />
                       </div>
-                      <div className="flex w-full flex-1 flex-col gap-1 border-4 border-ink bg-cream p-3 text-ink">
+                      <div className="flex w-full flex-1 flex-col gap-1 border-4 border-ink bg-cream p-3 text-ink [--line:var(--ink)]">
                         <p className="break-words text-[16px] font-bold leading-tight">{item.title}</p>
                         <p className="flex flex-wrap items-center gap-x-2 text-[14px]">
                           <span className="flex gap-0.5 text-red" role="img" aria-label={LEVEL_LABEL[item.level]}>
@@ -323,7 +324,15 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
               {step.label}
             </p>
             {stepDevice !== undefined && (
-              <button type="button" className="btn" onClick={() => openConsole(stepDevice.id)}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  openConsole(stepDevice.id);
+                  // On a phone this window covers the console.
+                  if (window.innerWidth < 768) closeToolPanel();
+                }}
+              >
                 Open {stepDevice.hostname} console
               </button>
             )}
@@ -336,7 +345,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
       </div>
 
       <details className="text-[14px]">
-        <summary className="min-h-[28px] cursor-pointer font-bold">About this lab</summary>
+        <summary className="min-h-[28px] cursor-pointer font-bold max-md:min-h-[44px]">About this lab</summary>
         <p className="mt-1 break-words leading-snug">{lab.summary}</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           {lab.objectives.map((objective) => (

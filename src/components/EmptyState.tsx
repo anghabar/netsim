@@ -26,7 +26,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
       {/* Icon */}
-      <div className="inline-flex items-center justify-center w-20 h-20 bg-panel border border-line rounded-2xl mb-6">
+      <div className="inline-flex items-center justify-center w-20 h-20 bg-panel border border-line mb-6">
         {icon || <FolderOpen size={32} className="text-dim" />}
       </div>
 
@@ -44,7 +44,7 @@ export function EmptyState({
           {action && (
             <button
               onClick={action.onClick}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${action.variant === 'secondary'
+              className={`flex items-center gap-2 px-4 py-2  font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${action.variant === 'secondary'
                   ? 'bg-panel hover:bg-mauve text-fg border border-line'
                   : 'bg-straw text-ink hover:bg-straw hover:text-ink text-fg'
                 }`}
@@ -130,7 +130,7 @@ export function EmptySearch({ query }: { query: string }) {
 export function EmptyAlarms() {
   return (
     <div className="text-center py-6">
-      <div className="inline-flex items-center justify-center w-12 h-12 bg-raised border border-ok rounded-xl mb-3">
+      <div className="inline-flex items-center justify-center w-12 h-12 bg-raised border border-ok mb-3">
         <svg className="w-6 h-6 text-ok" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
         </svg>

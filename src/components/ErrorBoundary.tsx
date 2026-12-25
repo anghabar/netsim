@@ -50,9 +50,9 @@ export class ErrorBoundary extends Component<Props, State> {
           role="alert"
           aria-live="assertive"
         >
-          <div className="max-w-lg w-full border border-bad rounded-2xl p-8 ">
+          <div className="max-w-lg w-full border border-bad p-8">
             <div className="flex items-center gap-4 mb-6">
-              <div className="p-3 bg-raised rounded-xl">
+              <div className="p-3 bg-raised">
                 <AlertTriangle className="w-8 h-8 text-bad" aria-hidden="true" />
               </div>
               <div>
@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </div>
             </div>
 
-            <div className="bg-raised border border-line rounded-lg p-4 mb-6">
+            <div className="bg-raised border border-line p-4 mb-6">
               <p className="text-sm text-bad font-mono break-all">
                 {this.state.error?.message || 'Unknown error'}
               </p>
@@ -115,7 +115,7 @@ interface ComponentErrorProps {
 export function ComponentError({ message = 'Error loading component', onRetry }: ComponentErrorProps) {
   return (
     <div
-      className="bg-raised border border-bad rounded-xl p-4 text-center"
+      className="bg-raised border border-bad p-4 text-center"
       role="alert"
     >
       <AlertTriangle className="w-6 h-6 text-bad mx-auto mb-2" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function ComponentError({ message = 'Error loading component', onRetry }:
       {onRetry && (
         <button
           onClick={onRetry}
-          className="text-[14px] text-dim hover:text-fg underline focus-visible:ring-2 focus-visible:ring-[var(--focus)] rounded"
+          className="text-[14px] text-dim hover:text-fg underline focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
         >
           Retry
         </button>

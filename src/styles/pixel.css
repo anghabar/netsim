@@ -124,10 +124,16 @@
   }
 
   /* Class names of the earlier look, still used by some components: flat pixel versions. */
-  .glass-panel,
-  .glass-panel-dark {
+  .glass-panel {
     background: var(--panel);
     color: var(--text);
+    border: 4px solid var(--line);
+  }
+
+  /* The device cards and the console's holder on the map are dark by day and by night. */
+  .glass-panel-dark {
+    background: var(--screen);
+    color: var(--screen-text);
     border: 4px solid var(--line);
   }
 

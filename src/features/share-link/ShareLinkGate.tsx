@@ -99,7 +99,7 @@ export function ShareLinkGate() {
         aria-modal="true"
         aria-labelledby="share-link-title"
         ref={dialog}
-        className="w-full max-w-sm space-y-3 rounded-2xl border border-line bg-panel p-5 text-fg "
+        className="w-full max-w-sm space-y-3 border border-line bg-panel p-5 text-fg"
       >
         <h2 id="share-link-title" className="text-sm font-bold">
           {view.kind === 'error'

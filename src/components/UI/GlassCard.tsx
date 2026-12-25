@@ -37,7 +37,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({
     return (
         <div
             className={cn(
-                'rounded-2xl transition-all duration-500',
+                'transition-all duration-500',
                 variants[variant],
                 glow && glowStyles[glowColor],
                 className

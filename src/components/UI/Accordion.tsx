@@ -65,7 +65,7 @@ export function AccordionItem({ id, title, children, icon, disabled = false, cla
     return (
         <div
             className={cn(
-                'rounded-xl overflow-hidden border border-line bg-raised transition-colors',
+                'overflow-hidden border border-line bg-raised transition-colors',
                 isOpen && 'border-line bg-raised',
                 className
             )}

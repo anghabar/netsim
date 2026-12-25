@@ -8,7 +8,7 @@ interface SidebarCardProps {
 export function SidebarCard({ children, className = '' }: SidebarCardProps) {
   return (
     <div
-      className={`   border border-line rounded-2xl p-4 space-y-3 transition ${className}`}
+      className={`   border border-line  p-4 space-y-3 transition ${className}`}
     >
       {children}
     </div>

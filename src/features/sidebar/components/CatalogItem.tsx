@@ -20,7 +20,7 @@ export function CatalogItem({ model, onSelect, disabled }: CatalogItemProps) {
       aria-label={`Add ${model.displayName}`}
       aria-describedby={`catalog-${model.model}-desc`}
       aria-disabled={disabled}
-      className={`w-full flex items-start gap-4 bg-panel border rounded-2xl px-4 py-3 transition ${disabled
+      className={`w-full flex items-start gap-4 bg-panel border  px-4 py-3 transition ${disabled
           ? 'border-line opacity-60 cursor-not-allowed'
           : 'border-line hover:border-line hover:-translate-y-[1px] focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]'
         }`}
@@ -36,19 +36,19 @@ export function CatalogItem({ model, onSelect, disabled }: CatalogItemProps) {
         </p>
         <div className="flex flex-wrap gap-1">
           {portBadges.map(badge => (
-            <span key={badge} className="text-[13px] text-fg bg-raised border border-line px-2 py-0.5 rounded-full">
+            <span key={badge} className="text-[13px] text-fg bg-raised border border-line px-2 py-0.5">
               {badge}
             </span>
           ))}
           {(model.features || []).map(feature => (
-            <span key={feature} className="text-[13px] text-ok bg-raised border border-ok px-2 py-0.5 rounded-full">
+            <span key={feature} className="text-[13px] text-ok bg-raised border border-ok px-2 py-0.5">
               {feature}
             </span>
           ))}
         </div>
       </div>
       <div
-        className={`h-10 w-10 rounded-2xl border flex items-center justify-center ${disabled
+        className={`h-10 w-10  border flex items-center justify-center ${disabled
             ? 'border-line text-dim'
             : 'border-ok text-ok hover:bg-raised'
           }`}

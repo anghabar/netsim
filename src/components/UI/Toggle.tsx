@@ -48,16 +48,16 @@ export const Toggle: React.FC<ToggleProps> = ({
                 role="switch"
                 aria-checked={checked}
                 disabled={disabled}
-                className="relative inline-flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                className="relative inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                 onClick={() => !disabled && onChange(!checked)}
             >
                 <div className={cn(
-                    'rounded-full transition-all duration-300 border-2 border-line',
+                    'transition-all duration-300 border-2 border-line',
                     sizes[size].track,
                     checked ? variants[variant] : 'bg-raised group-hover:bg-raised'
                 )} />
                 <div className={cn(
-                    'absolute left-0.5 bg-fg rounded-full transition-all duration-300',
+                    'absolute left-0.5 bg-fg transition-all duration-300',
                     sizes[size].thumb,
                     checked ? sizes[size].translate : 'translate-x-0'
                 )} />

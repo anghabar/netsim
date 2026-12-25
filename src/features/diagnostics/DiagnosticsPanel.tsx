@@ -20,7 +20,7 @@ interface FindingItemProps {
 function FindingItem({ finding, onOpenDevice }: FindingItemProps) {
   const firstDeviceId = finding.deviceIds.length > 0 ? finding.deviceIds[0] : null;
   return (
-    <li className={`rounded-lg border bg-raised p-3 ${SEVERITY_CLASS[finding.severity]}`}>
+    <li className={` border bg-raised p-3 ${SEVERITY_CLASS[finding.severity]}`}>
       <div className="flex items-center justify-between gap-2 text-[13px] font-bold  ">
         <span>
           {finding.severity} · {finding.layer}
@@ -77,7 +77,7 @@ export default function DiagnosticsPanel({ onClose }: FeaturePanelProps) {
           onClick={runDiagnosis}
           disabled={examActive}
           aria-label="Run the checks again"
-          className="rounded-lg p-2 text-dim hover:bg-raised hover:text-fg disabled:opacity-30"
+          className="p-2 text-dim hover:bg-raised hover:text-fg disabled:opacity-30"
         >
           <RefreshCw size={14} />
         </button>

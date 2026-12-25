@@ -60,7 +60,7 @@ export function PacketInspectorPanel() {
       <div className="flex items-center justify-between text-[13px] text-dim">
         <span>Packet Inspector</span>
         <span
-          className={`text-[13px] px-2 py-0.5 rounded border ${packetTrace.reason ? 'border-bad bg-raised text-bad' : 'border-ok bg-raised text-ok'
+          className={`text-[13px] px-2 py-0.5  border ${packetTrace.reason ? 'border-bad bg-raised text-bad' : 'border-ok bg-raised text-ok'
             }`}
         >
           {packetTrace.reason ? 'Drop detected' : 'Flow'}
@@ -77,13 +77,13 @@ export function PacketInspectorPanel() {
       </div>
 
       {packetTrace.reason && (
-        <div className="text-[13px] text-bad bg-raised border border-bad rounded-xl px-3 py-2 flex items-start gap-2">
+        <div className="text-[13px] text-bad bg-raised border border-bad px-3 py-2 flex items-start gap-2">
           <AlertTriangle size={16} />
           <span>{packetTrace.reason}</span>
         </div>
       )}
 
-      <div className="rounded-2xl border border-line bg-raised p-3 space-y-2">
+      <div className="border border-line bg-raised p-3 space-y-2">
         {hopSegments.length ? (
           hopSegments.map((hop, index) => (
             <div key={`${hop.from}-${hop.to}-${index}`} className="text-[13px] text-fg">
@@ -107,7 +107,7 @@ export function PacketInspectorPanel() {
         <div className="space-y-1 text-[13px] text-fg">
           {summaryLines.map((line, idx) => (
             <div key={idx} className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-raised" />
+              <span className="h-2 w-2 bg-raised" />
               <span>{line}</span>
             </div>
           ))}
@@ -119,7 +119,7 @@ export function PacketInspectorPanel() {
           <div className="text-[13px] text-dim  ">ACL Hits</div>
           {aclHitRows.map((row, idx) => (
             <div key={idx} className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-raised" />
+              <span className="h-2 w-2 bg-raised" />
               <span>{row.text}</span>
             </div>
           ))}

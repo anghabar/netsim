@@ -10,7 +10,7 @@ export function EmptyCanvasHint() {
           <li>Open a console with the terminal button on each PC and type ip address 192.0.2.10 255.255.255.0</li>
           <li>Give the second PC 192.0.2.20, then type ping 192.0.2.10</li>
         </ol>
-        <p className="mt-3 text-dim">Or open Tools, then Guided labs, for step-by-step exercises with checking.</p>
+        <p className="mt-3 text-dim">Or open the World map for step-by-step labs with checking.</p>
       </div>
     </div>
   );

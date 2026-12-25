@@ -306,7 +306,7 @@ export function Inspector() {
         style={{ right, bottom }}
         className={cn(
           'fixed z-[1000]',
-          'flex items-center gap-2 px-4 py-2 rounded-2xl ',
+          'flex items-center gap-2 px-4 py-2 ',
           'bg-straw text-ink text-ink text-[14px] font-bold transition-colors hover:bg-raised'
         )}
       >
@@ -321,10 +321,10 @@ export function Inspector() {
     <div
       data-map-panel
       onMouseDown={focusFront}
-      style={{ left, top: box.top, width: box.width, maxHeight: box.maxHeight, zIndex }}
+      style={{ left, top: box.top, width: box.width, maxHeight: `min(${box.maxHeight}px, calc(100vh - ${box.top}px - var(--dock-h, 0px) - 8px))`, zIndex }}
       className={cn(
-        'fixed w-[360px] max-w-[calc(100vw-16px)] rounded-[2.5rem] flex flex-col overflow-hidden transition-shadow duration-500',
-        'glass-panel-dark border border-line ',
+        'fixed w-[360px] max-w-[calc(100vw-16px)] flex flex-col overflow-hidden transition-shadow duration-500',
+        'border-4 border-line bg-panel text-fg',
         dragging && " ring-1 ring-[var(--focus)]"
       )}
     >
@@ -337,7 +337,7 @@ export function Inspector() {
         )}
       >
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-raised flex items-center justify-center border border-line">
+          <div className="w-8 h-8 bg-raised flex items-center justify-center border border-line">
             <Settings2 size={16} className="text-link" />
           </div>
           <div className="flex flex-col">
@@ -347,16 +347,16 @@ export function Inspector() {
         </div>
         <div className="flex gap-2">
           <Tooltip content="Dock Left">
-            <button onClick={() => dock('left')} onMouseDown={e => e.stopPropagation()} className="p-2 rounded-xl hover:bg-raised text-dim hover:text-fg transition-all">
+            <button onClick={() => dock('left')} onMouseDown={e => e.stopPropagation()} className="btn-icon">
               <ChevronLeft size={16} />
             </button>
           </Tooltip>
           <Tooltip content="Dock Right">
-            <button onClick={() => dock('right')} onMouseDown={e => e.stopPropagation()} className="p-2 rounded-xl hover:bg-raised text-dim hover:text-fg transition-all">
+            <button onClick={() => dock('right')} onMouseDown={e => e.stopPropagation()} className="btn-icon">
               <ChevronRight size={16} />
             </button>
           </Tooltip>
-          <button onClick={(e) => { e.stopPropagation(); setClosed(true); setAsked(false); }} aria-label="Close inspector" className="p-2 rounded-xl hover:bg-raised text-dim hover:text-bad transition-all">
+          <button onClick={(e) => { e.stopPropagation(); setClosed(true); setAsked(false); }} aria-label="Close inspector" className="btn-icon">
             <X size={16} />
           </button>
         </div>
@@ -364,24 +364,24 @@ export function Inspector() {
 
       {/* Tabs Switcher */}
       <div className="px-6 pt-4">
-        <div className="flex p-1 bg-raised rounded-2xl border border-line">
+        <div className="flex p-1 bg-raised border border-line">
           <button
             onClick={() => setActiveTab('status')}
-            className={cn("flex-1 py-2 text-[13px] font-bold rounded-xl transition-all", activeTab === 'status' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
+            className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'status' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
           >
             Status
           </button>
           {kind === 'port' && (
             <button
               onClick={() => setActiveTab('config')}
-              className={cn("flex-1 py-2 text-[13px] font-bold rounded-xl transition-all", activeTab === 'config' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
+              className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'config' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
             >
               Config
             </button>
           )}
           <button
             onClick={() => setActiveTab('system')}
-            className={cn("flex-1 py-2 text-[13px] font-bold rounded-xl transition-all", activeTab === 'system' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
+            className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'system' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
           >
             Core
           </button>
@@ -394,17 +394,17 @@ export function Inspector() {
           <div className="space-y-6 animate-fade-in-up">
             {/* Health Overview */}
             <div className={cn('grid gap-3', portCounters.down > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
-              <div className="p-4 glass-card border-ok bg-raised rounded-3xl text-center">
+              <div className="p-4 glass-card border-ok bg-raised text-center">
                 <p className="text-3xl font-bold text-fg">{portCounters.up}</p>
                 <Badge variant="success" size="sm" className="bg-transparent border-none">PORTS UP</Badge>
               </div>
               {portCounters.down > 0 && (
-                <div className="p-4 glass-card border-bad bg-raised rounded-3xl text-center">
+                <div className="p-4 glass-card border-bad bg-raised text-center">
                   <p className="text-3xl font-bold text-fg">{portCounters.down}</p>
                   <Badge variant="danger" size="sm" className="bg-transparent border-none">DOWN</Badge>
                 </div>
               )}
-              <div className="p-4 glass-card border-line rounded-3xl text-center">
+              <div className="p-4 glass-card border-line text-center">
                 <p className="text-3xl font-bold text-fg">{portCounters.unused}</p>
                 <Badge variant="default" size="sm" className="bg-transparent border-none">UNUSED</Badge>
               </div>
@@ -423,9 +423,9 @@ export function Inspector() {
               <span className="text-[13px] font-bold text-dim block border-b border-line pb-2">First 8 ports</span>
               <div className="space-y-1">
                 {portCounters.rows.map(p => (
-                  <div key={p.name} className="flex items-center justify-between p-2 rounded-xl hover:bg-raised transition-colors border border-transparent hover:border-line group">
+                  <div key={p.name} className="flex items-center justify-between p-2 hover:bg-raised transition-colors border border-transparent hover:border-line group">
                     <div className="flex items-center gap-3">
-                      <div className={cn("w-2 h-2 rounded-full", p.state === 'up' ? "bg-green " : p.state === 'down' ? "bg-red" : "bg-mauve")} />
+                      <div className={cn("w-2 h-2", p.state === 'up' ? "bg-green " : p.state === 'down' ? "bg-red" : "bg-mauve")} />
                       <span className="text-[13px] font-mono font-bold text-fg group-hover:text-fg transition-colors">{p.name.replace('GigabitEthernet', 'GE')}</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -440,7 +440,7 @@ export function Inspector() {
             </div>
 
             {/* Routing / Protocol Info */}
-            <div className="space-y-3 p-4 glass-card bg-raised border-line rounded-3xl">
+            <div className="space-y-3 p-4 glass-card bg-raised border-line">
               <span className="text-[13px] font-bold text-link flex items-center gap-2">
                 <ShieldCheck size={12} /> Routing status
               </span>
@@ -460,9 +460,9 @@ export function Inspector() {
 
         {activeTab === 'config' && kind === 'port' && port && (
           <div className="space-y-6 animate-fade-in-up">
-            <div className="flex justify-between items-center p-4 glass-panel bg-raised rounded-3xl border-line">
+            <div className="flex justify-between items-center p-4 glass-panel bg-raised border-line">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-raised border border-line flex items-center justify-center">
+                <div className="w-10 h-10 bg-raised border border-line flex items-center justify-center">
                   <Monitor size={20} className="text-link" />
                 </div>
                 <div className="flex flex-col">
@@ -488,7 +488,7 @@ export function Inspector() {
                   <select
                     value={form.mode}
                     onChange={e => setForm(f => ({ ...f, mode: e.target.value as PortMode }))}
-                    className="w-full bg-raised border border-line rounded-2xl px-4 py-3 text-[14px] font-bold text-fg focus:border-line focus:outline-none transition-all"
+                    className="w-full bg-raised border border-line px-4 py-3 text-[14px] font-bold text-fg focus:border-line focus:outline-none transition-all"
                   >
                     <option value="access">Access</option>
                     <option value="trunk">Trunk</option>
@@ -514,7 +514,7 @@ export function Inspector() {
                 />
               </div>
 
-              <div className="flex items-center justify-between p-4 glass-card bg-raised border-line rounded-3xl">
+              <div className="flex items-center justify-between p-4 glass-card bg-raised border-line">
                 <div className="flex flex-col">
                   <span className="text-[14px] font-bold text-fg">Admin Status</span>
                   <span className="text-[13px] font-bold text-dim ">Enable/Disable physical link</span>
@@ -527,7 +527,7 @@ export function Inspector() {
               </div>
 
               {/* Port Security Segment */}
-              <div className="p-5 glass-card bg-raised border-line rounded-[2rem] space-y-4">
+              <div className="p-5 glass-card bg-raised border-line space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <ShieldCheck size={16} className={form.portSecurityEnabled ? "text-ok" : "text-dim"} />
@@ -546,7 +546,7 @@ export function Inspector() {
                       <Input label="Max MACs" type="number" value={form.maxMacs} onChange={(e: any) => setForm((f: any) => ({ ...f, maxMacs: parseInt(e.target.value) || 1 }))} size="sm" />
                       <div className="space-y-1.5">
                         <label className="text-[13px] font-bold text-dim ml-1">Violation</label>
-                        <select value={form.shutdownOnViolation ? 'shutdown' : 'protect'} onChange={e => setForm(f => ({ ...f, shutdownOnViolation: e.target.value === 'shutdown' }))} className="w-full bg-raised border border-line rounded-xl px-3 py-2 text-[13px] font-bold text-fg focus:outline-none">
+                        <select value={form.shutdownOnViolation ? 'shutdown' : 'protect'} onChange={e => setForm(f => ({ ...f, shutdownOnViolation: e.target.value === 'shutdown' }))} className="w-full bg-raised border border-line px-3 py-2 text-[13px] font-bold text-fg focus:outline-none">
                           <option value="shutdown">Shutdown</option>
                           <option value="protect">Protect</option>
                         </select>
@@ -557,12 +557,12 @@ export function Inspector() {
               </div>
 
               <div className="flex gap-3 pt-4 sticky bottom-0 bg-transparent">
-                <Button variant="premium" onClick={handleSave} className="flex-1 rounded-2xl ">
+                <Button variant="premium" onClick={handleSave} className="flex-1">
                   <Save size={16} className="mr-2" />
                   DEPLOY CONFIG
                 </Button>
                 {port.connectedCableId && (
-                  <Button variant="destructive" onClick={() => removeCable(port.connectedCableId!)} className="aspect-square p-0 w-12 rounded-2xl">
+                  <Button variant="destructive" onClick={() => removeCable(port.connectedCableId!)} className="aspect-square p-0 w-12">
                     <Trash2 size={18} />
                   </Button>
                 )}
@@ -574,8 +574,8 @@ export function Inspector() {
         {activeTab === 'system' && (
           <div className="space-y-6 animate-fade-in-up">
             {/* Node Identity Card */}
-            <div className="p-5 glass-panel border-line rounded-[2.5rem] relative overflow-hidden">
-              <div className="absolute top-[-10%] right-[-10%] w-32 h-32 bg-raised blur-[50px] rounded-full" />
+            <div className="p-5 glass-panel border-line relative overflow-hidden">
+              <div className="absolute top-[-10%] right-[-10%] w-32 h-32 bg-raised blur-[50px]" />
               <div className="relative z-10 flex flex-col gap-3">
                 <div className="flex justify-between items-start">
                   <Badge variant="cyan" glow size="lg" className="font-bold">{dev.vendor.toUpperCase()}</Badge>
@@ -595,10 +595,10 @@ export function Inspector() {
                 <Box size={14} className="text-link" />
                 <span className="text-[13px] font-bold text-dim  ">Containerlab Mapping</span>
               </div>
-              <div className="p-5 glass-card bg-raised border-line rounded-[2rem] space-y-4">
+              <div className="p-5 glass-card bg-raised border-line space-y-4">
                 <Input label="Clab Kind" value={deviceForm.clabKind} onChange={(e: any) => setDeviceForm((f: any) => ({ ...f, clabKind: e.target.value }))} placeholder="e.g. ceos, huawei_vrp" />
                 <Input label="Registry Image" value={deviceForm.clabImage} onChange={(e: any) => setDeviceForm((f: any) => ({ ...f, clabImage: e.target.value }))} placeholder="vendor/image:tag" />
-                <Button variant="outline" onClick={handleSaveDevice} className="w-full rounded-2xl border-line hover:bg-raised">
+                <Button variant="outline" onClick={handleSaveDevice} className="w-full border-line hover:bg-raised">
                   Update Engine Mapping
                 </Button>
               </div>
@@ -610,7 +610,7 @@ export function Inspector() {
                 <Terminal size={14} className="text-ok" />
                 <span className="text-[13px] font-bold text-dim  ">Live Running Config</span>
               </div>
-              <div className="p-4 bg-raised rounded-[2rem] border border-ok max-h-56 overflow-hidden relative group">
+              <div className="p-4 bg-raised border border-ok max-h-56 overflow-hidden relative group">
                 <div className="absolute inset-0 overflow-y-auto custom-scrollbar p-4">
                   <div className="space-y-0.5">
                     {runningConfigLines.map((line, i) => (
@@ -619,7 +619,7 @@ export function Inspector() {
                   </div>
                 </div>
                 <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button variant="glass" size="sm" className="h-8 rounded-xl px-2" onClick={() => {
+                  <Button variant="glass" size="sm" className="h-8 px-2" onClick={() => {
                     navigator.clipboard.writeText(runningConfigLines.join('\n'));
                     addToast('Config copied to clipboard', 'success');
                   }}>

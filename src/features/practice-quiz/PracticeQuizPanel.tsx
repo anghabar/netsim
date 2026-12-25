@@ -124,7 +124,7 @@ export default function PracticeQuizPanel() {
             <p className="text-sm text-warn">Review next: {result.weakTags.join(', ')}</p>
           )}
           {result.missed.map((item) => (
-            <article key={item.id} className="rounded-lg border border-line bg-raised p-3">
+            <article key={item.id} className="border border-line bg-raised p-3">
               <p className="text-sm font-medium">{item.prompt}</p>
               <p className="mt-2 text-sm text-fg">{item.explanation}</p>
             </article>

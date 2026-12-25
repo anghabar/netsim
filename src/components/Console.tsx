@@ -348,11 +348,11 @@ export default function Console() {
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b-2 border-screen-raised px-3 py-1 font-sans text-[13px]">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2">
               <span className="font-bold">{activeDevice.hostname}</span>
-              <span className="text-mauve" aria-hidden="true">/</span>
+              <span className="text-sky" aria-hidden="true">/</span>
               <span className="text-straw">{viewName(activeDevice, activeDevice.cliState.view)}</span>
               {interfaceName && (
                 <>
-                  <span className="text-mauve" aria-hidden="true">/</span>
+                  <span className="text-sky" aria-hidden="true">/</span>
                   <span className="text-sky">{interfaceName}</span>
                 </>
               )}

@@ -21,7 +21,7 @@ export function FeaturePanelHost() {
       data-tool-panel
       aria-label={feature.title}
       style={{ bottom: 'var(--dock-h, 0px)' }}
-      className={`fixed top-20 z-[5000] w-full max-w-md flex flex-col bg-panel text-fg border-line md:max-w-[380px] ${
+      className={`fixed top-20 -mt-4 z-[5000] w-full max-w-md flex flex-col bg-panel text-fg border-line md:max-w-[380px] ${
         panelSide(openConsoles) === 'left' ? 'left-0 border-r-4' : 'right-0 border-l-4'
       } border-t-4`}
     >

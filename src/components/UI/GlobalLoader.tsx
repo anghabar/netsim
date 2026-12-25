@@ -6,7 +6,7 @@ export const GlobalLoader = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-panel text-fg">
             {/* Animated Background Glow */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-raised rounded-full blur-[100px] animate-pulse" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-raised blur-[100px] animate-pulse" />
             </div>
 
             <div className="relative flex flex-col items-center">
@@ -17,7 +17,7 @@ export const GlobalLoader = () => {
                     transition={{ duration: 0.5, ease: "easeOut" }}
                     className="relative"
                 >
-                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
+                    <div className="w-16 h-16 flex items-center justify-center mb-6">
                         <Network size={32} className="text-fg animate-pulse" />
                     </div>
                 </motion.div>
@@ -31,9 +31,9 @@ export const GlobalLoader = () => {
                 >
                     <h2 className="text-xl font-bold ">NetSim.dev</h2>
                     <div className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-straw text-ink animate-bounce [animation-delay:-0.3s]" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-straw text-ink animate-bounce [animation-delay:-0.15s]" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-pink-500 animate-bounce" />
+                        <span className="w-1.5 h-1.5 bg-straw text-ink animate-bounce [animation-delay:-0.3s]" />
+                        <span className="w-1.5 h-1.5 bg-straw text-ink animate-bounce [animation-delay:-0.15s]" />
+                        <span className="w-1.5 h-1.5 bg-pink-500 animate-bounce" />
                     </div>
                 </motion.div>
             </div>

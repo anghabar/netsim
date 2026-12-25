@@ -52,7 +52,7 @@ export function Tooltip({
                     role="tooltip"
                     className={cn(
                         'absolute z-50 px-3 py-1.5 text-[14px] text-fg',
-                        'bg-panel border border-line rounded-lg',
+                        'bg-panel border border-line ',
                         ' whitespace-nowrap animate-fade-in-scale pointer-events-none',
                         sideStyles[side],
                         className
