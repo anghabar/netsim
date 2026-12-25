@@ -57,67 +57,49 @@ export function QuickTopologiesTab() {
   };
 
   return (
-    <div className="space-y-3">
-      <p className="px-2 text-[11px] leading-snug text-zinc-400">
+    <div className="space-y-2">
+      <p className="text-[13px] leading-snug text-dim">
         Load a small ready-made topology onto the canvas. Everything is built locally in your browser.
       </p>
 
       {labRunning && (
-        <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-          A lab is in progress. Finish or reset it to load a quick topology.
-        </p>
+        <p className="note text-[13px]">A lab is in progress. Finish or reset it to load a quick topology.</p>
       )}
 
-      <ul className="space-y-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] items-start gap-3">
         {QUICK_TOPOLOGIES.map((topology) => {
           const awaiting = pendingId === topology.id;
           return (
-            <li key={topology.id} className="space-y-2">
+            <li key={topology.id} className="space-y-3">
               <button
                 type="button"
                 disabled={labRunning}
                 aria-expanded={awaiting}
                 onClick={() => handleChoose(topology.id)}
                 className={cn(
-                  'w-full rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-netsim-cyan/60',
-                  awaiting
-                    ? 'border-amber-400/50 bg-amber-500/10'
-                    : 'border-white/[0.06] bg-white/[0.02] hover:border-netsim-cyan/30 hover:bg-netsim-cyan/[0.08]',
+                  'card w-full text-left hover:bg-straw hover:text-ink',
+                  awaiting && 'bg-straw text-ink',
                   labRunning && 'cursor-not-allowed opacity-50',
                 )}
               >
-                <span className="block text-xs font-black uppercase tracking-tight text-zinc-100">
-                  {topology.title}
-                </span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-zinc-400">{topology.summary}</span>
-                <span className="mt-1 block font-mono text-[9px] text-zinc-500">
+                <span className="block text-[15px] font-bold leading-tight">{topology.title}</span>
+                <span className="mt-1 block text-[13px] leading-snug">{topology.summary}</span>
+                <span className="mt-1 block font-mono text-[12px]">
                   {plural(topology.nodes.length, 'device')} · {plural(topology.links.length, 'cable')}
                 </span>
               </button>
 
               {awaiting && (
-                <div
-                  role="alertdialog"
-                  aria-label={`Replace the current topology with ${topology.title}`}
-                  className="space-y-2 rounded-2xl border border-amber-400/30 bg-black/40 px-3 py-2.5"
-                >
-                  <p className="text-[11px] leading-snug text-amber-100">
+                <div role="alertdialog" aria-label={`Replace the current topology with ${topology.title}`} className="note space-y-2">
+                  <p className="text-[13px] leading-snug">
                     This removes the current topology ({plural(deviceCount, 'device')}, {plural(cableCount, 'cable')})
                     and cannot be undone.
                   </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleConfirm(topology.id)}
-                      className="flex-1 rounded-xl bg-amber-400 px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-black hover:bg-amber-300"
-                    >
+                  <div className="flex gap-1">
+                    <button type="button" onClick={() => handleConfirm(topology.id)} className="btn flex-1">
                       Replace
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setStep(cancelQuickTopology())}
-                      className="flex-1 rounded-xl border border-white/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-zinc-300 hover:bg-white/10"
-                    >
+                    <button type="button" onClick={() => setStep(cancelQuickTopology())} className="btn flex-1">
                       Cancel
                     </button>
                   </div>
@@ -131,10 +113,7 @@ export function QuickTopologiesTab() {
       <p
         role="status"
         aria-live="polite"
-        className={cn(
-          'min-h-[1rem] px-2 text-[11px]',
-          notice?.tone === 'error' ? 'text-red-300' : 'text-emerald-300',
-        )}
+        className={cn('min-h-[1rem] text-[13px] font-bold', notice?.tone === 'error' ? 'text-bad' : 'text-ok')}
       >
         {notice?.text ?? ''}
       </p>

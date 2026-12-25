@@ -1,0 +1,207 @@
+/* The shapes of the pixel look: frames, buttons, fields and the shell of the app. */
+
+@layer components {
+  /* A stepped pixel frame. It needs 4 px of free room around it. */
+  .px {
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    margin: 4px 4px 8px;
+    padding: 4px 14px;
+    border: 0;
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 8px 0 var(--line);
+  }
+
+  .btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line);
+  }
+
+  .btn-bar {
+    min-width: 36px;
+    min-height: 40px;
+    padding: 4px 10px;
+  }
+
+  .btn-go {
+    background: var(--straw);
+    color: var(--ink);
+  }
+
+  .btn-danger {
+    background: var(--red-dark);
+    color: var(--cream);
+  }
+
+  .btn[aria-pressed='true'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  /* A square button with only a drawing in it; its name is in aria-label. */
+  .btn-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .btn-icon:hover {
+    background: var(--straw);
+    color: var(--ink);
+  }
+
+  .btn-icon:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .field {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 2px solid var(--line);
+    background: var(--raised);
+    color: var(--text);
+  }
+
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 0.85;
+  }
+
+  /* A card inside a panel. */
+  .card {
+    border: 2px solid var(--line);
+    background: var(--raised);
+    color: var(--text);
+    padding: 12px;
+  }
+
+  /* A yellow note: what to do now. Ink on straw by day and by night. */
+  .note {
+    background: var(--straw);
+    color: var(--ink);
+    padding: 12px;
+    box-shadow: 0 0 0 4px var(--ink);
+  }
+
+  .note .btn {
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 0 8px 0 var(--ink);
+  }
+
+  .title {
+    font-family: 'Pixelify Sans', Consolas, monospace;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  /* Class names of the earlier look, still used by some components: flat pixel versions. */
+  .glass-panel,
+  .glass-panel-dark {
+    background: var(--panel);
+    color: var(--text);
+    border: 4px solid var(--line);
+  }
+
+  .glass-card {
+    background: var(--raised);
+    color: var(--text);
+    border: 2px solid var(--line);
+  }
+
+  .glass-button {
+    background: var(--panel);
+    color: var(--text);
+    border: 2px solid var(--line);
+  }
+
+  .glass-input {
+    background: var(--raised);
+    color: var(--text);
+    border: 2px solid var(--line);
+  }
+
+  .premium-button {
+    background: var(--straw);
+    color: var(--ink);
+  }
+
+  .custom-scrollbar,
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mauve) transparent;
+  }
+
+  .scrollbar-hide,
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+/* ===== The shell ===== */
+
+/* The console window drawn by the canvas starts at the top of the map, under the bar, and is as wide as the console. */
+.canvas-area [data-map-panel].glass-panel-dark {
+  top: 0;
+  width: auto;
+  max-width: 100%;
+  border-width: 0 0 0 4px;
+  box-shadow: none;
+}
+
+/* The guided labs window is wide while it shows the map of the labs, narrow beside a lab. */
+[data-tool-panel]:has([data-lab-map]) {
+  max-width: min(1100px, 100%);
+}
+
+/* On a phone every button of the app is at least 44 px high. */
+@media (max-width: 767px) {
+  .btn,
+  .btn-icon,
+  .field {
+    min-height: 44px;
+  }
+
+  .btn-icon {
+    min-width: 44px;
+  }
+
+  /* Six buttons and the mark fit in 390 px. */
+  .btn-bar {
+    min-width: 40px;
+    margin: 4px 3px 8px;
+    padding: 4px 8px;
+  }
+
+  .canvas-area [data-map-panel].glass-panel-dark {
+    width: 100%;
+  }
+}

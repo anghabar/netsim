@@ -1,0 +1,91 @@
+/*
+ * The one file of colours. Components use these names (or the Tailwind names made
+ * from them) and never a hex value of their own.
+ */
+
+/* ===== The palette: the same by day and by night ===== */
+:root {
+  --ink: #2b2233;
+  --plum: #4a3b5c;
+  --mauve: #7a5c6b;
+  --brick: #c96f53;
+  --orange: #e9a15b;
+  --straw: #f4d58d;
+  --cream: #fbf1dc;
+  --pine: #3f6b5e;
+  --green: #7fae72;
+  --blue: #3b82f6;
+  --sky: #78b3c4;
+  --red: #c4485a;
+
+  /* Lighter or darker steps, for text that must be read on one surface. */
+  --blue-light: #6aa5ff;
+  --blue-dark: #1d4ed8;
+  --sky-light: #b4dbe8;
+  --green-light: #b5e0a8;
+  --red-light: #ffb3bd;
+  --red-dark: #9c2b3f;
+  --brown: #83461c;
+
+  /* The console is a dark screen by day and by night. */
+  --screen: var(--ink);
+  --screen-raised: var(--plum);
+  --screen-text: var(--cream);
+}
+
+/* ===== Names by use: day (cream) ===== */
+:root {
+  --bg: var(--cream);
+  --panel: var(--cream);
+  --text: var(--ink);
+  --muted: var(--plum);
+  --line: var(--ink);
+  --floor: var(--pine);
+
+  --raised: #fffaf0;
+  --logo: var(--blue);
+  --focus: var(--blue);
+  --ok: var(--pine);
+  --bad: var(--red-dark);
+  --warn: var(--brown);
+  --link: var(--blue-dark);
+  color-scheme: light;
+}
+
+/* ===== Names by use: night (plum) ===== */
+:root[data-theme='dark'] {
+  --bg: var(--ink);
+  --panel: var(--plum);
+  --text: var(--cream);
+  --muted: var(--straw);
+  --line: var(--cream);
+
+  --raised: var(--ink);
+  --logo: var(--blue-light);
+  --focus: var(--blue-light);
+  --ok: var(--green-light);
+  --bad: var(--red-light);
+  --warn: var(--straw);
+  --link: var(--sky-light);
+  color-scheme: dark;
+}
+
+/* The first visit follows the system; a choice made with the button wins over it. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: var(--ink);
+    --panel: var(--plum);
+    --text: var(--cream);
+    --muted: var(--straw);
+    --line: var(--cream);
+
+    --raised: var(--ink);
+    --logo: var(--blue-light);
+    --focus: var(--blue-light);
+    --ok: var(--green-light);
+    --bad: var(--red-light);
+    --warn: var(--straw);
+    --link: var(--sky-light);
+    color-scheme: dark;
+  }
+}
