@@ -191,6 +191,8 @@ export default function SimulatorCanvas({
                     nodesDraggable={true}
                     nodesConnectable={true}
                     selectNodesOnDrag={false}
+                    // Delete goes through the buttons, so a device never loses its cables on a key press.
+                    deleteKeyCode={null}
                     onlyRenderVisibleElements={rendersOnlyVisible(devices.length)}
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}

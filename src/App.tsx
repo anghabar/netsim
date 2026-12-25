@@ -1,4 +1,5 @@
-import { lazy, useEffect, useMemo, Suspense } from 'react';
+import { applySelection } from './utils/selection';
+import { lazy, useEffect, useMemo, Suspense, useCallback, useState } from 'react';
 import 'reactflow/dist/style.css';
 
 // Stores
@@ -74,13 +75,21 @@ function Simulator() {
   const uiState = useSimulatorState();
   const topologyActions = useTopologyActions();
 
+  // A tap or click selects a device: its card then shows the button that deletes it.
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const { onNodesChange: moveNodes } = topologyActions;
+  const onNodesChange = useCallback((changes: Parameters<typeof moveNodes>[0]) => {
+    moveNodes(changes);
+    setSelected((current) => applySelection(current, changes));
+  }, [moveNodes]);
+
   const nodes = useMemo(() => topologyActions.devices.map(d => ({
     id: d.id,
     type: 'networkNode',
     position: d.position,
     data: d,
-    selected: false,
-  })), [topologyActions.devices]);
+    selected: selected.has(d.id),
+  })), [topologyActions.devices, selected]);
 
   const shouldRenderMiniMap = useMemo(() => {
     return uiState.showMiniMap && topologyActions.devices.length < 100;
@@ -119,7 +128,7 @@ function Simulator() {
             <SimulatorCanvas
               nodes={nodes}
               edges={topologyActions.edges}
-              onNodesChange={topologyActions.onNodesChange}
+              onNodesChange={onNodesChange}
               onEdgeDoubleClick={topologyActions.onEdgeDoubleClick}
               onNodeDoubleClick={(_event: unknown, node: { id: string }) => topologyActions.handleOpenDeviceConsole(node.id)}
               shouldRenderMiniMap={shouldRenderMiniMap}

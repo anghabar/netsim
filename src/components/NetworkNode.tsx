@@ -34,7 +34,7 @@ type PortItemProps = {
  * A host is a screen with its socket on top and its name and address below.
  * The cables end on the top or bottom edge of the card, so none runs over a socket.
  */
-export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
+export const NetworkNode = memo(function NetworkNode({ data, selected }: { data: any; selected?: boolean }) {
   const { onPortClick, openConsole, selectedPort } = useNetworkStore();
 
   const isRouter = data.type === 'Router';
@@ -126,7 +126,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
       <div
         style={{ width: nodeWidth, ...line }}
         data-kind={kind}
-        className={cn('net-host drag-handle relative flex h-[184px] cursor-move flex-col items-center text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-host-selected', simple && 'net-is-simple')}
+        className={cn('net-host drag-handle relative flex h-[184px] cursor-move flex-col items-center text-fg', hideDetail && 'node-zoomed-out', selected && 'net-host-selected', simple && 'net-is-simple')}
       >
         {simpleFace}
         <div className="flex h-[28px] items-start justify-center">{ports[0] && port(ports[0])}</div>
@@ -154,7 +154,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     <div
       style={{ width: nodeWidth, ...line }}
       data-kind={kind}
-      className={cn('net-card relative bg-panel text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-card-selected', simple && 'net-is-simple')}
+      className={cn('net-card relative bg-panel text-fg', hideDetail && 'node-zoomed-out', selected && 'net-card-selected', simple && 'net-is-simple')}
     >
       {simpleFace}
       <div className="drag-handle flex h-[44px] cursor-move items-center gap-2 border-b border-line-strong px-3">
