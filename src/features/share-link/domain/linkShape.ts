@@ -11,6 +11,7 @@ import type {
   OspfNeighbor,
   PortConfig,
   RouteEntry,
+  Subinterface,
   VlanInterface,
   VrrpGroup,
   VxlanVni,
@@ -244,6 +245,17 @@ const vlanifFields: Fields<VlanInterface> = {
   vrrp: list(object(vrrpFields, ['id', 'priority']), 64),
 };
 
+const subinterfaceFields: Fields<Subinterface> = {
+  id: short,
+  parentPortId: short,
+  unit: int(1, 4094),
+  vlanId,
+  enabled: bool,
+  ipAddress: short,
+  subnetMask: prefixLength,
+  description,
+};
+
 const ethTrunkFields: Fields<EthTrunk> = {
   id: short,
   name: short,
@@ -346,6 +358,7 @@ const deviceFields: Fields<NetworkDevice> = {
   ipv6Routes: list(short, 256),
   ipv6DefaultGateway: short,
   vlanifs: list(object(vlanifFields, ['id', 'vlanId']), 256),
+  subinterfaces: list(object(subinterfaceFields, ['id', 'parentPortId', 'unit']), 256),
   ethTrunks: list(object(ethTrunkFields, ['id', 'name', 'members']), 128),
   lldpNeighbors: null,
   lastConfigSave: null,

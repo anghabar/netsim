@@ -230,6 +230,13 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     ],
     'keep-other-traffic': [null, null],
   },
+  'router-on-a-stick': {
+    'create-vlans': [null, on('SW1', [sys, 'vlan batch 10 20'])],
+    'assign-ports': [null, on('SW1', [...VRP_PORT, 'port link-type access', 'port default vlan 10'], [sys, 'vlan batch 10 20', 'return'])],
+    'trunk-to-router': [null, on('SW1', [sys, 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20'], [sys, 'vlan batch 10 20', 'return'])],
+    'subinterfaces': [null, on('R1', [sys, 'interface GE0/0/0.10', 'dot1q termination vid 10', 'ip address 192.0.2.1 24', 'quit'])],
+    'verify-routing': [null],
+  },
 };
 
 const REFUSED = /^Error|^\s*%|Unrecognized|Unknown|Invalid|not found|does not exist|requires/i;

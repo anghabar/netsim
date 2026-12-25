@@ -55,6 +55,7 @@ import {
 import { SaveCommand, ResetSavedConfigCommand, BannerCommand, MotdCommand, HelpCommand, CopyRunningConfigCommand } from './commands/system/index';
 import { NetconfCommand, DisplayNetconfStatusCommand } from './commands/system/NetconfCommand';
 import { ShutdownCommand } from './commands/interface/ShutdownCommand';
+import { Dot1qCommand } from './commands/interface/Dot1qCommand';
 import { IpAddressCommand } from './commands/interface/IpAddressCommand';
 import { LacpModeCommand } from './commands/interface/LacpModeCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
@@ -102,6 +103,7 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new DisplayInterfaceCommand());
     globalCommandRegistry.register(new ShutdownCommand());
     globalCommandRegistry.register(new IpAddressCommand());
+    globalCommandRegistry.register(new Dot1qCommand());
     globalCommandRegistry.register(new LacpModeCommand());
     globalCommandRegistry.register(new CommitCommand());
     globalCommandRegistry.register(new AbortCommand());

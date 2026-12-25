@@ -233,6 +233,7 @@ export interface NetworkDevice {
   ipv6Routes?: string[];
   ipv6DefaultGateway?: string;
   vlanifs?: VlanInterface[];
+  subinterfaces?: Subinterface[];
 
   ethTrunks?: EthTrunk[];
   lldpNeighbors?: LldpNeighbor[];
@@ -312,6 +313,19 @@ export interface VlanInterface {
   subnetMask?: number;
   description?: string;
   vrrp?: VrrpGroup[];
+}
+
+/** A tagged logical interface on a router port, for example GE0/0/0.10. */
+export interface Subinterface {
+  id: string;
+  parentPortId: string;
+  unit: number;
+  /** 802.1Q VLAN. Absent until the tag is set. */
+  vlanId?: number;
+  enabled: boolean;
+  ipAddress?: string;
+  subnetMask?: number;
+  description?: string;
 }
 
 export interface EthTrunk {
