@@ -64,6 +64,13 @@ const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
 const isSwitch = (device: NetworkDevice): boolean => device.type === 'Switch';
 
 
+/** A tagged subinterface accepts a VLAN only when the switch port sends that VLAN with a tag. */
+function sendsTagged(port: NetworkPort, vlan: number): boolean {
+  if (port.config.mode !== 'trunk' && port.config.mode !== 'hybrid') return false;
+  if (nativeVlan(port) === vlan) return false;
+  return (port.config.allowedVlans ?? []).includes(vlan);
+}
+
 interface Link {
   x: NetworkDevice;
   px: NetworkPort;
@@ -200,7 +207,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
           if (!carries(sw, swPort, vlan, isUp) || isBlocked(sw, swPort)) continue;
           const far = peerOf.get(key(sw, swPort));
           if (!far || !isUp(far.port)) continue;
-          if (far.device.id === to.id && far.port.id === port.id) return true;
+          if (far.device.id === to.id && far.port.id === port.id) return sendsTagged(swPort, vlan);
           if (isSwitch(far.device) && carries(far.device, far.port, vlan, isUp) && !isBlocked(far.device, far.port) && !visited.has(far.device.id)) {
             visited.add(far.device.id);
             queue.push(far.device);

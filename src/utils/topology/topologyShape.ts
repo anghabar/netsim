@@ -63,6 +63,21 @@ export const num: Check = (value) => (typeof value === 'number' && Number.isFini
 
 export const bool: Check = (value) => (typeof value === 'boolean' ? value : BAD);
 
+
+const int =
+  (min: number, max: number): Check =>
+  (value) =>
+    typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : BAD;
+
+const short: Check = (value, path, drop) => {
+  const result = text(value, path, drop);
+  return typeof result === 'string' && result.length <= 256 ? result : BAD;
+};
+
+const vlanId = int(1, 4094);
+const prefixLength = int(0, 32);
+const MAX_SUBINTERFACES = 256;
+
 const textOrNum: Check = (value, path, drop) =>
   typeof value === 'number' ? num(value, path, drop) : text(value, path, drop);
 
@@ -285,13 +300,13 @@ const vlanifFields: Fields<VlanInterface> = {
 };
 
 const subinterfaceFields: Fields<Subinterface> = {
-  id: text,
-  parentPortId: text,
-  unit: num,
-  vlanId: num,
+  id: short,
+  parentPortId: short,
+  unit: vlanId,
+  vlanId,
   enabled: bool,
-  ipAddress: text,
-  subnetMask: num,
+  ipAddress: short,
+  subnetMask: prefixLength,
   description: text,
 };
 
@@ -457,7 +472,10 @@ const deviceFields: Omit<Fields<NetworkDevice>, 'securityState'> = {
   ipv6Routes: list(text),
   ipv6DefaultGateway: text,
   vlanifs: list(object(vlanifFields, ['id', 'vlanId'])),
-  subinterfaces: list(object(subinterfaceFields, ['id', 'parentPortId', 'unit'])),
+  subinterfaces: (value, path, drop) => {
+    if (!Array.isArray(value) || value.length > MAX_SUBINTERFACES) return BAD;
+    return list(object(subinterfaceFields, ['id', 'parentPortId', 'unit']))(value, path, drop);
+  },
   ethTrunks: list(object(ethTrunkFields, ['id', 'name', 'members'])),
   lldpNeighbors: list(object(lldpFields, ['id', 'localPort', 'remoteDevice', 'remotePort', 'capabilities'])),
   lastConfigSave: num,

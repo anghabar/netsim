@@ -91,4 +91,42 @@ describe('lab: router on a stick', () => {
     const result = evaluateLab(lab, built.devices, built.cables);
     expect(result.tasks.find((task) => task.taskId === 'verify-routing')?.pass).toBe(false);
   });
+
+  it('does not reach a tagged subinterface through an access port', async () => {
+    const built = buildLab(lab);
+    await solve(built, lab.id);
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'interface GE0/0/24',
+      'undo port trunk allow-pass vlan 10 20',
+      'port link-type access',
+      'port default vlan 10',
+      'return',
+    ]);
+    const ping = (await typeCommands(built, 'PC1', ['ping 192.0.2.1'])).join('\n');
+    expect(ping).not.toContain('Reply from 192.0.2.1:');
+    expect(evaluateLab(lab, built.devices, built.cables).pass).toBe(false);
+  });
+
+  it('does not reach a tagged subinterface when the trunk sends that VLAN untagged', async () => {
+    const built = buildLab(lab);
+    await solve(built, lab.id);
+    const sw1 = built.devices.find((device) => device.hostname === 'SW1');
+    const trunk = sw1?.ports.find((port) => port.name === 'GE0/0/24');
+    if (!trunk) throw new Error('missing trunk');
+    trunk.config.vlan = 10;
+    const ping = (await typeCommands(built, 'PC1', ['ping 192.0.2.1'])).join('\n');
+    expect(ping).not.toContain('Reply from 192.0.2.1:');
+    expect(evaluateLab(lab, built.devices, built.cables).pass).toBe(false);
+  });
+
+  it('shows a shut subinterface as down in the interface table', async () => {
+    const built = buildLab(lab);
+    await solve(built, lab.id);
+    await typeCommands(built, 'R1', ['system-view', 'interface GE0/0/0.10', 'shutdown', 'return']);
+    const brief = (await typeCommands(built, 'R1', ['display ip interface brief'])).join('\n');
+    const line = brief.split('\n').find((item) => item.includes('GE0/0/0.10')) ?? '';
+    expect(line).toMatch(/down|\*down/i);
+    expect(evaluateLab(lab, built.devices, built.cables).pass).toBe(false);
+  });
 });
