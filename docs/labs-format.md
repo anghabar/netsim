@@ -150,8 +150,10 @@ OSPF is configured with single-line commands in system view:
 - **Link aggregation**: see `eth-trunk-up` above.
 
 DHCP leases are read from the pools of the server: `dhclient` on a PC takes an
-address from a pool on its own switched network. There is no DHCP relay. A share
-link does not carry leases, so a PC has to ask again after a link is opened.
+address from a pool on its own switched network, or from a server in another
+network when the gateway relays the request and the server can send the reply
+back. A share link does not carry leases, so a PC has to ask again after a link
+is opened.
 
 The feature also registers commands that the command library already contained
 but the executor did not register (see `feature.commands.ts`): `port link-type`,

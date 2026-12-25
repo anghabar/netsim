@@ -1,15 +1,17 @@
 /**
  * DHCP client on a PC: `dhclient` or `ip dhcp`.
  *
- * The request reaches DHCP servers on the PC's broadcast domain: the search goes through
- * switches only and stops at the first router or host. A server answers with the first pool that
- * sits on the network of one of its own interfaces and still has a free address. Leases are
- * stored on the pool, so two clients never get the same address.
+ * The request first looks for a DHCP server on the PC's switched network.
+ * If none answers, the gateway of the PC's VLAN may relay the request to a
+ * server in another network, but only when that relay is configured and the
+ * server can send the reply back to the gateway.
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
-import type { DhcpPool, NetworkCable, NetworkDevice } from '../../../../../types/NetworkTypes.js';
+import type { DhcpPool, NetworkCable, NetworkDevice, VlanInterface } from '../../../../../types/NetworkTypes.js';
+import { buildNetworkView } from '../../../../../features/guided-labs/domain/network.js';
 import { cidrToMask, inPoolNetwork, nextFreeAddress } from '../pool/dhcpMath.js';
+import { relayServersOf } from '../interface/dhcpRelay.js';
 
 interface Offer {
   server: NetworkDevice;
@@ -56,29 +58,117 @@ export const dhcpSegmentServers = (
   return found;
 };
 
+const addressesOf = (device: NetworkDevice): string[] => [
+  ...device.ports.map((port) => port.config.ipAddress).filter((ip): ip is string => !!ip),
+  ...(device.vlanifs ?? []).map((vlanif) => vlanif.ipAddress).filter((ip): ip is string => !!ip),
+  ...(device.subinterfaces ?? []).map((sub) => sub.ipAddress).filter((ip): ip is string => !!ip),
+];
+
+const deviceWithAddress = (devices: NetworkDevice[], address: string): NetworkDevice | undefined =>
+  devices.find((device) => addressesOf(device).includes(address));
+
+const leaseFromPool = (
+  client: NetworkDevice,
+  server: NetworkDevice,
+  poolIndex: number,
+  reserved: string[],
+): { offer?: Offer; exhausted: boolean } => {
+  const pool = server.dhcpPools?.[poolIndex];
+  if (!pool?.network || !pool.mask) return { exhausted: false };
+  const binding = (pool.staticBindings ?? []).find((b: { mac?: string }) =>
+    !!client.macAddress && b.mac?.toLowerCase() === client.macAddress.toLowerCase());
+  if (binding) return { offer: { server, poolIndex, address: binding.ip }, exhausted: false };
+  const existing = (pool.leases ?? []).find((l: { clientId?: string }) => l.clientId === client.id);
+  if (existing) return { offer: { server, poolIndex, address: existing.ip }, exhausted: false };
+  const address = nextFreeAddress(pool, reserved);
+  if (address) return { offer: { server, poolIndex, address }, exhausted: false };
+  return { exhausted: true };
+};
+
 const chooseOffer = (client: NetworkDevice, segment: SegmentServer[]): { offer?: Offer; exhausted: boolean } => {
   let exhausted = false;
   for (const { server, portId } of segment) {
     if (!server.dhcpEnabled) continue;
     const pools = server.dhcpPools ?? [];
     const facingIp = server.ports.find((p) => p.id === portId)?.config.ipAddress;
-    const serverAddresses = server.ports.map((p) => p.config.ipAddress).filter((ip): ip is string => !!ip);
+    const serverAddresses = addressesOf(server);
     for (let poolIndex = 0; poolIndex < pools.length; poolIndex += 1) {
       const pool = pools[poolIndex];
       if (!pool.network || !pool.mask) continue;
-      // The pool must sit on the network of the server port that faces this client
       if (!facingIp || !inPoolNetwork(pool, facingIp)) continue;
+      const chosen = leaseFromPool(client, server, poolIndex, serverAddresses);
+      if (chosen.offer) return chosen;
+      if (chosen.exhausted) exhausted = true;
+    }
+  }
+  return { exhausted };
+};
 
-      const binding = (pool.staticBindings ?? []).find((b: { mac?: string }) =>
-        !!client.macAddress && b.mac?.toLowerCase() === client.macAddress.toLowerCase());
-      if (binding) return { offer: { server, poolIndex, address: binding.ip }, exhausted };
+const peerOfClient = (
+  client: NetworkDevice,
+  devices: NetworkDevice[],
+  cables: NetworkCable[],
+): { device: NetworkDevice; portId: string } | undefined => {
+  const cable = cables.find((item) => item.sourceDeviceId === client.id || item.targetDeviceId === client.id);
+  if (!cable) return undefined;
+  const peerId = cable.sourceDeviceId === client.id ? cable.targetDeviceId : cable.sourceDeviceId;
+  const portId = cable.sourceDeviceId === client.id ? cable.targetPortId : cable.sourcePortId;
+  const device = devices.find((item) => item.id === peerId);
+  return device ? { device, portId } : undefined;
+};
 
-      const existing = (pool.leases ?? []).find((l: { clientId?: string }) => l.clientId === client.id);
-      if (existing) return { offer: { server, poolIndex, address: existing.ip }, exhausted };
+interface RelayHop {
+  gateway: NetworkDevice;
+  giaddr: string;
+  servers: string[];
+}
 
-      const address = nextFreeAddress(pool, serverAddresses);
-      if (address) return { offer: { server, poolIndex, address }, exhausted };
-      exhausted = true;
+const relayHopOf = (
+  client: NetworkDevice,
+  devices: NetworkDevice[],
+  cables: NetworkCable[],
+): RelayHop | undefined => {
+  const peer = peerOfClient(client, devices, cables);
+  if (!peer) return undefined;
+  if (peer.device.type === 'Switch') {
+    const port = peer.device.ports.find((item) => item.id === peer.portId);
+    if (!port || port.config.mode === 'trunk') return undefined;
+    const vlan = port.config.vlan ?? 1;
+    const vlanif = (peer.device.vlanifs ?? []).find((item: VlanInterface) => item.vlanId === vlan);
+    if (!vlanif?.ipAddress || vlanif.enabled === false) return undefined;
+    const servers = relayServersOf(peer.device, vlanif);
+    if (servers.length === 0) return undefined;
+    return { gateway: peer.device, giaddr: vlanif.ipAddress, servers };
+  }
+  const port = peer.device.ports.find((item) => item.id === peer.portId);
+  if (!port?.config.ipAddress) return undefined;
+  const servers = relayServersOf(peer.device, undefined, port.id);
+  if (servers.length === 0) return undefined;
+  return { gateway: peer.device, giaddr: port.config.ipAddress, servers };
+};
+
+const chooseRelayOffer = (
+  client: NetworkDevice,
+  devices: NetworkDevice[],
+  cables: NetworkCable[],
+): { offer?: Offer; exhausted: boolean } => {
+  const hop = relayHopOf(client, devices, cables);
+  if (!hop) return { exhausted: false };
+  const view = buildNetworkView(devices, cables);
+  let exhausted = false;
+  for (const serverIp of hop.servers) {
+    const server = deviceWithAddress(devices, serverIp);
+    if (!server?.dhcpEnabled) continue;
+    if (!view.ipReachable(hop.gateway, serverIp)) continue;
+    if (!view.ipReachable(server, hop.giaddr)) continue;
+    const reserved = addressesOf(server);
+    const pools = server.dhcpPools ?? [];
+    for (let poolIndex = 0; poolIndex < pools.length; poolIndex += 1) {
+      const pool = pools[poolIndex];
+      if (!pool.network || !pool.mask || !inPoolNetwork(pool, hop.giaddr)) continue;
+      const chosen = leaseFromPool(client, server, poolIndex, reserved);
+      if (chosen.offer) return chosen;
+      if (chosen.exhausted) exhausted = true;
     }
   }
   return { exhausted };
@@ -104,7 +194,12 @@ export class DhclientCommand extends Command {
     }
 
     const segment = dhcpSegmentServers(device, devices, cables);
-    const { offer, exhausted } = chooseOffer(device, segment);
+    let { offer, exhausted } = chooseOffer(device, segment);
+    if (!offer) {
+      const relayed = chooseRelayOffer(device, devices, cables);
+      offer = relayed.offer;
+      exhausted = exhausted || relayed.exhausted;
+    }
     if (!offer) {
       return this.createError(exhausted ? 'DHCP pool exhausted.' : 'No DHCP server.');
     }

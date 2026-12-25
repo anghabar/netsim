@@ -1,0 +1,77 @@
+{
+  "formatVersion": 1,
+  "id": "dhcp-relay-between-vlans",
+  "title": "DHCP relay between VLANs",
+  "level": "intermediate",
+  "minutes": 25,
+  "summary": "A PC in one VLAN has no DHCP pool of its own. Give each VLAN a gateway, serve the client network from a router in the other VLAN, and relay the requests through the gateway.",
+  "objectives": [
+    "Give each VLAN a gateway address",
+    "Serve a pool for a network that the DHCP server does not sit on",
+    "Relay DHCP requests from the client VLAN to that server"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "SW1", "model": "Huawei-S5700-28TP" },
+      { "name": "R1", "model": "Huawei-AR617" },
+      { "name": "PC1", "model": "PC" }
+    ],
+    "links": [
+      { "from": "PC1:eth0", "to": "SW1:GE0/0/1" },
+      { "from": "R1:GE0/0/0", "to": "SW1:GE0/0/2" }
+    ],
+    "vlans": [
+      { "device": "SW1", "vlans": [10, 20] }
+    ],
+    "ports": [
+      { "device": "SW1", "port": "GE0/0/1", "mode": "access", "vlan": 10 },
+      { "device": "SW1", "port": "GE0/0/2", "mode": "access", "vlan": 20 },
+      { "device": "R1", "port": "GE0/0/0", "ip": "198.51.100.2", "prefix": 24 }
+    ],
+    "routes": [
+      { "device": "R1", "prefix": "192.0.2.0/24", "nextHop": "198.51.100.1" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "create-gateways",
+      "title": "Create the gateways",
+      "description": "PC1 is in VLAN 10 and R1 is in VLAN 20. Give VLAN 10 the address 192.0.2.1/24 and VLAN 20 the address 198.51.100.1/24.",
+      "hints": [
+        "A VLAN interface is the gateway of that VLAN.",
+        "Create both VLAN interfaces and give each one its address.",
+        "Example: system-view, interface vlanif10, ip address 192.0.2.1 24, then the same for vlanif20 with 198.51.100.1 24"
+      ],
+      "criteria": [
+        { "type": "vlanif-address", "device": "SW1", "vlan": 10, "address": "192.0.2.1", "prefix": 24, "label": "VLAN 10 interface is 192.0.2.1/24" },
+        { "type": "vlanif-address", "device": "SW1", "vlan": 20, "address": "198.51.100.1", "prefix": 24, "label": "VLAN 20 interface is 198.51.100.1/24" }
+      ]
+    },
+    {
+      "id": "relay-the-requests",
+      "title": "Relay the requests to the server",
+      "description": "R1 must hand out addresses on 192.0.2.0/24, with 192.0.2.1 as the gateway. The gateway of VLAN 10 must send PC1's requests to 198.51.100.2. Then ask PC1 for an address.",
+      "hints": [
+        "The pool sits on R1, even though R1 is not in the client network. The gateway of VLAN 10 forwards the request.",
+        "On R1, enable DHCP and create a pool for 192.0.2.0/24. On SW1, enable DHCP, set the VLAN 10 interface to relay, and name the server.",
+        "Example on SW1: system-view, dhcp enable, interface vlanif10, dhcp select relay, dhcp relay server-ip 198.51.100.2. Then on PC1: dhclient"
+      ],
+      "criteria": [
+        { "type": "dhcp-lease", "device": "PC1", "server": "R1", "label": "PC1 has an address leased by R1" }
+      ]
+    },
+    {
+      "id": "ping-the-gateway",
+      "title": "Ping the gateway",
+      "description": "With the leased address, PC1 must reach its gateway 192.0.2.1.",
+      "hints": [
+        "The pool must hand out 192.0.2.1 as the gateway, or the ping has nowhere to go.",
+        "Open the console of PC1.",
+        "Example: ping 192.0.2.1"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.1", "expected": true, "label": "PC1 reaches the gateway 192.0.2.1" }
+      ]
+    }
+  ]
+}

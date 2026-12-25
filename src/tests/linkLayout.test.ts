@@ -59,8 +59,8 @@ function faults({ devices, cables }: Topology): string[] {
 }
 
 describe('the map of a lab follows its cables', () => {
-  it('reads all 34 guided labs', () => {
-    expect(LAB_IDS).toHaveLength(34);
+  it('reads all 35 guided labs', () => {
+    expect(LAB_IDS).toHaveLength(35);
   });
 
   it.each(LAB_IDS)('%s', (id) => {

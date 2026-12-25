@@ -18,6 +18,8 @@ export { BpduFilterCommand } from './BpduFilterCommand.js';
 export { PortfastCommand } from './PortfastCommand.js';
 export { LoopGuardCommand } from './LoopGuardCommand.js';
 export { IpHelperAddressCommand } from './IpHelperAddressCommand.js';
+export { DhcpSelectCommand } from './DhcpSelectCommand.js';
+export { DhcpRelayServerIpCommand } from './DhcpRelayServerIpCommand.js';
 export { LacpModeCommand } from './LacpModeCommand.js';
 export { QosCommand } from './QosCommand.js';
 export { VrrpCommand } from './VrrpCommand.js';

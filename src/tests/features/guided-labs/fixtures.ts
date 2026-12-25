@@ -16,6 +16,7 @@ export const LAB_FILE_IDS = [
   'static-routes',
   'backup-static-route',
   'dhcp-basics',
+  'dhcp-relay-between-vlans',
   'inter-vlan-routing',
   'edge-port-protection',
   'access-list-block-host',
@@ -162,6 +163,11 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
     ['R1', ['system-view', 'dhcp enable', 'ip pool LAN1', 'gateway-list 198.51.100.1', 'network 198.51.100.0 mask 255.255.255.0', 'dns-list 8.8.8.8', 'excluded-ip-address 198.51.100.1 198.51.100.10', 'quit', 'return']],
     ['PC1', ['dhclient']],
     ['PC2', ['dhclient']],
+  ],
+  'dhcp-relay-between-vlans': [
+    ['SW1', ['system-view', 'interface vlanif10', 'ip address 192.0.2.1 24', 'quit', 'interface vlanif20', 'ip address 198.51.100.1 24', 'quit', 'dhcp enable', 'interface vlanif10', 'dhcp select relay', 'dhcp relay server-ip 198.51.100.2', 'return']],
+    ['R1', ['system-view', 'dhcp enable', 'ip pool CLIENTS', 'network 192.0.2.0 mask 255.255.255.0', 'gateway-list 192.0.2.1', 'quit', 'return']],
+    ['PC1', ['dhclient']],
   ],
   'static-routes': [
     ['R1', ['system-view', 'ip route-static 203.0.113.0 24 192.0.2.2', 'return']],

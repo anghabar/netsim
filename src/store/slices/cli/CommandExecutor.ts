@@ -60,6 +60,9 @@ import { NetconfCommand, DisplayNetconfStatusCommand } from './commands/system/N
 import { ShutdownCommand } from './commands/interface/ShutdownCommand';
 import { Dot1qCommand } from './commands/interface/Dot1qCommand';
 import { IpAddressCommand } from './commands/interface/IpAddressCommand';
+import { IpHelperAddressCommand } from './commands/interface/IpHelperAddressCommand';
+import { DhcpSelectCommand } from './commands/interface/DhcpSelectCommand';
+import { DhcpRelayServerIpCommand } from './commands/interface/DhcpRelayServerIpCommand';
 import { LacpModeCommand } from './commands/interface/LacpModeCommand';
 import { VrrpCommand } from './commands/interface/VrrpCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
@@ -107,6 +110,9 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new DisplayInterfaceCommand());
     globalCommandRegistry.register(new ShutdownCommand());
     globalCommandRegistry.register(new IpAddressCommand());
+    globalCommandRegistry.register(new IpHelperAddressCommand());
+    globalCommandRegistry.register(new DhcpSelectCommand());
+    globalCommandRegistry.register(new DhcpRelayServerIpCommand());
     globalCommandRegistry.register(new Dot1qCommand());
     globalCommandRegistry.register(new LacpModeCommand());
     globalCommandRegistry.register(new VrrpCommand());

@@ -134,6 +134,8 @@ const configFields: Fields<PortConfig> = {
   ethTrunkId: short,
   trunkId: short,
   helperAddresses: list(short, 32),
+  dhcpSelect: short,
+  relayServers: list(short, 32),
   dhcpLease: null,
   poePowered: bool,
   qinqTunnel: bool,
@@ -244,6 +246,9 @@ const vlanifFields: Fields<VlanInterface> = {
   subnetMask: prefixLength,
   description,
   vrrp: list(object(vrrpFields, ['id', 'priority']), 64),
+  dhcpSelect: short,
+  relayServers: list(short, 32),
+  helperAddresses: list(short, 32),
 };
 
 const subinterfaceFields: Fields<Subinterface> = {

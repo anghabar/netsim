@@ -186,6 +186,8 @@ const configFields: Omit<Fields<PortConfig>, 'dhcpLease'> = {
   ethTrunkId: text,
   trunkId: text,
   helperAddresses: list(text),
+  dhcpSelect: text,
+  relayServers: list(text),
   poePowered: bool,
   qinqTunnel: bool,
   loopDetectAction: text,
@@ -298,6 +300,9 @@ const vlanifFields: Fields<VlanInterface> = {
   subnetMask: num,
   description: text,
   vrrp: list(object(vrrpFields, ['id', 'priority'])),
+  dhcpSelect: text,
+  relayServers: list(text),
+  helperAddresses: list(text),
 };
 
 const subinterfaceFields: Fields<Subinterface> = {

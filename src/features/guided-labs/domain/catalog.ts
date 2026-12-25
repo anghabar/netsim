@@ -52,6 +52,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'Turn on the DHCP server of a router and let two PCs take their addresses from a pool, with one range kept back.',
   },
   {
+    id: 'dhcp-relay-between-vlans',
+    title: 'DHCP relay between VLANs',
+    level: 'intermediate',
+    minutes: 25,
+    summary: 'A PC in one VLAN has no DHCP pool of its own. Give each VLAN a gateway, serve the client network from a router in the other VLAN, and relay the requests through the gateway.',
+  },
+  {
     id: 'static-routes',
     title: 'Static routes between two routers',
     level: 'beginner',

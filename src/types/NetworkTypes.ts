@@ -111,6 +111,8 @@ export interface PortConfig {
   ethTrunkId?: string;
   trunkId?: string;
   helperAddresses?: string[];
+  dhcpSelect?: 'relay' | 'global' | 'interface';
+  relayServers?: string[];
   /** The argument text of each `ipv6 ...` line of the interface (see src/features/ipv6). */
   ipv6Addresses?: string[];
   dhcpLease?: any;
@@ -315,6 +317,9 @@ export interface VlanInterface {
   subnetMask?: number;
   description?: string;
   vrrp?: VrrpGroup[];
+  dhcpSelect?: 'relay' | 'global' | 'interface';
+  relayServers?: string[];
+  helperAddresses?: string[];
 }
 
 /** A tagged logical interface on a router port, for example GE0/0/0.10. */
