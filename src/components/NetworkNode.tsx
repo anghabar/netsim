@@ -19,6 +19,8 @@ import { hasPortAlarm, portState } from '../utils/portState';
 import { faceRows, PORT_PITCH, ROW_SHIFT } from '../utils/topology/faceplate';
 
 const KIND_NAME = { router: 'Router', switch: 'Switch', pc: 'PC', ap: 'Access point', phone: 'Phone' } as const;
+// An access point or a phone is drawn like a PC, but is not called one.
+const MODEL_KIND = { 'AP-POE': 'ap', 'PHONE-VOIP': 'phone' } as const;
 
 type PortItemProps = {
   p: any;
@@ -53,6 +55,8 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
   const zoom = useSettledZoomStore((state) => state.zoom);
   // On a phone that shows the whole map the card keeps its name and kind only, both readable.
   const simple = useStore((state) => state.width > 0 && !showsMiniMap(state.width) && simpleCardAt(state.transform[2]));
+  // Sized from the zoom on screen now, so the name never drops under 11 px after a fit.
+  const simpleFont = useStore((state) => Math.ceil(11.5 / state.transform[2]));
   // Lines and the console button keep a usable size on screen when the map is zoomed out.
   const hair = Math.max(1.5, 1.1 / zoom);
   const line = { ['--hair' as string]: `${hair}px` };
@@ -114,9 +118,9 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
   );
 
   const simpleFace = simple && (
-    <div className="net-simple drag-handle" style={{ fontSize: Math.ceil(11.5 / zoom), ...line }}>
+    <div className="net-simple drag-handle" style={{ fontSize: simpleFont, ...line }}>
       <strong>{name}</strong>
-      <span>{KIND_NAME[kind]}</span>
+      <span>{KIND_NAME[MODEL_KIND[data.model as keyof typeof MODEL_KIND] ?? kind]}</span>
     </div>
   );
 
