@@ -57,7 +57,7 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
                             )}
 
                             {/* Port Socket: a plug is seated in a linked one */}
-                            <div className={`bg-screen relative ${isConsole ? 'w-8 h-4' : 'w-7 h-4'}`}>
+                            <div className={`bg-screen relative border border-line-strong ${isConsole ? 'w-8 h-4' : 'w-7 h-4'}`}>
                                 {!isConsole && (
                                     <div className={`absolute ${port.linked ? 'inset-1 bg-green' : 'left-1.5 right-1.5 top-0.5 h-0.5 bg-mauve'}`}></div>
                                 )}
