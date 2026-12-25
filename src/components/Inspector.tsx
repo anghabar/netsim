@@ -29,11 +29,11 @@ import { showsMiniMap } from '../utils/canvasFit';
 import { useInspectorBox } from '../utils/inspectorBox';
 import { portState } from '../utils/portState';
 import { useLabKey } from '../features/guided-labs/useLabKey';
+import { consoleWidth } from '../utils/consoleWidth';
 import { withLineState } from '../utils/linkState';
 
-// Widths in pixels of the console panel and the open sidebar.
-const CONSOLE_WIDTH = 600;
-const SIDEBAR_WIDTH = 336;
+// Room for a piece of the map beside the window when it opens by itself.
+const MAP_ROOM = 336;
 
 /**
  * Inspector Panel - Pure Tailwind implementation.
@@ -279,10 +279,11 @@ export function Inspector() {
 
   // With a console open the window sits to its left and never over it.
   const box = inspectorBounds(pos, viewport.width, viewport.height);
-  const room = viewport.width - CONSOLE_WIDTH - box.width - 12;
+  const consoleSize = consoleWidth(viewport.width);
+  const room = viewport.width - consoleSize - box.width - 12;
   const noRoom = consoleOpen && !selectedPort && room < INSPECTOR_MARGIN;
   // By itself it opens only outside labs, and only where it does not cover the sidebar.
-  const waits = !selectedPort && !asked && (labKey !== null || (consoleOpen && room < SIDEBAR_WIDTH));
+  const waits = !selectedPort && !asked && (labKey !== null || (consoleOpen && room < MAP_ROOM));
   const shown = !!dev && !noRoom && !closed && !waits;
   const left = consoleOpen ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
 
@@ -296,8 +297,9 @@ export function Inspector() {
   const layer = document.getElementById(FLOATING_LAYER_ID) ?? document.body;
   if (!shown) {
     // Beside the console, or above the minimap.
-    const right = consoleOpen ? CONSOLE_WIDTH + 16 : 24;
-    const bottom = !consoleOpen && showsMiniMap(viewport.width - SIDEBAR_WIDTH) ? 200 : 24;
+    const right = consoleOpen ? consoleSize + 16 : 24;
+    const lift = !consoleOpen && showsMiniMap(viewport.width) ? 200 : 24;
+    const bottom = `calc(${lift}px + var(--dock-h, 0px))`;
     return createPortal(
       <button
         onClick={() => { setClosed(false); setAsked(true); }}
