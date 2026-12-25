@@ -9,6 +9,7 @@ import { buildNetworkView } from '../../../../../features/guided-labs/domain/net
 export class ShowIpRouteCommand extends Command {
   readonly name = 'show ip route';
   readonly description = 'Display IP routing table';
+  readonly purpose = 'ip-routing-table';
   readonly vendor = 'cisco';
 
   canHandle(context: CommandContext): boolean {

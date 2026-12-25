@@ -22,6 +22,7 @@ const listedRoutes = ({ device, devices, cables }: CommandContext): RouteEntry[]
 export class MikroTikIpRouteAddCommand extends Command {
   readonly name = '/ip route add';
   readonly description = 'Add static route (MikroTik RouterOS)';
+  readonly purpose = 'static-route';
   readonly vendor = 'mikrotik';
   readonly requiredView = ['user-view', 'system-view'];
 
@@ -139,6 +140,7 @@ export class MikroTikIpRouteAddCommand extends Command {
 export class MikroTikIpRoutePrintCommand extends Command {
   readonly name = '/ip route print';
   readonly description = 'Display routing table (MikroTik RouterOS)';
+  readonly purpose = 'ip-routing-table';
   readonly vendor = 'mikrotik';
 
   canHandle(context: CommandContext): boolean {
@@ -182,6 +184,7 @@ export class MikroTikIpRoutePrintCommand extends Command {
 export class MikroTikIpRouteRemoveCommand extends Command {
   readonly name = '/ip route remove';
   readonly description = 'Remove static route (MikroTik RouterOS)';
+  readonly purpose = 'remove-static-route';
   readonly vendor = 'mikrotik';
   readonly requiredView = ['user-view', 'system-view'];
 

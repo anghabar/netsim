@@ -9,6 +9,7 @@ import { Command, CommandContext, CommandResult } from '../base/Command.js';
 export class ArubaIpRouteCommand extends Command {
   readonly name = 'ip route';
   readonly description = 'Configure static route (Aruba CX syntax)';
+  readonly purpose = 'static-route';
   readonly vendor = 'aruba';
   readonly requiredView = ['system-view'];
 
@@ -132,6 +133,7 @@ export class ArubaIpRouteCommand extends Command {
 export class ArubaNoIpRouteCommand extends Command {
   readonly name = 'no ip route';
   readonly description = 'Remove static route (Aruba CX syntax)';
+  readonly purpose = 'remove-static-route';
   readonly vendor = 'aruba';
   readonly requiredView = ['system-view'];
 

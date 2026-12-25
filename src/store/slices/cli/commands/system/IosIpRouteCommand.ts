@@ -20,6 +20,7 @@ const prefixOf = (text: string): number | null => {
 export class IosIpRouteCommand extends Command {
   readonly name = 'ip route';
   readonly description = 'Configure static route (IOS syntax)';
+  readonly purpose = 'static-route';
   readonly vendor = 'cisco';
   readonly requiredView = ['system-view'];
 

@@ -9,6 +9,7 @@ import { dhcpConfigLines } from '../pool/dhcpConfig.js';
 export class ShowRunningConfigCommand extends Command {
   readonly name = 'show running-config';
   readonly description = 'Display current running configuration';
+  readonly purpose = 'running-config';
   readonly aliases = ['show run'];
   readonly vendor = 'cisco';
 

@@ -10,6 +10,7 @@ import { routePreference } from '../../../../../utils/routing/preference.js';
 export class DisplayIpRoutingTableCommand extends Command {
   readonly name = 'display ip routing-table';
   readonly description = 'Display IP routing table';
+  readonly purpose = 'ip-routing-table';
   readonly aliases = ['dis ip routing-table', 'dis ip route'];
   readonly vendor = 'huawei';
 

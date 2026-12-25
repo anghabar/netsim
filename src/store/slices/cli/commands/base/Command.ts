@@ -67,6 +67,8 @@ export interface ICommand {
   readonly name: string;
   /** Short description */
   readonly description: string;
+  /** Shared label for commands of different vendors that do the same thing */
+  readonly purpose?: string;
   /** Vendor this command is for (null = all vendors) */
   readonly vendor: string | null;
   /** Required CLI view(s) */
@@ -96,6 +98,7 @@ export interface ICommand {
 export abstract class Command implements ICommand {
   abstract readonly name: string;
   abstract readonly description: string;
+  readonly purpose?: string;
   readonly vendor: string | null = null;
   readonly requiredView?: string[];
   readonly aliases?: string[] = [];
