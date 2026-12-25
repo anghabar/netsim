@@ -5,6 +5,7 @@ import { useNetworkStore } from '../../store/useNetworkStore';
 import { isLabInProgress } from '../../store/topologyAutosave';
 import { getActiveLab, setActiveLab, subscribeActiveLab } from './domain/activeLab';
 import { describeLoadError, LAB_LISTINGS, loadGuidedLab, type LabFetcher } from './domain/catalog';
+import { labMatchesSearch } from './domain/labSearch';
 import { evaluateLab } from './domain/criteria';
 import { COMMAND_STYLE_LABEL, commandStylesOf, type CommandStyle } from './domain/commandStyle';
 import { ALL_LABS } from '../../data/labs/index';
@@ -40,6 +41,10 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const labRunning = useNetworkStore((state) => isLabInProgress(state.currentLabSession));
   const [styles, setStyles] = useState<Record<string, CommandStyle[]>>({});
   const [styleFilter, setStyleFilter] = useState<'all' | CommandStyle>('all');
+  const [query, setQuery] = useState('');
+  const visibleListings = LAB_LISTINGS.filter(
+    (item) => (styleFilter === 'all' || (styles[item.id] ?? []).includes(styleFilter)) && labMatchesSearch(item, query),
+  );
 
   // The empty-canvas button can start a lab while this panel is already open.
   useEffect(() => subscribeActiveLab(() => {
@@ -158,6 +163,17 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
             {notice}
           </p>
         )}
+        <label className="flex flex-col gap-1 text-xs text-zinc-300">
+          Search labs
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Command, topic or level"
+            aria-label="Search labs by command, topic or level"
+            className="rounded-lg border border-white/20 bg-black/60 px-2 py-1 text-xs text-white"
+          />
+        </label>
         <label className="flex items-center gap-2 text-xs text-zinc-300">
           Show
           <select
@@ -171,7 +187,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
           </select>
         </label>
         <ul className="space-y-2">
-          {LAB_LISTINGS.filter((item) => styleFilter === 'all' || (styles[item.id] ?? []).includes(styleFilter)).map((item) => {
+          {visibleListings.map((item) => {
             const entry = Object.prototype.hasOwnProperty.call(progress, item.id) ? progress[item.id] : undefined;
             const awaiting = confirmId === item.id;
             const labStyles = styles[item.id] ?? [];
@@ -206,6 +222,9 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
             );
           })}
         </ul>
+        {query.trim() !== '' && visibleListings.length === 0 && (
+          <p role="status" className="text-xs text-zinc-400">No lab matches that search.</p>
+        )}
         {ALL_LABS.length > 0 && (
           <section aria-labelledby="scenario-labs-heading" className="space-y-2 border-t border-white/10 pt-3">
             <h3 id="scenario-labs-heading" className="text-xs font-bold uppercase tracking-widest text-zinc-400">
