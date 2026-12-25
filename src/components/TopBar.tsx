@@ -42,6 +42,25 @@ function ThemeButton() {
   );
 }
 
+function MapHistoryButtons() {
+  const canUndo = useNetworkStore((state) => state.mapCanUndo);
+  const canRedo = useNetworkStore((state) => state.mapCanRedo);
+  const undoMap = useNetworkStore((state) => state.undoMap);
+  const redoMap = useNetworkStore((state) => state.redoMap);
+  const undoLabel = 'Undo the last map change. Console configuration is not undone.';
+  const redoLabel = 'Redo the last map change. Console configuration is not undone.';
+  return (
+    <>
+      <button type="button" onClick={() => undoMap()} disabled={!canUndo} aria-label={undoLabel} title={undoLabel} className="btn btn-bar">
+        Undo
+      </button>
+      <button type="button" onClick={() => redoMap()} disabled={!canRedo} aria-label={redoLabel} title={redoLabel} className="btn btn-bar">
+        Redo
+      </button>
+    </>
+  );
+}
+
 interface TopBarProps {
   onOpenKeys: () => void;
 }
@@ -77,6 +96,7 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
           <span className="hidden md:inline">Labs</span>
         </button>
         <ToolsMenu />
+        <MapHistoryButtons />
         <button type="button" onClick={onOpenKeys} aria-label="Keyboard shortcuts" title="Keyboard shortcuts" className="btn btn-bar">
           <UiIcon name="keys" />
           <span className="hidden xl:inline">Keys</span>

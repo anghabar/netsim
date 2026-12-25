@@ -15,13 +15,15 @@ export interface HotkeyGroup {
   }[];
 }
 
-/** Every shortcut listed here is handled in the code (Hotkeys.tsx, Console.tsx, Inspector.tsx, Modal.tsx). */
+/** Every shortcut listed here is handled in the code (Hotkeys.tsx, Console.tsx, Inspector.tsx, Modal.tsx). Cmd is accepted in place of Ctrl. */
 export const hotkeyGroups: HotkeyGroup[] = [
   {
     title: 'General',
     shortcuts: [
       { keys: ['Ctrl', 'Shift', 'S'], description: 'Add a switch to the canvas' },
       { keys: ['Ctrl', 'A'], description: 'Select all devices and cables (not while typing)' },
+      { keys: ['Ctrl', 'Z'], description: 'Undo the last map change. Console configuration is not undone (not while typing)' },
+      { keys: ['Ctrl', 'Y'], description: 'Redo the last map change. Console configuration is not undone (not while typing)' },
       { keys: ['Esc'], description: 'Close the open window or panel' },
     ],
   },

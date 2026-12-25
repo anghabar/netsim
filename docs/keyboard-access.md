@@ -8,6 +8,7 @@ This note lists what a keyboard can and cannot do in the simulator, after the sm
 - Each port on a device card is a button. Tab reaches it, and Enter or Space selects it, the same as a click. Two selected ports can still be joined only after both have been chosen.
 - The command line of the console shows a focus ring.
 - The shared tab buttons show a focus ring.
+- Ctrl+Z undoes the last map change and Ctrl+Y redoes it. Cmd does the same on a Mac. Neither key acts while a field is being typed in. Console configuration is not undone.
 
 ## Still out of reach, or only partly reachable
 

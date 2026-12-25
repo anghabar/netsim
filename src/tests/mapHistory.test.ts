@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { deleteCables, deleteDevice } from '../store/undoableDelete';
+import { useNetworkStore } from '../store/useNetworkStore';
+
+const state = () => useNetworkStore.getState();
+
+describe('undo and redo of map changes', () => {
+  beforeEach(() => {
+    useNetworkStore.setState({ devices: [], cables: [] });
+    state().clearMapHistory();
+  });
+
+  it('undoes and redoes adding a device', () => {
+    const device = state().addDevice('PC', { x: 10, y: 20 });
+    expect(state().devices).toHaveLength(1);
+    expect(state().undoMap()).toBe(true);
+    expect(state().devices).toHaveLength(0);
+    expect(state().redoMap()).toBe(true);
+    expect(state().devices.map((item) => item.id)).toEqual([device.id]);
+  });
+
+  it('undoes removing a device and its cable', () => {
+    const a = state().addDevice('PC', { x: 1, y: 2 });
+    const b = state().addDevice('PC', { x: 300, y: 2 });
+    state().addCable({
+      id: 'c1',
+      sourceDeviceId: a.id,
+      sourcePortId: a.ports[0].id,
+      targetDeviceId: b.id,
+      targetPortId: b.ports[0].id,
+      type: 'copper',
+    });
+    deleteDevice(a.id);
+    expect(state().devices).toHaveLength(1);
+    expect(state().undoMap()).toBe(true);
+    expect(state().devices).toHaveLength(2);
+    expect(state().cables).toHaveLength(1);
+  });
+
+  it('undoes moving a device', () => {
+    const device = state().addDevice('PC', { x: 10, y: 20 });
+    state().updateDevicePosition(device.id, { x: 40, y: 50 });
+    state().updateDevicePosition(device.id, { x: 80, y: 90 });
+    expect(state().devices[0].position).toEqual({ x: 80, y: 90 });
+    state().undoMap();
+    expect(state().devices[0].position).toEqual({ x: 10, y: 20 });
+    state().redoMap();
+    expect(state().devices[0].position).toEqual({ x: 80, y: 90 });
+  });
+
+  it('undoes adding a cable', () => {
+    const a = state().addDevice('PC', { x: 1, y: 2 });
+    const b = state().addDevice('PC', { x: 300, y: 2 });
+    state().addCable({
+      id: 'c1',
+      sourceDeviceId: a.id,
+      sourcePortId: a.ports[0].id,
+      targetDeviceId: b.id,
+      targetPortId: b.ports[0].id,
+      type: 'copper',
+    });
+    expect(state().cables).toHaveLength(1);
+    state().undoMap();
+    expect(state().cables).toHaveLength(0);
+    state().redoMap();
+    expect(state().cables.map((cable) => cable.id)).toEqual(['c1']);
+  });
+
+  it('undoes removing a cable', () => {
+    const a = state().addDevice('PC', { x: 1, y: 2 });
+    const b = state().addDevice('PC', { x: 300, y: 2 });
+    state().addCable({
+      id: 'c1',
+      sourceDeviceId: a.id,
+      sourcePortId: a.ports[0].id,
+      targetDeviceId: b.id,
+      targetPortId: b.ports[0].id,
+      type: 'copper',
+    });
+    deleteCables(['c1']);
+    expect(state().cables).toHaveLength(0);
+    state().undoMap();
+    expect(state().cables).toHaveLength(1);
+  });
+
+  it('keeps only the last 50 map changes', () => {
+    for (let step = 0; step < 51; step += 1) {
+      state().addDevice('PC', { x: step, y: 0 });
+    }
+    expect(state().devices).toHaveLength(51);
+    for (let step = 0; step < 50; step += 1) expect(state().undoMap()).toBe(true);
+    expect(state().mapCanUndo).toBe(false);
+    expect(state().devices).toHaveLength(1);
+    expect(state().devices[0].position).toEqual({ x: 0, y: 0 });
+  });
+
+  it('clears the list when a file replaces the network', () => {
+    state().addDevice('PC', { x: 4, y: 5 });
+    expect(state().mapCanUndo).toBe(true);
+    const loaded = state().replaceTopology({ devices: state().devices, cables: state().cables });
+    expect(loaded.ok).toBe(true);
+    expect(state().mapCanUndo).toBe(false);
+    expect(state().mapCanRedo).toBe(false);
+  });
+
+  it('does not undo a console change', () => {
+    const device = state().addDevice('PC', { x: 4, y: 5 });
+    state().updateDevice(device.id, { hostname: 'PC9' });
+    expect(state().devices[0].hostname).toBe('PC9');
+    state().undoMap();
+    expect(state().devices).toHaveLength(0);
+  });
+});

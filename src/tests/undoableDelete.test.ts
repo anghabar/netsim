@@ -16,6 +16,7 @@ describe('a deletion can be taken back', () => {
   beforeEach(() => {
     useNetworkStore.setState({ devices: [], cables: [] });
     useUiStore.setState({ toasts: [] });
+    state().clearMapHistory();
     const a = state().addDevice('PC', { x: 1, y: 2 });
     const b = state().addDevice('PC', { x: 300, y: 2 });
     state().addCable({

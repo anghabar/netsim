@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useReactFlow } from 'reactflow';
 import { markMapMoved, requestMapFit } from '../utils/mapView';
+import { useNetworkStore } from '../store/useNetworkStore';
 
 interface HotkeysProps {
     onAddSwitch: () => void;
@@ -11,7 +12,20 @@ export default function Hotkeys({ onAddSwitch }: HotkeysProps) {
 
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
-            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 's') {
+            const typing = (() => {
+                const target = e.target as HTMLElement;
+                return ['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable;
+            })();
+            const command = e.ctrlKey || e.metaKey;
+            if (command && !e.shiftKey && e.key.toLowerCase() === 'z') {
+                if (typing) return;
+                e.preventDefault();
+                useNetworkStore.getState().undoMap();
+            } else if (command && e.key.toLowerCase() === 'y') {
+                if (typing) return;
+                e.preventDefault();
+                useNetworkStore.getState().redoMap();
+            } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 's') {
                 e.preventDefault();
                 onAddSwitch();
             } else if (e.ctrlKey && e.key === '0') {

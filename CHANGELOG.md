@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a touch screen, a tap on a line of console output selects it and one button copies it.
 - A hosted copy can show where its source code is, in the dock and on the first screen (`VITE_SOURCE_URL`, `VITE_LICENSE_URL`, `VITE_SITE_URL`).
 - A device is deleted in the Inspector with a button that names it, such as "Delete SW1"; a deleted device or cable can be brought back with "Undo".
+- Undo and redo cover map changes: adding, removing and moving a device, and adding or removing a cable. Console configuration is not undone.
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
 - A command reference in `docs/command-reference.md`, generated from the command registry.
