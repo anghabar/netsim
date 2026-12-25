@@ -7,7 +7,6 @@ import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { UiIcon } from './UI/Icon';
-import { deleteDevice } from '../store/undoableDelete';
 import { cardWidth } from '../utils/cardSize';
 import { showsMiniMap } from '../utils/canvasFit';
 import { simpleCardAt } from '../utils/simpleCard';
@@ -102,21 +101,6 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
     </Tooltip>
   );
 
-  // Only on the card under the pointer, the focus or the selection.
-  const deleteButton = (
-    <Tooltip content="Delete device" side="left">
-      <Button
-        variant="glass"
-        size="icon"
-        aria-label={`Delete device ${data.hostname}`}
-        className="net-trash w-8 h-8 bg-panel text-fg border border-line-strong hover:bg-red-dark hover:text-cream"
-        onClick={(e) => { e.stopPropagation(); deleteDevice(data.id); }}
-      >
-        <UiIcon name="trash" />
-      </Button>
-    </Tooltip>
-  );
-
   const simpleFace = simple && (
     <div className="net-simple drag-handle" style={{ fontSize: simpleFont, ...line }}>
       <strong>{name}</strong>
@@ -136,7 +120,6 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
         <div className="flex h-[28px] items-start justify-center">{ports[0] && port(ports[0])}</div>
         <div className="net-screen relative flex h-[100px] w-full items-center justify-center" style={line} data-face={face}>
           {face === 'down' ? <span className="net-screen-cross" style={line} aria-hidden="true" /> : <span className="net-screen-lines" style={line} aria-hidden="true" />}
-          <div className="absolute left-1 top-1">{deleteButton}</div>
           <div className="absolute bottom-1 right-1">{consoleButton}</div>
           {poeBadge && <div className="absolute bottom-2 left-2">{poeBadge}</div>}
         </div>
@@ -174,9 +157,7 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
         {poeBadge}
         {data.ospfEnabled && <OspfBadge />}
         {showModel && <span className="ml-auto whitespace-nowrap font-mono text-dim" style={{ fontSize: modelSize }}>{model}</span>}
-        <div className={cn('relative flex items-center', !showModel && 'ml-auto')}>
-          {/* The bin takes no room: it comes up over the model when the device is pointed at. */}
-          <div className="absolute right-full mr-1">{deleteButton}</div>
+        <div className={cn('flex items-center', !showModel && 'ml-auto')}>
           {consoleButton}
         </div>
       </div>

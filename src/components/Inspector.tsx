@@ -1,4 +1,4 @@
-import { deleteCables } from '../store/undoableDelete';
+import { deleteCables, deleteDevice } from '../store/undoableDelete';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -92,6 +92,10 @@ export function Inspector() {
   // Closed with its X until the selection changes; in a lab it opens only when asked.
   const [closed, setClosed] = useState(false);
   const [asked, setAsked] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  // Opened with its button: the focus goes into the window.
+  const takeFocus = useRef(false);
+  const windowRef = useRef<HTMLDivElement>(null);
   const labKey = useLabKey();
   const consoleOpen = useNetworkStore(state => state.openConsoleIds.length > 0);
   const [zIndex, setZIndex] = useState<number>(() => useUiStore.getState().windowZ['inspector'] ?? 1500);
@@ -103,6 +107,20 @@ export function Inspector() {
   if (activeConsoleId && activeConsoleId !== seenConsoleId) {
     setSeenConsoleId(activeConsoleId);
     setLastDeviceId(activeConsoleId);
+    setQuiet(false);
+  }
+
+  // A device selected on the map is the one shown. Selecting it does not open a closed window
+  // over the map: it offers "Open Inspector".
+  const picked = useUiStore(state => state.picked);
+  const [pickSeen, setPickSeen] = useState(picked);
+  if (picked !== pickSeen) {
+    setPickSeen(picked);
+    if (picked) {
+      setLastDeviceId(picked.id);
+      setClosed(false);
+      if (useInspectorBox.getState().box === null) setQuiet(true);
+    }
   }
 
   const info = useMemo(() => {
@@ -111,14 +129,9 @@ export function Inspector() {
       const port = dev?.ports.find(p => p.id === selectedPort.portId);
       return { dev, port, kind: 'port' as const };
     }
-    if (activeConsoleId) {
-      const dev = devices.find(d => d.id === activeConsoleId);
-      return { dev, port: undefined, kind: 'device' as const };
-    }
-    if (lastDeviceId) {
-      const dev = devices.find(d => d.id === lastDeviceId);
-      if (dev) return { dev, port: undefined, kind: 'device' as const };
-    }
+    // The console opened or the device selected last.
+    const last = devices.find(d => d.id === lastDeviceId) ?? devices.find(d => d.id === activeConsoleId);
+    if (last) return { dev: last, port: undefined, kind: 'device' as const };
     return null;
   }, [devices, selectedPort, activeConsoleId, lastDeviceId]);
 
@@ -284,7 +297,7 @@ export function Inspector() {
   const room = viewport.width - consoleSize - box.width - 12;
   const noRoom = consoleOpen && !selectedPort && room < INSPECTOR_MARGIN;
   // By itself it opens only outside labs, and only where it does not cover the sidebar.
-  const waits = !selectedPort && !asked && (labKey !== null || (consoleOpen && room < MAP_ROOM));
+  const waits = !selectedPort && !asked && (quiet || labKey !== null || (consoleOpen && room < MAP_ROOM));
   const shown = !!dev && !noRoom && !closed && !waits;
   const left = consoleOpen ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
 
@@ -297,6 +310,12 @@ export function Inspector() {
     });
   }, [shown, left, box.top, box.width, box.maxHeight]);
 
+  useEffect(() => {
+    if (!shown || !takeFocus.current) return;
+    takeFocus.current = false;
+    windowRef.current?.querySelector<HTMLElement>('[aria-label="Close inspector"]')?.focus();
+  }, [shown]);
+
   if (!dev || noRoom) return null;
   const layer = document.getElementById(FLOATING_LAYER_ID) ?? document.body;
   if (!shown) {
@@ -306,7 +325,7 @@ export function Inspector() {
     const bottom = `calc(${lift}px + var(--dock-h, 0px))`;
     return createPortal(
       <button
-        onClick={() => { setClosed(false); setAsked(true); }}
+        onClick={() => { takeFocus.current = true; setClosed(false); setAsked(true); }}
         style={{ right, bottom }}
         data-map-float
         className="btn btn-go fixed z-[1000]"
@@ -320,6 +339,7 @@ export function Inspector() {
 
   return createPortal(
     <div
+      ref={windowRef}
       data-inspector
       data-map-panel
       onMouseDown={focusFront}
@@ -641,10 +661,12 @@ export function Inspector() {
 
       </div>
 
-      {/* FOOTER STATUS */}
-      <div className="p-4 bg-raised border-t border-line flex justify-between items-center relative overflow-hidden">
-        <div className="absolute inset-0 bg-raised blur-xl pointer-events-none" />
-        <span className="text-[13px] font-bold text-dim relative z-10">NetSim Community Edition</span>
+      {/* FOOTER */}
+      <div className="p-3 bg-raised border-t border-line flex justify-end">
+        <button type="button" className="btn max-md:min-h-[44px]" onClick={() => deleteDevice(dev.id)}>
+          <Trash2 size={16} />
+          Delete device
+        </button>
       </div>
     </div>,
     layer

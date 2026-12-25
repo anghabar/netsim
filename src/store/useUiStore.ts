@@ -35,6 +35,8 @@ interface ActivityEntry {
 interface UiState {
   toasts: Toast[];
   zCounter: number;
+  /** The device last selected on the map; a new object each time, so the Inspector follows it. */
+  picked: { id: string } | null;
   windowZ: Record<string, number>;
   activityFeed: ActivityEntry[];
   addToast: (message: string, type?: ToastType, group?: ToastGroup, action?: ToastAction) => void;
@@ -47,6 +49,7 @@ interface UiState {
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
 
 export const useUiStore = create<UiState>((set) => ({
+  picked: null,
   toasts: [],
   zCounter: 2000,
   windowZ: {},

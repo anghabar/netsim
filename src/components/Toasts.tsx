@@ -38,6 +38,7 @@ interface ToastItemProps {
 
 function ToastItem({ id, message, type, onClose, action }: ToastItemProps) {
   const timerRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const actionRef = useRef<HTMLButtonElement>(null);
   const styles = typeStyles[type];
   const Icon = icons[type];
 
@@ -48,6 +49,11 @@ function ToastItem({ id, message, type, onClose, action }: ToastItemProps) {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [id, onClose, action]);
+
+  // When what was pressed is gone, as after a deletion, the keyboard lands on the way back.
+  useEffect(() => {
+    if (action && (document.activeElement === null || document.activeElement === document.body)) actionRef.current?.focus();
+  }, [action]);
 
   return (
     <div
@@ -63,7 +69,7 @@ function ToastItem({ id, message, type, onClose, action }: ToastItemProps) {
       <Icon className={cn('w-5 h-5 flex-shrink-0', styles.icon)} />
       <p className="flex-1 text-sm font-medium text-fg">{message}</p>
       {action && (
-        <button type="button" className="btn" onClick={() => { onClose(id); action.run(); }}>
+        <button ref={actionRef} type="button" className="btn" onClick={() => { onClose(id); action.run(); }}>
           {action.label}
         </button>
       )}

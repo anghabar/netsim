@@ -1,4 +1,5 @@
 import { applySelection } from './utils/selection';
+import { useUiStore } from './store/useUiStore';
 import { lazy, useEffect, useMemo, Suspense, useCallback, useState } from 'react';
 import 'reactflow/dist/style.css';
 
@@ -81,6 +82,13 @@ function Simulator() {
   const onNodesChange = useCallback((changes: Parameters<typeof moveNodes>[0]) => {
     moveNodes(changes);
     setSelected((current) => applySelection(current, changes));
+    const pick = changes.find((change) => change.type === 'select' && change.selected);
+    if (pick && 'id' in pick) {
+      useUiStore.setState({ picked: { id: pick.id as string } });
+      // A port chosen on another device no longer holds the Inspector.
+      const port = useNetworkStore.getState().selectedPort;
+      if (port && port.deviceId !== pick.id) useNetworkStore.setState({ selectedPort: null });
+    }
   }, [moveNodes]);
 
   const nodes = useMemo(() => topologyActions.devices.map(d => ({
