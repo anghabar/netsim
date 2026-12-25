@@ -138,7 +138,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `display ip routing-table` — Display IP routing table Vendor: huawei. Also: dis ip routing-table, dis ip route. Labs: backup-static-route.
 - `display lldp neighbor brief` — Prints the LLDP neighbour table. The table is not filled from the cables, so it stays empty. Vendor: huawei. Also: dis lldp nei bri, dis lldp neighbor brief.
 - `display loopback-detect` — Prints loopback detection status. No console command turns loopback detection on, so the table stays empty. Vendor: huawei. Also: dis loopback-detect.
-- `display mac-address` — Display MAC address entries Also: dis mac-address, show mac-address-table, show mac address-table.
+- `display mac-address` — Display MAC address entries Also: dis mac-address, show mac-address-table, show mac address-table. Labs: two-pcs-one-switch.
 - `display ospf lsdb` — Display OSPF Link State Database Vendor: huawei. Also: dis ospf lsdb.
 - `display qos` — Prints QoS configuration. No console command sets QoS, so the table stays empty. Also: dis qos, show qos.
 - `display snetconf server status` — Display NETCONF server status
@@ -146,11 +146,11 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `display this` — Display configuration in current view Vendor: yunshan.
 - `display vlan` — Display VLAN information Vendor: huawei. Also: dis vlan.
 - `enable` — Accepted on Cisco devices. The simulator has no privilege levels, so it changes nothing.
-- `ip` — Configure IP address on PC Labs: same-subnet-hosts, troubleshoot-wrong-prefix.
+- `ip` — Configure IP address on PC Labs: same-subnet-hosts, troubleshoot-wrong-prefix, two-pcs-one-switch.
 - `ipv6 address` — Configure an IPv6 address on a router interface or on a PC Labs: ipv6-static-route.
 - `ipv6 gateway` — Set the IPv6 gateway of a PC Labs: ipv6-static-route.
 - `motd` — Prints a confirmation. The message is not stored.
-- `ping` — Send ICMP echo requests to test connectivity Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, troubleshoot-missing-return-route.
+- `ping` — Send ICMP echo requests to test connectivity Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, troubleshoot-missing-return-route, two-pcs-one-switch.
 - `reset saved-configuration` — Prints a warning and changes nothing.
 - `return` — Return to user view Also: quit, q, exit. Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, link-aggregation, nat-pat-small-office, router-on-a-stick.
 - `route -n` — Display kernel routing table
