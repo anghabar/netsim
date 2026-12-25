@@ -242,18 +242,32 @@
   color: var(--text);
 }
 
-/* The bin shows on the device under the pointer, with the focus or selected. */
+/*
+ * The bin shows on a selected device, under a mouse and with the keyboard focus. While it
+ * is not shown it takes no click or tap: a tap on the model name must not delete the device.
+ * A touch screen has no pointer to rest on a card, so hovering counts for a mouse only.
+ */
 .net-trash {
   opacity: 0;
+  pointer-events: none;
 }
 
-.net-card:hover .net-trash,
-.net-card:focus-within .net-trash,
+.net-trash:focus-visible,
+.react-flow__node:focus-visible .net-trash,
+.net-card:has(:focus-visible) .net-trash,
 .net-card-selected .net-trash,
-.net-host:hover .net-trash,
-.net-host:focus-within .net-trash,
+.net-host:has(:focus-visible) .net-trash,
 .net-host-selected .net-trash {
   opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .net-card:hover .net-trash,
+  .net-host:hover .net-trash {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* A host: a screen on its stand. */
@@ -437,7 +451,8 @@ body:has([data-inspector]) [data-whole-map] {
   color: var(--text);
 }
 
-.net-is-simple > :not(.net-simple) {
+.net-is-simple > :not(.net-simple),
+.net-is-simple .net-trash {
   visibility: hidden;
 }
 

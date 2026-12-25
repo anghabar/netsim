@@ -1,3 +1,4 @@
+import { deleteCables } from '../../store/undoableDelete';
 import { BaseEdge, EdgeLabelRenderer, useReactFlow, useStore, EdgeProps } from 'reactflow';
 import { useState, useEffect, memo } from 'react';
 import { useCableLabels } from './cableLabelStore';
@@ -36,7 +37,6 @@ const SmartEdge = memo(function SmartEdge({
     // Where the name of each interface is written: just outside its card.
     const { x: labelX, y: labelY } = label;
     const { deleteElements } = useReactFlow();
-    const removeCable = useNetworkStore(state => state.removeCable);
     const [isHovered, setIsHovered] = useState(false);
     const state = useNetworkStore((store) => cableState(
         store.devices.find((device) => device.id === source), sourceHandleId?.slice(0, -2),
@@ -62,7 +62,7 @@ const SmartEdge = memo(function SmartEdge({
     const onEdgeDelete = (evt: React.MouseEvent) => {
         evt.stopPropagation();
         // We call our store to handle the side effects (ports down)
-        removeCable(id);
+        deleteCables([id]);
         // And also tell React Flow to remove it from selection/view
         deleteElements({ edges: [{ id }] });
     };

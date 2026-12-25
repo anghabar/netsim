@@ -8,7 +8,17 @@ export interface Toast {
   type: ToastType;
   group?: ToastGroup;
   count?: number;
+  action?: ToastAction;
 }
+
+/** A button inside a notice, such as "Undo". */
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
+/** How long a notice stays; one with a button stays long enough to reach it. */
+export const toastMs = (action?: ToastAction): number => (action ? 10000 : 4000);
 
 /** Notices of one group that follow each other become one that counts them. */
 export interface ToastGroup {
@@ -27,7 +37,7 @@ interface UiState {
   zCounter: number;
   windowZ: Record<string, number>;
   activityFeed: ActivityEntry[];
-  addToast: (message: string, type?: ToastType, group?: ToastGroup) => void;
+  addToast: (message: string, type?: ToastType, group?: ToastGroup, action?: ToastAction) => void;
   removeToast: (id: string) => void;
   bringToFront: (id: string) => number;
   logActivity: (message: string) => void;
@@ -42,18 +52,18 @@ export const useUiStore = create<UiState>((set) => ({
   windowZ: {},
   activityFeed: [],
   // One notice on the screen at a time. An error is not replaced by anything milder.
-  addToast: (message, type = 'info', group) => {
+  addToast: (message, type = 'info', group, action) => {
     const id = uuid();
     set(s => {
       const shown = s.toasts[0];
-      if (shown?.type === 'error' && type !== 'error') return {};
+      if (shown?.type === 'error' && type !== 'error' && !action) return {};
       if (group && shown?.group?.key === group.key) {
         const count = (shown.count ?? 1) + 1;
         return { toasts: [{ id, message: group.many(count), type, group, count }] };
       }
-      return { toasts: [{ id, message, type, group }] };
+      return { toasts: [{ id, message, type, group, action }] };
     });
-    setTimeout(() => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })), 4000);
+    setTimeout(() => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })), toastMs(action));
   },
   removeToast: (id) => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })),
   bringToFront: (id: string) => {

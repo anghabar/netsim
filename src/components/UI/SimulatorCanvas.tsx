@@ -3,6 +3,7 @@ import { SettleZoom } from '../canvasZoom';
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
 import { PhoneWholeMap } from './PhoneWholeMap';
+import { deleteCables } from '../../store/undoableDelete';
 import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { markMapMoved, requestMapFit, setMapDragging } from '../../utils/mapView';
 import { rendersOnlyVisible } from '../../utils/topology/replaced';
@@ -64,7 +65,7 @@ export default function SimulatorCanvas({
     showOnboarding, completeOnboarding, skipOnboarding,
     handleAddDevice, onNodeDoubleClick
 }: SimulatorCanvasProps) {
-    const { openConsoleIds, activeConsoleId, closeConsole, addCable, removeCable, devices: storeDevices } = useNetworkStore();
+    const { openConsoleIds, activeConsoleId, closeConsole, addCable, devices: storeDevices } = useNetworkStore();
     // Removed automation/replay/flashcards state
 
     const hasOpenConsoles = openConsoleIds.length > 0;
@@ -151,10 +152,8 @@ export default function SimulatorCanvas({
     );
 
     const onEdgesDelete = useCallback((deletedEdges: any[]) => {
-        deletedEdges.forEach(edge => {
-            removeCable(edge.id);
-        });
-    }, [removeCable]);
+        deleteCables(deletedEdges.map(edge => edge.id));
+    }, []);
 
     return (
         <div

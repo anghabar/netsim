@@ -1,3 +1,4 @@
+import { deleteCables } from '../store/undoableDelete';
 import { useCallback, useMemo } from 'react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNetworkStore } from '../store/useNetworkStore';
@@ -8,7 +9,7 @@ import { withLineState } from '../utils/linkState';
 
 export function useTopologyActions() {
     const {
-        devices, cables, activeTrafficParams, removeCable,
+        devices, cables, activeTrafficParams,
         updateDevicePosition, addDevice, openConsole
     } = useNetworkStore();
     const { models } = useDeviceCatalogStore();
@@ -60,8 +61,8 @@ export function useTopologyActions() {
     }), [cables, devices, activeTrafficParams]);
 
     const onEdgeDoubleClick = useCallback((_: any, edge: any) => {
-        removeCable(edge.id);
-    }, [removeCable]);
+        deleteCables([edge.id]);
+    }, []);
 
     const onNodesChange = useCallback((nds: any[]) => {
         nds.forEach(n => {

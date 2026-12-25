@@ -1,3 +1,4 @@
+import { deleteCables } from '../store/undoableDelete';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -47,7 +48,6 @@ export function Inspector() {
   const cables = useNetworkStore(state => state.cables);
   const updatePortConfig = useNetworkStore(state => state.updatePortConfig);
   const updateDevice = useNetworkStore(state => state.updateDevice);
-  const removeCable = useNetworkStore(state => state.removeCable);
   const addToast = useUiStore(state => state.addToast);
   const bringToFront = useUiStore(state => state.bringToFront);
 
@@ -570,7 +570,7 @@ export function Inspector() {
                   DEPLOY CONFIG
                 </Button>
                 {port.connectedCableId && (
-                  <Button variant="destructive" onClick={() => removeCable(port.connectedCableId!)} className="aspect-square p-0 w-12">
+                  <Button variant="destructive" onClick={() => deleteCables([port.connectedCableId!])} className="aspect-square p-0 w-12">
                     <Trash2 size={18} />
                   </Button>
                 )}
@@ -626,7 +626,7 @@ export function Inspector() {
                     ))}
                   </div>
                 </div>
-                <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute bottom-4 right-4 opacity-0 pointer-events-none transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
                   <Button variant="glass" size="sm" className="h-8 px-2" onClick={() => {
                     navigator.clipboard.writeText(runningConfigLines.join('\n'));
                     addToast('Config copied to clipboard', 'success');

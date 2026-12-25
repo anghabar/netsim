@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useUiStore } from '../store/useUiStore';
+import { toastMs, useUiStore, type ToastAction } from '../store/useUiStore';
 import { X, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { cn } from '../utils/cn';
 
@@ -33,20 +33,21 @@ interface ToastItemProps {
   message: string;
   type: 'success' | 'error' | 'info';
   onClose: (id: string) => void;
+  action?: ToastAction;
 }
 
-function ToastItem({ id, message, type, onClose }: ToastItemProps) {
+function ToastItem({ id, message, type, onClose, action }: ToastItemProps) {
   const timerRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const styles = typeStyles[type];
   const Icon = icons[type];
 
-  // Auto-dismiss after 5 seconds
+  // Dismisses itself
   useEffect(() => {
-    timerRef.current = setTimeout(() => onClose(id), 5000);
+    timerRef.current = setTimeout(() => onClose(id), toastMs(action) + 1000);
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [id, onClose]);
+  }, [id, onClose, action]);
 
   return (
     <div
@@ -61,6 +62,11 @@ function ToastItem({ id, message, type, onClose }: ToastItemProps) {
     >
       <Icon className={cn('w-5 h-5 flex-shrink-0', styles.icon)} />
       <p className="flex-1 text-sm font-medium text-fg">{message}</p>
+      {action && (
+        <button type="button" className="btn" onClick={() => { onClose(id); action.run(); }}>
+          {action.label}
+        </button>
+      )}
       <button
         onClick={() => onClose(id)}
         className="btn-icon"
@@ -99,6 +105,7 @@ export function Toasts() {
             message={t.message}
             type={t.type}
             onClose={removeToast}
+            action={t.action}
           />
         </div>
       ))}

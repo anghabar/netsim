@@ -7,6 +7,7 @@ import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { UiIcon } from './UI/Icon';
+import { deleteDevice } from '../store/undoableDelete';
 import { cardWidth } from '../utils/cardSize';
 import { showsMiniMap } from '../utils/canvasFit';
 import { simpleCardAt } from '../utils/simpleCard';
@@ -34,7 +35,7 @@ type PortItemProps = {
  * The cables end on the top or bottom edge of the card, so none runs over a socket.
  */
 export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
-  const { onPortClick, openConsole, removeDevice, selectedPort } = useNetworkStore();
+  const { onPortClick, openConsole, selectedPort } = useNetworkStore();
 
   const isRouter = data.type === 'Router';
   const isPC = data.vendor === 'PC' || data.model === 'PC';
@@ -105,7 +106,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         size="icon"
         aria-label="Delete device"
         className="net-trash w-8 h-8 bg-panel text-fg border border-line-strong hover:bg-red-dark hover:text-cream"
-        onClick={(e) => { e.stopPropagation(); removeDevice(data.id); }}
+        onClick={(e) => { e.stopPropagation(); deleteDevice(data.id); }}
       >
         <UiIcon name="trash" />
       </Button>
