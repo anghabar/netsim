@@ -1,9 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateLab } from '../../../features/guided-labs/domain/criteria';
 import { buildLab, cableTwoPcsOneSwitch, readLab, solve, typeCommands } from './fixtures';
+import type { NetworkDevice } from '../../../types/NetworkTypes';
 
 const failedTasks = (result: ReturnType<typeof evaluateLab>): string[] =>
   result.tasks.filter((t) => !t.pass).map((t) => t.taskId);
+
+const cableDirect = (built: ReturnType<typeof buildLab>): void => {
+  const pc1 = built.devices.find((device) => device.hostname === 'PC1');
+  const pc2 = built.devices.find((device) => device.hostname === 'PC2');
+  if (!pc1 || !pc2) throw new Error('missing PC');
+  const left = portNamed(pc1, 'eth0');
+  const right = portNamed(pc2, 'eth0');
+  left.status = 'up';
+  left.connectedCableId = 'direct';
+  right.status = 'up';
+  right.connectedCableId = 'direct';
+  built.cables.push({
+    id: 'direct',
+    type: 'copper',
+    sourceDeviceId: pc1.id,
+    sourcePortId: left.id,
+    targetDeviceId: pc2.id,
+    targetPortId: right.id,
+  });
+};
+
+const portNamed = (device: NetworkDevice, name: string) => {
+  const port = device.ports.find((item) => item.name === name);
+  if (!port) throw new Error(`missing ${device.hostname} ${name}`);
+  return port;
+};
 
 describe('lab: two PCs and a switch', () => {
   const lab = readLab('two-pcs-one-switch');
@@ -71,6 +98,16 @@ describe('lab: two PCs and a switch', () => {
     expect(text).toContain(pc2.macAddress);
     expect(text).toContain('GE0/0/1');
     expect(text).toContain('GE0/0/2');
+  });
+
+  it('does not pass when the two PCs are cabled to each other and not to the switch', async () => {
+    const built = buildLab(lab);
+    cableDirect(built);
+    await typeCommands(built, 'PC1', ['ip set 192.0.2.11 24']);
+    await typeCommands(built, 'PC2', ['ip set 192.0.2.12 24']);
+    const result = evaluateLab(lab, built.devices, built.cables);
+    expect(result.pass).toBe(false);
+    expect(failedTasks(result)).toContain('cable-the-pcs');
   });
 
   it('fails the ping tasks when one cable is removed after the lab was solved', async () => {

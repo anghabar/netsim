@@ -31,6 +31,8 @@
         "Join PC1 eth0 to SW1 GE0/0/1, then join PC2 eth0 to SW1 GE0/0/2."
       ],
       "criteria": [
+        { "type": "l2-reachable", "a": "PC1", "b": "SW1", "expected": true, "label": "PC1 is cabled to SW1" },
+        { "type": "l2-reachable", "a": "PC2", "b": "SW1", "expected": true, "label": "PC2 is cabled to SW1" },
         { "type": "l2-reachable", "a": "PC1", "b": "PC2", "expected": true, "label": "PC1 and PC2 can send frames through SW1" }
       ]
     },
