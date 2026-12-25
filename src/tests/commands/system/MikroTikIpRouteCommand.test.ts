@@ -267,21 +267,15 @@ describe('MikroTikIpRouteRemoveCommand', () => {
 
         it('should not remove non-static routes', () => {
             const device = createMockMikroTikDevice();
-            device.routingTable = [{
-                destination: '10.0.0.0',
-                mask: 24,
-                proto: 'Direct',
-                pre: 0,
-                cost: 0,
-                nextHop: '',
-                interface: 'ether1'
-            }];
+            device.ports[0].status = 'up';
+            device.ports[0].config = { ...device.ports[0].config, enabled: true, ipAddress: '10.0.0.1', subnetMask: 24 };
+            device.routingTable = [];
             const context = createMockMikroTikContext(device, '/ip route remove numbers=0');
 
             const result = command.execute(context);
 
             expect(result.output.some(line => line.includes('cannot remove non-static'))).toBe(true);
-            expect(device.routingTable).toHaveLength(1);
+            expect(device.routingTable).toHaveLength(0);
         });
     });
 });

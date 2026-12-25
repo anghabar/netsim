@@ -25,6 +25,7 @@ import { HotkeysModal } from './components/HotkeysModal';
 import { RackView } from './components/Network/Rack/RackView';
 // Hooks
 import { useSimulatorState } from './hooks/useSimulatorState';
+import { FLOATING_LAYER_ID } from './utils/inspectorLayout';
 import { useTopologyActions } from './hooks/useTopologyActions';
 
 import { Routes, Route, Navigate } from 'react-router-dom';
@@ -125,7 +126,7 @@ function Simulator() {
               className={cn(
                 "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2",
                 viewMode === 'physical'
-                  ? "bg-netsim-purple text-white shadow-neon-purple/40 scale-105"
+                  ? "bg-netsim-purple text-black shadow-neon-purple/40 scale-105"
                   : "text-zinc-500 hover:text-white hover:bg-white/5"
               )}
             >
@@ -175,6 +176,10 @@ function Simulator() {
           </div>
         )}
       </main>
+
+      {/* Floating windows live outside <main>: its backdrop filter would offset `position: fixed`.
+          The layer is above <main> and the sidebar, and below lab panels, modals and toasts. */}
+      <div id={FLOATING_LAYER_ID} className="relative z-[60] h-0 w-0" />
 
       <LabsPanelEnhanced
         isOpen={showLabsPanel}

@@ -80,6 +80,7 @@ When it fails, the checker adds a short observation such as "SW2 has no VLAN 10"
 | `ospf-enabled` | `device` | OSPF is running on the router. |
 | `ospf-adjacency` | `a`, `b`, optional `area` (a number such as `0` or `1`) | The two routers are OSPF neighbours. With `area`, they must also share a link in that area. |
 | `ospf-route` | `device`, `prefix` (`198.51.100.0/30`) | The router learned the prefix from another router through OSPF. |
+| `ospf-network` | `device`, `prefix` (`192.0.2.0/24`), `area` (a number such as `0`) | The router advertises the connected network in that OSPF area. |
 | `static-route` | `device`, `prefix`, `nextHop`, optional `preferenceAbove` | The device has that static route; with `preferenceAbove`, its preference is a higher number than that. |
 | `ipv6-route` | `device`, `prefix` (`2001:db8:2::/64`), `nextHop` | The device has that IPv6 static route (`ipv6 route`). |
 | `ipv6-reachable` | `from`, `address`, `expected` (default `true`) | An IPv6 ping from the device to the address works, request and reply, through `ipv6 unicast-routing` on the routers and IPv6 static routes. See `src/features/ipv6/README.md`. |

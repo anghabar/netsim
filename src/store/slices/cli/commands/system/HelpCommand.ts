@@ -3,6 +3,7 @@
  * Handles: ?, help
  */
 
+import { viewName } from '../../../../../utils/viewText';
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatHelpLines } from '../../formatters.js';
 
@@ -31,7 +32,7 @@ export class HelpCommand extends Command {
 
         // Use established help formatter
         const helpLines =
-            device.type === 'PC' || device.model === 'PC' ? PC_HELP : formatHelpLines(profile, device.cliState.view);
+            device.type === 'PC' || device.model === 'PC' ? PC_HELP : formatHelpLines(profile, device.cliState.view, viewName(device, device.cliState.view));
         output.push(...helpLines);
 
         return this.createOutput(output, device);

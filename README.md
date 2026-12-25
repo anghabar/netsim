@@ -1,7 +1,7 @@
 # NetSim Community Edition
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0)
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg?style=flat-square)](https://github.com/anghabar/netsim/releases)
+[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg?style=flat-square)](https://github.com/anghabar/netsim/releases)
 
 NetSim is an open-source network simulator that runs in your browser: you place
 switches, routers and PCs, type device commands in a console, and follow guided
@@ -83,7 +83,8 @@ There are two today, for the IPv6 lines of its running configuration.
   configuration. It does not run the protocols the way real equipment does. The
   rules are in [docs/labs-format.md](docs/labs-format.md).
 - **The console** accepts a subset of Huawei VRP and Cisco IOS style commands.
-  Each guided lab shows which of the two it uses.
+  Each guided lab shows which of the two it uses. MikroTik and Aruba
+  devices can be placed too, but their consoles accept few commands.
 
 ## Privacy
 

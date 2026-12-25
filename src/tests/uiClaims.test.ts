@@ -37,3 +37,21 @@ describe('keyboard shortcut list', () => {
     expect(listed.length).toBeGreaterThan(0);
   });
 });
+
+describe('page description', () => {
+  it('promises commands only for the two styles the console teaches', () => {
+    const page = readFileSync(join(SRC, '..', 'index.html'), 'utf8');
+    // These devices can be placed, but their consoles accept next to no commands.
+    expect(page).not.toMatch(/aruba|mikrotik|routeros/i);
+    expect(page).toContain('Huawei VRP and Cisco IOS style');
+  });
+});
+
+describe("page description for shares and search engines", () => {
+  it("uses the words of the meta description everywhere", () => {
+    const page = readFileSync(join(SRC, "..", "index.html"), "utf8");
+    const words = "Open source network simulator. Practice Huawei VRP and Cisco IOS style commands in your browser.";
+    expect(page).not.toMatch(/multi-?vendor/i);
+    expect(page.split(words).length - 1).toBe(4);
+  });
+});

@@ -54,7 +54,7 @@ describe('IPv6 console commands on a router', () => {
   it('refuses an interface address command outside interface view', async () => {
     const built = buildLab(lab);
     const out = await typeCommands(built, 'R1', ['configure terminal', 'ipv6 address 2001:db8:1::1/64']);
-    expect(out.join('\n')).toContain('requires interface-view');
+    expect(out.join('\n')).toContain('Type interface <name> first.');
   });
 
   it('builds an EUI-64 address from the interface MAC and removes an address with no', async () => {
@@ -86,7 +86,7 @@ describe('IPv6 console commands on a router', () => {
   it('stores a static route in system view only, and shows the default route form', async () => {
     const built = buildLab(lab);
     const refused = await typeCommands(built, 'R1', ['ipv6 route 2001:db8:2::/64 2001:db8:12::2']);
-    expect(refused.join('\n')).toContain('requires system-view');
+    expect(refused.join('\n')).toContain('Type configure terminal first.');
     await typeCommands(built, 'R1', ['configure terminal', 'ipv6 route ::/0 2001:db8:12::2']);
     expect(hasIpv6Route(dev(built, 'R1'), '::/0', '2001:db8:12::2')).toBe(true);
     const routes = await typeCommands(built, 'R1', ['show ipv6 route']);

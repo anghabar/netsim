@@ -1,5 +1,6 @@
 import { NetworkDevice } from '../../../types/NetworkTypes';
 import { useNetworkStore } from '../../../store/useNetworkStore';
+import { faceplatePorts } from './faceplatePorts';
 
 export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
     // Determine port count - simplified logic based on model
@@ -7,27 +8,12 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
     const isPC = device.model === 'PC';
     const isSwitch = !isRouter && !isPC;
 
-    // Mock ports configuration
-    const ports = [];
-    if (isRouter) {
-        ports.push({ name: 'GE0/0/0', type: 'rj45' });
-        ports.push({ name: 'GE0/0/1', type: 'rj45' });
-        ports.push({ name: 'Console', type: 'console' });
-    } else if (isSwitch) {
-        for (let i = 1; i <= 24; i++) ports.push({ name: `GE0/0/${i}`, type: 'rj45' });
-        ports.push({ name: 'Console', type: 'console' });
-    } else {
-        ports.push({ name: 'Eth0', type: 'rj45' });
-    }
-
     // Get connection status from store
     const cables = useNetworkStore(s => s.cables);
-    const getLinkStatus = (portName: string) => {
-        return cables.some(c =>
-            (c.sourceDeviceId === device.id && c.sourcePortId?.includes(portName.split('/').pop() || '')) ||
-            (c.targetDeviceId === device.id && c.targetPortId?.includes(portName.split('/').pop() || ''))
-        );
-    };
+    const devices = useNetworkStore(s => s.devices);
+    const slots = isRouter ? 2 : isSwitch ? 24 : 1;
+    const ports = faceplatePorts(device, cables, slots, devices).map(({ port, linked }) => ({ name: port.name, type: 'rj45', linked }));
+    if (!isPC) ports.push({ name: 'Console', type: 'console', linked: false });
 
     return (
         <div className="relative w-full h-[60px] bg-[#1a1b1e] border-y border-[#2c2e33] flex items-center px-4 shadow-inner">
@@ -52,9 +38,9 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
             </div>
 
             {/* Ports Grid */}
-            <div className="flex-1 flex flex-wrap gap-x-1 gap-y-2 justify-start items-center h-full py-1">
+            <div className="flex-1 flex flex-wrap gap-x-1 gap-y-1 justify-start items-center h-full py-1">
                 {ports.map((port, idx) => {
-                    const isConnected = getLinkStatus(port.name);
+                    const isConnected = port.linked;
                     const isConsole = port.type === 'console';
 
                     return (
@@ -66,7 +52,7 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
 
                             {/* Port Socket */}
                             <div className={`border border-zinc-700 bg-black rounded-[2px] flex items-start justify-center overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,1)]
-                                  ${isConsole ? 'w-8 h-5 bg-zinc-900' : 'w-7 h-5'}
+                                  ${isConsole ? 'w-8 h-4 bg-zinc-900' : 'w-7 h-4'}
                               `}>
                                 {/* Gold pins hint */}
                                 {!isConsole && <div className="absolute top-0 w-4 h-1 bg-yellow-600/20 flex gap-[1px] justify-center pt-[1px]">

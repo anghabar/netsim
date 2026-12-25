@@ -57,7 +57,7 @@
       "hints": [
         "An access port belongs to exactly one VLAN and carries its frames without a tag.",
         "Enter the interface, set the link type to access, then set its default VLAN.",
-        "Example: interface GE0/0/1, then port link-type access, then port default vlan 10"
+        "Example: system-view, then interface GE0/0/1, then port link-type access, then port default vlan 10"
       ],
       "criteria": [
         { "type": "port-access-vlan", "device": "SW1", "port": "GE0/0/1", "vlan": 10, "label": "SW1 GE0/0/1 is an access port in VLAN 10" },
@@ -72,7 +72,7 @@
       "hints": [
         "A trunk keeps the VLAN tag so several VLANs can share one cable.",
         "Both ends must be trunks, and both must allow the VLANs.",
-        "Example: port link-type trunk, then port trunk allow-pass vlan 10 20"
+        "Example: system-view, then interface GE0/0/24, then port link-type trunk, then port trunk allow-pass vlan 10 20"
       ],
       "criteria": [
         { "type": "trunk-allows", "device": "SW1", "port": "GE0/0/24", "vlan": 10, "label": "SW1 trunk carries VLAN 10" },

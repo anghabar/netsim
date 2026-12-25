@@ -5,6 +5,33 @@ All notable changes to NetSim will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-25
+
+### Fixed
+
+- **The colours of the interface are back.** Theme colours were not built into the app, so the active tab showed black text on a dark background.
+- Lab maps follow the cables: routers on top, switches under them, each PC under the device it is cabled to.
+- In a lab, the map is fitted into the space left by the lab panel and the console, and the inspector no longer opens by itself.
+- A port without a cable is shown as unused and no longer raises an alarm.
+- Device names fit their cards, the console button stays large enough when you zoom out, grey text is easier to read, the Tools menu fits a phone and the console no longer breaks words in the middle.
+- Quick topologies: cards no longer overlap, cables keep off the device names, and names stay readable when you zoom out.
+- The node inspector stays on screen, also on a phone, and the rack view keeps all 42 units and their ports inside the frame.
+- In the rack view, a port is lit only when a cable ends on it and both ends of that cable are on.
+- A port that is shut down, or cabled to a shut down port, shows as down on the map, in the inspector and in the interface lists, IPv6 included.
+- A VLAN interface is up only while a port of its VLAN is up. Both `ip interface brief` lists include VLAN interfaces.
+- An address in a network that another interface of the same device already has is refused.
+- On the map, ports that are up are green, cables between cards side by side run above them, and cables to a card below leave the port from underneath.
+- The console header names the interface being configured, Huawei style consoles show `]` at the input line in configuration views, and the open console tab always has its close button.
+- `show ip route` and `display ip routing-table` list the connected networks of the interfaces that are up and the routes learned through OSPF. The inspector counts them.
+- The OSPF labs check the area of every advertised network, LANs included, so a LAN that is missing or in the wrong area no longer passes.
+- A wrong OSPF network statement can be removed: `undo network` in Huawei style, `no network ... area` in Cisco style.
+- Lab hints work when typed from the prompt the lab opens in.
+- A command typed in the wrong mode answers with what to type first. Cisco style consoles no longer suggest `return`, mention the IP pool view or call a VLAN interface `vlanif`.
+- MikroTik and Aruba devices are marked "Few commands" in the device list and in their console.
+- `display version` and `show version` answer with the NetSim version and the device model, without the software or copyright notice of another company.
+- The console banner no longer suggests `display this`, which most devices reject.
+- Lab texts keep VLAN names and name the right mode for IPv6, and the page description promises only Huawei VRP and Cisco IOS style commands.
+
 ## [1.2.0] - 2026-12-24
 
 ### Fixed

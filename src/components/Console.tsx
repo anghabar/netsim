@@ -1,6 +1,7 @@
+import { currentInterfaceName, isIosStyle, viewName } from '../utils/viewText';
+import { FEW_COMMANDS_LABEL, hasFewCommands } from '../utils/fewCommands';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNetworkStore } from '../store/useNetworkStore';
-// import { useConfigStore } from '../store/useConfigStore';
 import { getVendorBaseSuggestions, getVendorProfile } from '../utils/cliProfiles';
 import {
   X, Terminal, Sparkles, Copy, Check,
@@ -33,35 +34,40 @@ function highlightSyntax(text: string): React.ReactNode {
     const tokens = line.split(/(\s+)/);
 
     return (
-      <div key={lineIndex} className="leading-tight break-all whitespace-pre-wrap py-0.5">
+      <div key={lineIndex} className="leading-tight break-words whitespace-pre-wrap py-0.5">
         {tokens.map((token, tokenIndex) => {
           if (!token) return null;
+          if (/^\s+$/.test(token)) return <span key={tokenIndex}>{token}</span>;
+          // A word or a number goes to the next line whole, at its hyphens and dots too.
+          const whole = (className: string) => (
+            <span key={tokenIndex} className={cn('inline-block max-w-full', className)}>{token}</span>
+          );
 
           if (keywords.test(token)) {
-            return <span key={tokenIndex} className="text-netsim-cyan font-bold drop-shadow-[0_0_8px_rgba(41,217,255,0.3)]">{token}</span>;
+            return whole('text-netsim-cyan font-bold drop-shadow-[0_0_8px_rgba(41,217,255,0.3)]');
           }
           if (ipPattern.test(token)) {
-            return <span key={tokenIndex} className="text-netsim-purple font-medium">{token}</span>;
+            return whole('text-netsim-purple font-medium');
           }
           if (interfaces.test(token)) {
-            return <span key={tokenIndex} className="text-blue-400 font-semibold">{token}</span>;
+            return whole('text-blue-400 font-semibold');
           }
           if (statusUp.test(token)) {
-            return <span key={tokenIndex} className="text-emerald-400 font-bold bg-emerald-500/10 px-1 rounded">{token}</span>;
+            return whole('text-emerald-400 font-bold bg-emerald-500/10 px-1 rounded');
           }
           if (statusDown.test(token)) {
-            return <span key={tokenIndex} className="text-rose-400 font-bold bg-rose-500/10 px-1 rounded">{token}</span>;
+            return whole('text-rose-400 font-bold bg-rose-500/10 px-1 rounded');
           }
           if (token.startsWith('#') || token.startsWith('!')) {
-            return <span key={tokenIndex} className="text-zinc-600 italic">{token}</span>;
+            return whole('text-zinc-600 italic');
           }
           if (token.toLowerCase().includes('error')) {
-            return <span key={tokenIndex} className="text-white font-black bg-rose-600 px-1 rounded animate-pulse">{token}</span>;
+            return whole('text-white font-black bg-rose-600 px-1 rounded animate-pulse');
           }
           if (token.toLowerCase().includes('warning')) {
-            return <span key={tokenIndex} className="text-amber-400 border-b border-amber-400/30">{token}</span>;
+            return whole('text-amber-400 border-b border-amber-400/30');
           }
-          return <span key={tokenIndex} className="text-zinc-300">{token}</span>;
+          return whole('text-zinc-300');
         })}
       </div>
     );
@@ -122,10 +128,10 @@ export default function Console() {
   const [isFullHeight, setIsFullHeight] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tabStripRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const activeDevice = devices.find(d => d.id === activeConsoleId);
-  // const { features } = useConfigStore();
 
   const historyKey = useMemo(() => activeConsoleId ? `netsim - cli - history - ${activeConsoleId} ` : null, [activeConsoleId]);
 
@@ -141,6 +147,16 @@ export default function Console() {
     setHistoryIndex(null);
   }
 
+  // On a narrow screen the tab of the open console may be off the strip.
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    const tab = strip?.querySelector<HTMLElement>('[data-active]');
+    if (!strip || !tab) return;
+    const left = tab.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft) strip.scrollLeft = left;
+    else if (left + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = left + tab.offsetWidth - strip.clientWidth;
+  }, [activeConsoleId, openConsoleIds]);
+
   // Sync profile
   useEffect(() => {
     if (activeDevice) {
@@ -155,6 +171,7 @@ export default function Console() {
   );
 
   const activeView = activeDevice?.cliState.view;
+  const interfaceName = activeDevice ? currentInterfaceName(activeDevice) : undefined;
   const baseSuggestions = useMemo(() => {
     if (!vendorProfile || !activeView) return [];
     return getVendorBaseSuggestions(vendorProfile, activeView);
@@ -304,7 +321,7 @@ export default function Console() {
       </div>
 
       {/* Tabs Header */}
-      <div className="flex bg-black/[0.15] border-b border-white/[0.05] overflow-x-auto no-scrollbar backdrop-blur-md">
+      <div ref={tabStripRef} className="flex bg-black/[0.15] border-b border-white/[0.05] overflow-x-auto no-scrollbar backdrop-blur-md">
         {openConsoleIds.map(id => {
           const dev = devices.find(d => d.id === id);
           if (!dev) return null;
@@ -313,9 +330,10 @@ export default function Console() {
           return (
             <div
               key={id}
+              data-active={isActive || undefined}
               onClick={() => openConsole(id)}
               className={cn(
-                "flex items-center gap-2 px-4 py-3 min-w-[150px] max-w-[220px] cursor-pointer border-r border-white/[0.05] transition-all relative group",
+                "flex items-center gap-2 px-3 md:px-4 py-3 min-w-[104px] md:min-w-[150px] max-w-[220px] cursor-pointer border-r border-white/[0.05] transition-all relative group",
                 isActive
                   ? "bg-white/[0.05] text-white"
                   : "text-zinc-500 hover:bg-white/[0.02] hover:text-zinc-300"
@@ -333,7 +351,9 @@ export default function Console() {
               </span>
               <button
                 onClick={(e) => { e.stopPropagation(); closeConsole(id); }}
-                className="opacity-0 group-hover:opacity-100 hover:text-rose-400 p-1 rounded-lg hover:bg-white/5 transition-all"
+                aria-label={`Close console of ${dev.hostname}`}
+                // Always shown on the open console: a touch screen cannot hover to find it.
+                className={cn('group-hover:opacity-100 hover:text-rose-400 p-1 rounded-lg hover:bg-white/5 transition-all', isActive ? 'opacity-100' : 'opacity-0')}
               >
                 <X size={12} />
               </button>
@@ -352,13 +372,13 @@ export default function Console() {
             </div>
             <span className="text-zinc-700 font-black">/</span>
             <div className="flex items-center px-2 py-1 bg-netsim-cyan/5 rounded-lg border border-netsim-cyan/10">
-              <span className="text-netsim-cyan font-black uppercase">{activeDevice.cliState.view}</span>
+              <span className="text-netsim-cyan font-black uppercase">{viewName(activeDevice, activeDevice.cliState.view)}</span>
             </div>
-            {activeDevice.cliState.currentInterfaceId && (
+            {interfaceName && (
               <>
                 <span className="text-zinc-700 font-black">/</span>
                 <div className="flex items-center px-2 py-1 bg-netsim-purple/5 rounded-lg border border-netsim-purple/10">
-                  <span className="text-netsim-purple font-black uppercase">{activeDevice.cliState.currentInterfaceId}</span>
+                  <span className="text-netsim-purple font-black uppercase">{interfaceName}</span>
                 </div>
               </>
             )}
@@ -387,7 +407,7 @@ export default function Console() {
       {/* Output Area */}
       <div
         ref={scrollRef}
-        className="flex-1 p-6 overflow-y-auto space-y-1 custom-scrollbar scroll-smooth relative"
+        className="flex-1 p-3 md:p-6 overflow-y-auto space-y-1 custom-scrollbar scroll-smooth relative"
       >
         {!activeDevice ? (
           <div className="h-full flex flex-col items-center justify-center text-zinc-600 gap-6 animate-fade-in">
@@ -396,8 +416,8 @@ export default function Console() {
               <Terminal size={48} className="text-netsim-cyan drop-shadow-[0_0_15px_rgba(41,217,255,0.4)]" />
             </div>
             <div className="flex flex-col items-center gap-2">
-              <p className="text-sm font-black tracking-[0.2em] uppercase text-zinc-400">System Standby</p>
-              <p className="text-[10px] text-zinc-600 font-bold uppercase">Select a node to establish a terminal session</p>
+              <p className="text-sm font-black tracking-[0.2em] uppercase text-zinc-400">No console open</p>
+              <p className="text-[10px] text-zinc-600 font-bold uppercase">Press the terminal button of a device to open its console</p>
             </div>
           </div>
         ) : (
@@ -408,8 +428,11 @@ export default function Console() {
                 <span className="text-[9px] font-bold border border-white/10 px-2 py-0.5 rounded-full">{activeDevice.vendor.toUpperCase()} PLATFORM</span>
               </div>
               <div className="flex flex-col gap-1 text-[10px]">
+                {hasFewCommands(activeDevice) && (
+                  <p className="text-amber-400 font-bold">{FEW_COMMANDS_LABEL}: this console accepts only a few commands. Use a Huawei or Cisco device to practise.</p>
+                )}
                 <p className="opacity-80">CONNECTED: <span className="text-white">{new Date().toLocaleString()}</span></p>
-                <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help, &quot;display this&quot; for context-aware configuration.</p>
+                <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help.</p>
               </div>
             </div>
 
@@ -435,12 +458,12 @@ export default function Console() {
             ))}
 
             {/* Input Form Floating at bottom */}
-            <div className="mt-12 mb-8 glass-panel p-4 sticky bottom-2">
+            <div className="mt-12 mb-8 glass-panel !bg-[#101217] p-2 md:p-4 sticky bottom-2 z-20">
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 md:gap-4">
                   <div className="flex flex-col items-center">
-                    <span className="text-netsim-cyan font-black text-lg leading-none animate-pulse">
-                      {activeDevice.cliState.view === 'user-view' ? '>' : '#'}
+                    <span className="text-netsim-cyan font-black text-lg leading-none">
+                      {isIosStyle(activeDevice) ? '#' : activeDevice.cliState.view === 'user-view' ? '>' : ']'}
                     </span>
                   </div>
 
@@ -448,8 +471,8 @@ export default function Console() {
                     <input
                       ref={inputRef}
                       autoFocus
-                      className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder-zinc-800 py-2 text-[14px] font-bold tracking-tight"
-                      placeholder="Establish command sequence..."
+                      className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder:text-zinc-500 py-2 text-[12px] md:text-[14px] font-bold tracking-tight"
+                      placeholder="Type a command, or ? for help"
                       value={input}
                       onChange={(e) => {
                         setInput(e.target.value);
@@ -479,7 +502,7 @@ export default function Console() {
                   <div className="absolute bottom-full left-0 right-0 mb-4 glass-panel overflow-hidden z-50 animate-scale-in">
                     <div className="bg-netsim-cyan/10 px-4 py-2 text-[9px] uppercase font-black text-netsim-cyan tracking-widest border-b border-netsim-cyan/20 flex justify-between">
                       <span>Command Matches</span>
-                      <span className="opacity-60 text-[8px]">Arrows to select, then Enter • Tab completes</span>
+                      <span className="text-[8px]">Arrows to select, then Enter • Tab completes</span>
                     </div>
                     <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
                       {matches.map((m, idx) => (
@@ -518,7 +541,7 @@ export default function Console() {
                   <div className="ml-auto flex items-center gap-4 text-[9px] text-zinc-600 font-bold tracking-widest uppercase">
                     <span className="flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
-                      TERMINAL_READY
+                      Ready
                     </span>
                   </div>
                 </div>
@@ -529,16 +552,17 @@ export default function Console() {
       </div>
 
       {/* Footer / Status Bar */}
-      <div className="px-5 py-2 bg-black/40 backdrop-blur-xl border-t border-white/[0.05] flex justify-between items-center text-[9px] text-zinc-500 font-black uppercase tracking-[0.15em]">
-        <div className="flex gap-6 items-center">
+      <div className="px-5 py-2 gap-3 bg-black/40 backdrop-blur-xl border-t border-white/[0.05] flex justify-between items-center text-[9px] text-zinc-500 font-black uppercase tracking-[0.15em]">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 items-center">
           <div className="flex items-center gap-2">
             <div className="animate-traffic-flow bg-netsim-cyan h-[2px] w-8 rounded-full" />
-            <span>Session in this browser</span>
+            <span className="whitespace-nowrap">Session in this browser</span>
           </div>
-          <span className="text-zinc-800">|</span>
-          <span>Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
+          <span className="hidden md:inline text-zinc-800">|</span>
+          <span className="whitespace-nowrap">Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
         </div>
-        <div className="flex gap-5">
+        {/* A phone has no Ctrl key, and no room for the hint. */}
+        <div className="hidden md:flex gap-5 whitespace-nowrap">
           <span className="hover:text-white cursor-pointer transition-colors group">
             Ctrl+L <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
           </span>

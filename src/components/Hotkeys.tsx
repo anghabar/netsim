@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useReactFlow } from 'reactflow';
+import { markMapMoved, requestMapFit } from '../utils/mapView';
 
 interface HotkeysProps {
     onAddSwitch: () => void;
@@ -15,12 +16,14 @@ export default function Hotkeys({ onAddSwitch }: HotkeysProps) {
                 onAddSwitch();
             } else if (e.ctrlKey && e.key === '0') {
                 e.preventDefault();
-                rf.fitView();
+                requestMapFit();
             } else if (e.ctrlKey && e.key === '=') {
                 e.preventDefault();
+                markMapMoved();
                 rf.zoomIn();
             } else if (e.ctrlKey && e.key === '-') {
                 e.preventDefault();
+                markMapMoved();
                 rf.zoomOut();
             } else if (e.ctrlKey && e.key.toLowerCase() === 'a') {
                 const target = e.target as HTMLElement;

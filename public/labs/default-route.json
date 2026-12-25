@@ -109,7 +109,7 @@
       "description": "Traffic leaves, but the replies must come back. The ISP router must know where the 192.0.2.0/24 network is.",
       "hints": [
         "The ISP router has no route to 192.0.2.0/24, so it drops the replies.",
-        "Example on ISP: ip route-static 192.0.2.0 24 198.51.100.1"
+        "Example on ISP: system-view, then ip route-static 192.0.2.0 24 198.51.100.1"
       ],
       "criteria": [
         {

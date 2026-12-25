@@ -1,20 +1,24 @@
-import { BaseEdge, EdgeLabelRenderer, getBezierPath, useReactFlow, EdgeProps } from 'reactflow';
+import { BaseEdge, EdgeLabelRenderer, useReactFlow, useStore, EdgeProps } from 'reactflow';
 import { useState, memo } from 'react';
 import { useNetworkStore } from '../../store/useNetworkStore';
+import { cableRoute } from '../../utils/topology/cableRoute';
 
 const SmartEdge = memo(function SmartEdge({
     id,
+    source, target,
     sourceX, sourceY, targetX, targetY,
-    sourcePosition, targetPosition,
     style = {},
     markerEnd,
     data,
     selected,
 }: EdgeProps) {
-    const [edgePath, labelX, labelY] = getBezierPath({
-        sourceX, sourceY, sourcePosition,
-        targetX, targetY, targetPosition,
-    });
+    const sourceTop = useStore((state) => state.nodeInternals.get(source)?.positionAbsolute?.y ?? sourceY);
+    const targetTop = useStore((state) => state.nodeInternals.get(target)?.positionAbsolute?.y ?? targetY);
+    const { path: edgePath, label } = cableRoute(
+        { x: sourceX, y: sourceY, cardTop: sourceTop },
+        { x: targetX, y: targetY, cardTop: targetTop },
+    );
+    const { x: labelX, y: labelY } = label;
     const { deleteElements } = useReactFlow();
     const removeCable = useNetworkStore(state => state.removeCable);
     const [isHovered, setIsHovered] = useState(false);

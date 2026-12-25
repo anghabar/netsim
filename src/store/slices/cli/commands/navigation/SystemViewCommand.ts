@@ -30,13 +30,13 @@ export class SystemViewCommand extends Command {
 
     if (!isCisco) {
       output.push('Enter system view, return user view with return command.');
-      output.push('Entering system-view (simulated).');
-      output.push('Type `return` to go back.');
     } else if (isCiscoConfigTerminal) {
       output.push('Enter configuration commands, one per line. End with CNTL/Z.');
     }
 
     device.cliState.view = 'system-view';
+    device.cliState.currentInterfaceId = undefined;
+    device.cliState.currentPoolName = undefined;
 
     return this.createOutput(output, device);
   }

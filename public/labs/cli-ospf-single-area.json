@@ -41,8 +41,8 @@
       "title": "Start OSPF on each router",
       "description": "Start an OSPF process on R1, R2 and R3, and give each router its own router ID (1.1.1.1, 2.2.2.2 and 3.3.3.3).",
       "hints": [
-        "Start the process from configuration mode: router ospf 1. The prompt then changes to router mode.",
-        "Inside router mode: router-id 1.1.1.1, then exit."
+        "Start the process: configure terminal, then router ospf 1. The prompt then changes to router mode.",
+        "Set the router ID in router mode: configure terminal, then router ospf 1, then router-id 1.1.1.1, then exit."
       ],
       "criteria": [
         { "type": "ospf-enabled", "device": "R1", "label": "OSPF runs on R1" },
@@ -55,12 +55,19 @@
       "title": "Advertise the networks in area 0",
       "description": "Each router advertises the networks it is connected to, all in area 0. Use a wildcard mask for each network: the wildcard of a /30 is 0.0.0.3 and the wildcard of a /24 is 0.0.0.255.",
       "hints": [
-        "Inside router mode: network 198.51.100.0 0.0.0.3 area 0",
-        "R1 advertises 198.51.100.0 and 192.0.2.0. R2 advertises both transit networks. R3 advertises 198.51.100.4 and 203.0.113.0."
+        "In router mode: configure terminal, then router ospf 1, then network 198.51.100.0 0.0.0.3 area 0",
+        "R1 advertises 198.51.100.0 and 192.0.2.0. R2 advertises both transit networks. R3 advertises 198.51.100.4 and 203.0.113.0.",
+        "To remove a wrong statement, type it with no in front, in router mode: configure terminal, then router ospf 1, then no network 192.0.2.0 0.0.0.255 area 1"
       ],
       "criteria": [
         { "type": "ospf-adjacency", "a": "R1", "b": "R2", "area": 0, "label": "R1 and R2 are OSPF neighbours in area 0" },
-        { "type": "ospf-adjacency", "a": "R2", "b": "R3", "area": 0, "label": "R2 and R3 are OSPF neighbours in area 0" }
+        { "type": "ospf-adjacency", "a": "R2", "b": "R3", "area": 0, "label": "R2 and R3 are OSPF neighbours in area 0" },
+        { "type": "ospf-network", "device": "R1", "prefix": "198.51.100.0/30", "area": 0, "label": "R1 advertises 198.51.100.0/30 in area 0" },
+        { "type": "ospf-network", "device": "R1", "prefix": "192.0.2.0/24", "area": 0, "label": "R1 advertises its LAN 192.0.2.0/24 in area 0" },
+        { "type": "ospf-network", "device": "R2", "prefix": "198.51.100.0/30", "area": 0, "label": "R2 advertises 198.51.100.0/30 in area 0" },
+        { "type": "ospf-network", "device": "R2", "prefix": "198.51.100.4/30", "area": 0, "label": "R2 advertises 198.51.100.4/30 in area 0" },
+        { "type": "ospf-network", "device": "R3", "prefix": "198.51.100.4/30", "area": 0, "label": "R3 advertises 198.51.100.4/30 in area 0" },
+        { "type": "ospf-network", "device": "R3", "prefix": "203.0.113.0/24", "area": 0, "label": "R3 advertises its LAN 203.0.113.0/24 in area 0" }
       ]
     },
     {

@@ -1,0 +1,99 @@
+import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ReactFlowProvider } from 'reactflow';
+import { describe, expect, it } from 'vitest';
+import { NetworkNode } from '../components/NetworkNode';
+import { createNetworkStore } from '../store/useNetworkStore';
+import { panelInsets, viewportInArea } from '../utils/canvasFit';
+import { boxesOverlap } from '../utils/inspectorBox';
+import { menuLeft } from '../utils/menuPlace';
+import { hasPortAlarm, portState } from '../utils/portState';
+
+const source = (path: string): string => readFileSync(join(__dirname, '..', path), 'utf8');
+
+describe('the map stays visible beside the panels', () => {
+  // 1440 x 900: the lab panel ends at 448, the console starts at 840, the canvas starts at 352.
+  const canvas = { x: 352, y: 0, width: 1088, height: 900 };
+  const labPanel = { x: 0, y: 0, width: 448, height: 900 };
+  const consolePanel = { x: 840, y: 80, width: 600, height: 820 };
+
+  it('takes the panels off the sides they lie on', () => {
+    expect(panelInsets(canvas, [labPanel, consolePanel])).toEqual({ left: 96, right: 600 });
+    expect(panelInsets(canvas, [{ x: 0, y: 0, width: 300, height: 900 }])).toEqual({ left: 0, right: 0 });
+  });
+
+  it('fits the whole topology between them', () => {
+    const bounds = { x: 100, y: 100, width: 1300, height: 1400 };
+    const view = viewportInArea(bounds, 1088, 900, { left: 96, right: 600 })!;
+    expect(canvas.x + bounds.x * view.zoom + view.x).toBeGreaterThanOrEqual(448);
+    expect(canvas.x + (bounds.x + bounds.width) * view.zoom + view.x).toBeLessThanOrEqual(840);
+    expect(bounds.y * view.zoom + view.y).toBeGreaterThanOrEqual(80);
+  });
+
+  it('uses the whole canvas when the panels leave nothing, as on a phone', () => {
+    const bounds = { x: 0, y: 0, width: 900, height: 900 };
+    expect(viewportInArea(bounds, 280, 844, { left: 0, right: 280 })).toEqual(viewportInArea(bounds, 280, 844));
+  });
+
+  it('knows when the inspector lies over the minimap', () => {
+    const miniMap = { x: 1176, y: 716, width: 240, height: 160 };
+    expect(boxesOverlap({ x: 1060, y: 80, width: 360, height: 760 }, miniMap)).toBe(true);
+    expect(boxesOverlap({ x: 468, y: 80, width: 360, height: 760 }, miniMap)).toBe(false);
+  });
+});
+
+describe('no false alarms', () => {
+  const card = (cabledDown: boolean): string => {
+    const store = createNetworkStore();
+    const { id } = (store.getState() as any).addDevice('Huawei-AR617');
+    const data = store.getState().devices.find((device) => device.id === id)!;
+    if (cabledDown) data.ports[0] = { ...data.ports[0], connectedCableId: 'c1', status: 'down' };
+    return renderToStaticMarkup(createElement(ReactFlowProvider, null, createElement(NetworkNode, { data })));
+  };
+
+  it('calls a port without a cable unused', () => {
+    expect(portState({ status: 'down', connectedCableId: null })).toBe('unused');
+    expect(portState({ status: 'down', connectedCableId: 'c' })).toBe('down');
+    expect(portState({ status: 'up', connectedCableId: 'c' })).toBe('up');
+    expect(hasPortAlarm([])).toBe(false);
+  });
+
+  it('raises no alarm on a new device, and one when a cabled port is down', () => {
+    expect(card(false)).not.toContain('>Alarm<');
+    expect(card(true)).toContain('>Alarm<');
+  });
+});
+
+describe('the colours of a map card', () => {
+  it('shows a port that is up in green and keeps the delete button grey', () => {
+    const store = createNetworkStore();
+    const { id } = (store.getState() as any).addDevice('Huawei-AR617');
+    const data = store.getState().devices.find((device) => device.id === id)!;
+    data.ports[0] = { ...data.ports[0], connectedCableId: 'c1', status: 'up' };
+    const html = renderToStaticMarkup(createElement(ReactFlowProvider, null, createElement(NetworkNode, { data })));
+    expect(html).toContain('bg-green-500');
+    expect(html).not.toMatch(/(?<!:)bg-amber-400/);
+    expect(html).not.toContain('text-rose-500');
+  });
+});
+
+describe('names, buttons and text', () => {
+  it('writes plain words where a beginner reads them', () => {
+    expect(source('components/Console.tsx')).toContain('Type a command, or ? for help');
+    expect(source('components/UI/Sidebar.tsx')).toContain('Filter devices');
+    for (const file of ['components/Console.tsx', 'components/UI/Sidebar.tsx']) {
+      expect(source(file)).not.toMatch(/Establish command|Filter assets|TERMINAL_READY/);
+    }
+  });
+
+  it('never breaks a word or a number of the console in the middle', () => {
+    expect(source('components/Console.tsx')).not.toContain('break-all');
+  });
+
+  it('keeps the tools menu inside a 390 px screen', () => {
+    expect(menuLeft(254, 192, 390)).toBe(190);
+    expect(menuLeft(700, 192, 1440)).toBe(700);
+  });
+});

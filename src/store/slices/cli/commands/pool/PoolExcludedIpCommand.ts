@@ -3,6 +3,7 @@
  * `ip dhcp excluded-address <start> [<end>]` in system-view (Cisco, applies to every pool).
  */
 
+import { wrongViewError } from '../../../../../utils/viewText';
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { parseRange } from './dhcpMath.js';
 import { isPoolView, isSystemView, selectedPool, withPool } from './poolCommon.js';
@@ -27,7 +28,7 @@ export class PoolExcludedIpCommand extends Command {
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
     if (isCiscoForm(context) && !isSystemView(context) && !isPoolView(context)) {
-      return { valid: false, error: 'Error: Command requires system-view or pool-view' };
+      return { valid: false, error: wrongViewError(context.device, ['system-view', 'pool-view']) };
     }
     if (!parseRange(this.argsFrom(context))) {
       return { valid: false, error: 'Error: excluded-ip-address <start> [<end>]' };

@@ -36,7 +36,7 @@ describe('ArubaIpRouteCommand', () => {
 
             const validation = command.validate(context);
             expect(validation.valid).toBe(false);
-            expect(validation.error).toContain('system-view');
+            expect(validation.error).toContain('configure terminal');
         });
 
         it('should require CIDR notation', () => {

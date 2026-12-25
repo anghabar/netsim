@@ -38,7 +38,7 @@
       "description": "R1 does not know 203.0.113.0/24. Send traffic for that network to R2, whose address on the link is 198.51.100.2.",
       "hints": [
         "The form is: ip route <network> <mask> <next hop>",
-        "Example: ip route 203.0.113.0 255.255.255.0 198.51.100.2"
+        "Example: configure terminal, then ip route 203.0.113.0 255.255.255.0 198.51.100.2"
       ],
       "criteria": [
         { "type": "static-route", "device": "R1", "prefix": "203.0.113.0/24", "nextHop": "198.51.100.2", "label": "R1 has a route to 203.0.113.0/24 via 198.51.100.2" }
@@ -50,7 +50,7 @@
       "description": "R2 has no other networks to reach. Give it a default route that sends everything it does not know to R1 at 198.51.100.1.",
       "hints": [
         "A default route is a route to 0.0.0.0 with the mask 0.0.0.0",
-        "Example: ip route 0.0.0.0 0.0.0.0 198.51.100.1"
+        "Example: configure terminal, then ip route 0.0.0.0 0.0.0.0 198.51.100.1"
       ],
       "criteria": [
         { "type": "static-route", "device": "R2", "prefix": "0.0.0.0/0", "nextHop": "198.51.100.1", "label": "R2 has a default route via 198.51.100.1" }

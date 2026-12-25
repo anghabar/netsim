@@ -196,7 +196,7 @@
       "hints": [
         "R1 and R2 share the link 198.51.100.0/30. A next hop must be an address on a shared link.",
         "Remove the wrong route first: undo ip route-static followed by the network, the prefix length and the next hop. A second route to the same network does not replace the first one.",
-        "Example on R1: undo ip route-static 203.0.113.0 24 198.51.100.9 and then ip route-static 203.0.113.0 24 198.51.100.2"
+        "Example on R1: system-view, then undo ip route-static 203.0.113.0 24 198.51.100.9 and then ip route-static 203.0.113.0 24 198.51.100.2"
       ],
       "criteria": [
         {

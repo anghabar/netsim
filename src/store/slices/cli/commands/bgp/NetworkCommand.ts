@@ -1,3 +1,4 @@
+import { isIosStyle } from '../../../../../utils/viewText';
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { validateCliView } from '../../validators/index.js';
 
@@ -7,6 +8,8 @@ export class NetworkCommand extends Command {
     readonly requiredView = ['bgp-view'];
 
     canHandle(context: CommandContext): boolean {
+        // On a Cisco style console these words mean BGP only inside the BGP router mode.
+        if (isIosStyle(context.device) && context.device.cliState.view !== 'bgp-view') return false;
         return context.args[0]?.toLowerCase() === 'network';
     }
 

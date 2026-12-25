@@ -2,6 +2,7 @@ import type { Lab, NetworkCable, NetworkDevice, NetworkPort } from '../types/Net
 import { deviceFactory, type DeviceFactoryDeps } from '../store/slices/createTopologySlice';
 import { isRecord } from './guards';
 import { cryptoIdSource, mathRandomSource } from './runtime';
+import { arrangeByLinks } from './topology/linkLayout';
 
 const DEFAULT_DEPS: DeviceFactoryDeps = { ids: cryptoIdSource, random: mathRandomSource };
 const MAX_LAB_DEVICES = 64;
@@ -40,8 +41,6 @@ export const buildLabTopology = (
   const cables: NetworkCable[] = [];
   const byName = new Map<string, NetworkDevice>();
 
-  let x = 150;
-  let y = 150;
   for (const group of lab.topology.devices) {
     const type = group.type || 'Switch';
     const config: unknown = group.config;
@@ -53,16 +52,10 @@ export const buildLabTopology = (
     const single = count === 1 && SINGLE_NAME_TYPES.includes(type);
 
     for (let i = 0; i < count && devices.length < MAX_LAB_DEVICES; i += 1) {
-      const device = deviceFactory(model, { x, y }, deps);
+      const device = deviceFactory(model, { x: 0, y: 0 }, deps);
       device.hostname = single ? type : `${type}${i + 1}`;
       devices.push(device);
       byName.set(device.hostname, device);
-
-      x += 250;
-      if (x > 800) {
-        x = 150;
-        y += 200;
-      }
     }
   }
 
@@ -111,5 +104,6 @@ export const buildLabTopology = (
     targetPort.connectedCableId = cable.id;
   }
 
+  arrangeByLinks(devices, cables);
   return { devices, cables };
 };

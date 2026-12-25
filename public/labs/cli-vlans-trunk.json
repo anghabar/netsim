@@ -34,9 +34,9 @@
     {
       "id": "create-vlans",
       "title": "Create VLAN 10 and VLAN 20 on both switches",
-      "description": "Each switch needs VLAN 10 and VLAN 20. A name is optional: this simulator does not keep names, so the names are not checked.",
+      "description": "Each switch needs VLAN 10 and VLAN 20. A name is optional and is not checked. To give one, type name Sales inside the VLAN; show vlan brief lists it.",
       "hints": [
-        "Enter the VLAN with vlan 10, then leave it with exit.",
+        "Type configure terminal, then vlan 10 to enter the VLAN, then exit to leave it.",
         "Example on SW1: configure terminal, vlan 10, exit, vlan 20, exit"
       ],
       "criteria": [
@@ -51,8 +51,8 @@
       "title": "Put each PC port in its VLAN",
       "description": "PC1 and PC2 belong to VLAN 10. PC3 belongs to VLAN 20. Make each PC port an access port in the right VLAN.",
       "hints": [
-        "Select the port: interface GigabitEthernet0/0/1, then switchport mode access.",
-        "Put it in the VLAN: switchport access vlan 10"
+        "Select the port: configure terminal, then interface GigabitEthernet0/0/1, then switchport mode access.",
+        "Put it in the VLAN: configure terminal, then interface GigabitEthernet0/0/1, then switchport access vlan 10"
       ],
       "criteria": [
         { "type": "port-access-vlan", "device": "SW1", "port": "GE0/0/1", "vlan": 10, "label": "SW1 port GE0/0/1 (PC1) is in VLAN 10" },
@@ -65,8 +65,8 @@
       "title": "Carry both VLANs over the link between the switches",
       "description": "Make the port GE0/0/24 on each switch a trunk that allows VLAN 10 and VLAN 20.",
       "hints": [
-        "Set the mode first: switchport mode trunk",
-        "Allow the VLANs with a list: switchport trunk allowed vlan 10,20"
+        "Set the mode first: configure terminal, then interface GigabitEthernet0/0/24, then switchport mode trunk",
+        "Allow the VLANs with a list: configure terminal, then interface GigabitEthernet0/0/24, then switchport trunk allowed vlan 10,20"
       ],
       "criteria": [
         { "type": "trunk-allows", "device": "SW1", "port": "GE0/0/24", "vlan": 10, "label": "SW1 trunk carries VLAN 10" },

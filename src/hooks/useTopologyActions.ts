@@ -4,6 +4,7 @@ import { useNetworkStore } from '../store/useNetworkStore';
 import { useDeviceCatalogStore } from '../store/useDeviceCatalogStore';
 import { useUiStore } from '../store/useUiStore';
 import { freePosition } from '../utils/topology/freePosition';
+import { withLineState } from '../utils/linkState';
 
 export function useTopologyActions() {
     const {
@@ -13,6 +14,9 @@ export function useTopologyActions() {
     const { models } = useDeviceCatalogStore();
     const { role } = useAuthStore();
     const { addToast } = useUiStore();
+
+    // What the map draws: a port cabled to a shut down port reads as down.
+    const drawn = useMemo(() => devices.map((d) => withLineState(d, devices, cables)), [devices, cables]);
 
     const edges = useMemo(() => cables.map(c => {
         const sd = devices.find(d => d.id === c.sourceDeviceId);
@@ -92,6 +96,6 @@ export function useTopologyActions() {
         onNodesChange,
         handleAddDevice,
         handleOpenDeviceConsole,
-        devices
+        devices: drawn
     };
 }

@@ -104,7 +104,7 @@ test('Cisco show commands return expected tables', () => {
     { cmd: 'show ip interface brief', matcher: line => line.includes('Interface              IP-Address') },
     { cmd: 'show ip route', matcher: line => line.includes('Codes: C - connected') },
     { cmd: 'show running-config', matcher: line => line.includes('Building configuration...') },
-    { cmd: 'show version', matcher: line => line.includes('Cisco IOS XE Software') }
+    { cmd: 'show version', matcher: line => line.includes('NetSim Community Edition') }
   ];
 
   expectations.forEach(({ cmd, matcher }) => {

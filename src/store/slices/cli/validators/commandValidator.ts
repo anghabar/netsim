@@ -2,6 +2,7 @@
  * Command Validator - Validation utilities for CLI commands
  */
 
+import { wrongViewError } from '../../../../utils/viewText';
 import { NetworkDevice } from '../../../../types/NetworkTypes';
 
 /**
@@ -179,7 +180,7 @@ export function validateCliView(
   if (!requiredViews.includes(device.cliState.view)) {
     return {
       valid: false,
-      error: `Command requires ${requiredViews.join(' or ')} (current: ${device.cliState.view})`
+      error: wrongViewError(device, requiredViews)
     };
   }
 

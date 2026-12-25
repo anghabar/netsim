@@ -46,7 +46,7 @@
       "hints": [
         "Every switch starts with the same priority, so the lowest MAC address wins by default.",
         "You only need to change SW2.",
-        "Example on SW2: stp root primary"
+        "Example on SW2: system-view, then stp root primary"
       ],
       "criteria": [
         { "type": "stp-root", "device": "SW2", "label": "SW2 is the root bridge" }

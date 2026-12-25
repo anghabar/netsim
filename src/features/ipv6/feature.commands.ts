@@ -4,6 +4,7 @@
  * ("% ...") instead of throwing.
  */
 
+import { wrongViewError } from '../../utils/viewText';
 import type { ICommand, CommandContext, CommandResult } from '../../store/slices/cli/commands/base/Command';
 import type { NetworkDevice } from '../../types/NetworkTypes';
 import { formatIpv6, formatPrefix, parseIpv6, parsePrefix } from './domain/address';
@@ -16,6 +17,7 @@ import {
   localAddresses,
   parseInterfaceAddress,
 } from './domain/model';
+import { withLineState } from '../../utils/linkState';
 
 /** True for the `no` form of a command. */
 const isNegated = (args: string[]): boolean => args[0]?.toLowerCase() === 'no';
@@ -28,7 +30,7 @@ const selectedPort = (device: NetworkDevice) => {
 };
 
 const requireView = (device: NetworkDevice, view: string): string | null =>
-  device.cliState.view === view ? null : `% Command requires ${view}.`;
+  device.cliState.view === view ? null : wrongViewError(device, [view]);
 
 const emptyResult = (device: NetworkDevice, lines: string[] = []): CommandResult => ({ output: lines, device });
 
@@ -249,8 +251,8 @@ export class ShowIpv6InterfaceBriefCommand implements ICommand {
     return { valid: true };
   }
 
-  execute({ device }: CommandContext): CommandResult {
-    return emptyResult(device, showLines.brief(device));
+  execute({ device, devices, cables }: CommandContext): CommandResult {
+    return emptyResult(device, showLines.brief(withLineState(device, devices, cables)));
   }
 }
 
@@ -267,8 +269,8 @@ export class ShowIpv6RouteCommand implements ICommand {
     return { valid: true };
   }
 
-  execute({ device }: CommandContext): CommandResult {
-    return emptyResult(device, showLines.route(device));
+  execute({ device, devices, cables }: CommandContext): CommandResult {
+    return emptyResult(device, showLines.route(withLineState(device, devices, cables)));
   }
 }
 

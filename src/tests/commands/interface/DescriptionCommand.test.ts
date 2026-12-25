@@ -17,7 +17,7 @@ describe('DescriptionCommand', () => {
 
         const validation = command.validate(context);
         expect(validation.valid).toBe(false);
-        expect(validation.error).toContain('interface-view');
+        expect(validation.error).toContain('interface <name>');
     });
 
     it('should validate missing description', () => {

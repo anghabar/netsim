@@ -6,9 +6,12 @@ export const RackView = () => {
     // @ts-ignore
     const devices = useNetworkStore(s => s.devices);
 
+    // Fills the view and scrolls; the top padding leaves the rack label clear of the control hub.
+    // The frame is as tall as its 42 units of 40 px. It is centred by its margins, so that on a
+    // narrow window it scrolls sideways from its left edge instead of being cut on both sides.
     return (
-        <div className="w-full h-full bg-[#121212] flex items-center justify-center p-8 overflow-y-auto">
-            <div className="w-[800px] bg-[#000] border-x-[12px] border-[#222] shadow-2xl relative min-h-[600px] flex flex-col pt-4">
+        <div className="absolute inset-0 bg-[#121212] flex items-start px-8 pt-28 pb-16 overflow-auto">
+            <div className="w-[800px] mx-auto bg-[#000] border-x-[12px] border-[#222] shadow-2xl relative shrink-0 min-h-[1680px] flex flex-col pt-4">
                 {/* Rack Top Header */}
                 <div className="absolute -top-6 left-0 right-0 h-6 bg-[#222] rounded-t-lg flex items-center justify-center border-b border-black">
                     <span className="text-[10px] text-zinc-500 font-mono tracking-widest">NETSIM RACK UNIT 01</span>

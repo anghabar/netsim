@@ -29,7 +29,7 @@
       "title": "Address the two LANs",
       "description": "Put R1 on 2001:db8:1::1/64 and R2 on 2001:db8:2::1/64 on their LAN interfaces (GE0/0/1). Give PC1 the address 2001:db8:1::10/64 and PC2 the address 2001:db8:2::10/64. Each host must reach the address of its own router.",
       "hints": [
-        "Address a router interface in interface view: interface GE0/0/1, then ipv6 address 2001:db8:1::1/64.",
+        "Type configure terminal, then interface GE0/0/1, then ipv6 address 2001:db8:1::1/64 on R1.",
         "On a PC, set the address in its console: ipv6 address 2001:db8:1::10/64."
       ],
       "criteria": [
@@ -54,8 +54,8 @@
       "title": "Turn on IPv6 routing and add the static routes",
       "description": "Enable IPv6 unicast routing on both routers. R1 needs a route to 2001:db8:2::/64 through 2001:db8:12::2. R2 needs a route to 2001:db8:1::/64 through 2001:db8:12::1.",
       "hints": [
-        "Routing is off until you type ipv6 unicast-routing in system view on each router.",
-        "An IPv6 static route is ipv6 route 2001:db8:2::/64 2001:db8:12::2 in system view."
+        "Routing is off until you turn it on, on each router: configure terminal, then ipv6 unicast-routing",
+        "An IPv6 static route on R1: configure terminal, then ipv6 route 2001:db8:2::/64 2001:db8:12::2"
       ],
       "criteria": [
         { "type": "ipv6-route", "device": "R1", "prefix": "2001:db8:2::/64", "nextHop": "2001:db8:12::2", "label": "R1 has a route to 2001:db8:2::/64 via 2001:db8:12::2" },

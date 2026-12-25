@@ -72,6 +72,7 @@ export type Criterion =
   | (CriterionBase & { type: 'ospf-enabled'; device: string })
   | (CriterionBase & { type: 'ospf-adjacency'; a: string; b: string; area?: string })
   | (CriterionBase & { type: 'ospf-route'; device: string; prefix: string })
+  | (CriterionBase & { type: 'ospf-network'; device: string; prefix: string; area: string })
   | (CriterionBase & { type: 'static-route'; device: string; prefix: string; nextHop: string; preferenceAbove?: number })
   | (CriterionBase & { type: 'ipv6-route'; device: string; prefix: string; nextHop: string })
   | (CriterionBase & { type: 'ipv6-reachable'; from: string; address: string; expected: boolean })
@@ -120,6 +121,7 @@ export const CRITERION_TYPES: readonly CriterionType[] = [
   'ospf-enabled',
   'ospf-adjacency',
   'ospf-route',
+  'ospf-network',
   'static-route',
   'ipv6-route',
   'ipv6-reachable',

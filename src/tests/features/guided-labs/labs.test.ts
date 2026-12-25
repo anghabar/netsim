@@ -131,7 +131,7 @@ describe('lab 3: single-area OSPF', () => {
     if (!r1) throw new Error('missing device');
     r1.ospfLsdb = (r1.ospfLsdb ?? []).filter((e) => (e as { network?: string }).network !== '203.0.113.0');
     const result = evaluateLab(lab, built.devices, built.cables);
-    expect(failedTasks(result)).toEqual(['full-reachability']);
+    expect(failedTasks(result)).toEqual(['advertise-networks', 'full-reachability']);
     const missing = result.tasks[2].results.filter((r) => !r.pass).map((r) => r.criterion.label);
     expect(missing).toEqual(['R2 learns the R1 LAN 203.0.113.0/25', 'R3 learns the R1 LAN 203.0.113.0/25']);
   });

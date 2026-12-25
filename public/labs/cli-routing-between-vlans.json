@@ -31,8 +31,8 @@
       "title": "Create the VLANs and put each PC in its own VLAN",
       "description": "Create VLAN 10 and VLAN 20. PC1 belongs to VLAN 10 on port GE0/0/1, and PC2 belongs to VLAN 20 on port GE0/0/2.",
       "hints": [
-        "Create each VLAN with vlan 10, then exit.",
-        "Make each port an access port, then choose its VLAN: switchport access vlan 10"
+        "Create each VLAN: configure terminal, then vlan 10, then exit.",
+        "Make each port an access port, then choose its VLAN: configure terminal, then interface GigabitEthernet0/0/1, then switchport mode access, then switchport access vlan 10"
       ],
       "criteria": [
         { "type": "vlan-exists", "device": "SW1", "vlan": 10, "label": "SW1 has VLAN 10" },
@@ -46,8 +46,8 @@
       "title": "Give each VLAN an address on the switch",
       "description": "The PCs use the switch as their gateway. Give the VLAN 10 interface the address 192.0.2.1 and the VLAN 20 interface the address 198.51.100.1, both with a mask of 255.255.255.0.",
       "hints": [
-        "Select the VLAN interface: interface vlan 10",
-        "Set the address: ip address 192.0.2.1 255.255.255.0, then no shutdown"
+        "Select the VLAN interface: configure terminal, then interface vlan 10",
+        "Set the address: configure terminal, then interface vlan 10, then ip address 192.0.2.1 255.255.255.0, then no shutdown"
       ],
       "criteria": [
         { "type": "vlanif-address", "device": "SW1", "vlan": 10, "address": "192.0.2.1", "prefix": 24, "label": "VLAN 10 interface has 192.0.2.1/24" },

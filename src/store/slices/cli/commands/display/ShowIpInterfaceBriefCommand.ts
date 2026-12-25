@@ -4,6 +4,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatCiscoIpInterfaceBrief } from '../../formatters.js';
+import { buildNetworkView } from '../../../../../features/guided-labs/domain/network';
 
 export class ShowIpInterfaceBriefCommand extends Command {
   readonly name = 'show ip interface brief';
@@ -25,7 +26,7 @@ export class ShowIpInterfaceBriefCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const output = formatCiscoIpInterfaceBrief(context.device);
-    return this.createOutput(output, context.device);
+    const view = buildNetworkView(context.devices, context.cables);
+    return this.createOutput(formatCiscoIpInterfaceBrief(context.device, view.linkUp), context.device);
   }
 }

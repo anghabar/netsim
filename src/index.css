@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The theme lives in the config file; Tailwind 4 only reads it through this line. */
+@config "../tailwind.config.js";
 @import "./styles/animations.css";
 
 /* ===== CSS CUSTOM PROPERTIES ===== */
@@ -641,6 +643,11 @@ body,
 .react-flow__controls-button:hover {
   background: rgba(255, 255, 255, 0.1) !important;
   color: white !important;
+}
+
+/* Zoomed out: texts too small to read are hidden; they keep their place. */
+.node-zoomed-out .node-detail {
+  visibility: hidden;
 }
 
 /* ===== KEYFRAMES ===== */

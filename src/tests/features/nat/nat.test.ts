@@ -105,7 +105,7 @@ describe('NAT commands: interface marks', () => {
   it('gives an error outside interface view', async () => {
     const built = fresh();
     const out = await typeCommands(built, 'R1', ['configure terminal', 'ip nat inside']);
-    expect(out[out.length - 1]).toMatch(/requires interface-view/);
+    expect(out[out.length - 1]).toMatch(/Type interface <name> first/);
   });
 });
 

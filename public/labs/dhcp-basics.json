@@ -32,7 +32,7 @@
       "title": "Serve addresses from a pool",
       "description": "R1 should hand out addresses on 198.51.100.0/24, with 198.51.100.1 as the gateway and 8.8.8.8 as the DNS server. Then ask PC1 and PC2 for an address and check that PC1 can reach the gateway.",
       "hints": [
-        "Start the DHCP service in system-view, then create a pool with ip pool LAN1.",
+        "Start the DHCP service: system-view, then dhcp enable, then create a pool with ip pool LAN1.",
         "The pool needs a network with its mask, a gateway-list and a dns-list.",
         "On each PC, run dhclient. A PC only gets an address from a server on its own switched network."
       ],
