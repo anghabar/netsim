@@ -135,7 +135,7 @@ describe('readTopologyFile', () => {
     expect(imported.ok).toBe(true);
     if (!imported.ok) return;
     expect(imported.value.name).toBe('Shared lab');
-    expect(Object.keys(imported.value).sort()).toEqual(['containerSettingsLeftOut', 'ignoredFields', 'name', 'topology', 'unknownModels']);
+    expect(Object.keys(imported.value).sort()).toEqual(['containerSettingsLeftOut', 'ignoredFields', 'name', 'topology']);
   });
 
   it('counts fields it does not know', () => {

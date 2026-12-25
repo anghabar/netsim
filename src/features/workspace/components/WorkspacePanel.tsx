@@ -133,7 +133,6 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
       if (!result.ok) return fail(result.error);
       const notes: string[] = [];
       if (result.value.ignoredFields > 0) notes.push(`${plural(result.value.ignoredFields, 'unknown field')} ignored.`);
-      if (result.value.unknownModels > 0) notes.push(`${plural(result.value.unknownModels, 'device')} use an unknown model.`);
       if (result.value.containerSettingsLeftOut > 0) {
         notes.push(`Container settings of ${plural(result.value.containerSettingsLeftOut, 'device')} were left out.`);
       }

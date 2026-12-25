@@ -36,8 +36,6 @@ export interface TopologyFileImport {
   topology: TopologyData;
   /** Fields of the file that the simulator does not know and left out. */
   ignoredFields: number;
-  /** Devices whose model is not in the catalog. */
-  unknownModels: number;
   /** Devices whose container settings (image, command, mounts) were left out. */
   containerSettingsLeftOut: number;
 }
@@ -122,10 +120,8 @@ export function readTopologyFile(text: string, deps: { ids: IdSource }): Result<
   if (rebuilt.value.devices.length === 0) return err('empty-topology');
 
   let ignoredFields = 0;
-  let unknownModels = 0;
   for (const warning of rebuilt.value.warnings) {
-    if (warning.code === 'unknown-model') unknownModels += 1;
-    else if (warning.code === 'dropped-field') ignoredFields += 1;
+    if (warning.code === 'dropped-field') ignoredFields += 1;
   }
   let containerSettingsLeftOut = 0;
   for (const device of rebuilt.value.devices) {
@@ -139,7 +135,6 @@ export function readTopologyFile(text: string, deps: { ids: IdSource }): Result<
     name: cleanName(readString(doc, 'name', { maxLength: 400 }) ?? '') || 'Imported topology',
     topology: { devices: rebuilt.value.devices, cables: rebuilt.value.cables },
     ignoredFields,
-    unknownModels,
     containerSettingsLeftOut,
   });
 }
