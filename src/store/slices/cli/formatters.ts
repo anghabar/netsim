@@ -39,7 +39,8 @@ export const getPrompt = (dev: NetworkDevice): string => {
   if (dev.cliState.view === 'system-view') return `[${dev.hostname}]`;
   if (dev.cliState.view === 'interface-view') {
     const iface = dev.ports.find(p => p.id === dev.cliState.currentInterfaceId);
-    return `[${dev.hostname}-${iface?.name ?? 'Interface'}]`;
+    const sub = (dev.subinterfaces ?? []).find(item => item.id === dev.cliState.currentInterfaceId);
+    return `[${dev.hostname}-${iface?.name ?? sub?.id ?? 'Interface'}]`;
   }
   if (dev.cliState.view === 'pool-view') return `[${dev.hostname}-ip-pool-${dev.cliState.currentPoolName}]`;
   if (dev.cliState.view === 'ospf-view') return `[${dev.hostname}-router-ospf]`;
@@ -169,6 +170,17 @@ const briefRows = (dev: NetworkDevice, linkUp: (port: NetworkPort) => boolean): 
     shut: v.enabled === false,
     up: v.enabled !== false && vlanInterfaceUp(dev, v.vlanId, linkUp),
   })),
+  ...(dev.subinterfaces ?? []).map(sub => {
+    const parent = dev.ports.find(port => port.id === sub.parentPortId);
+    const parentUp = parent !== undefined && linkUp(parent);
+    return {
+      name: sub.id,
+      ip: sub.ipAddress,
+      prefix: sub.subnetMask,
+      shut: sub.enabled === false,
+      up: sub.enabled !== false && parentUp && sub.vlanId !== undefined,
+    };
+  }),
 ];
 
 /**
@@ -315,6 +327,14 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
     if (vlanif.ipAddress) lines.push(` ip address ${vlanif.ipAddress} ${mask(vlanif.subnetMask)}`);
     lines.push(vlanif.enabled === false ? ' shutdown' : ' no shutdown');
   }
+  for (const sub of dev.subinterfaces ?? []) {
+    lines.push('');
+    lines.push(`interface ${sub.id}`);
+    if (sub.description) lines.push(` description ${sub.description}`);
+    if (sub.vlanId !== undefined) lines.push(` encapsulation dot1Q ${sub.vlanId}`);
+    if (sub.ipAddress) lines.push(` ip address ${sub.ipAddress} ${mask(sub.subnetMask)}`);
+    lines.push(sub.enabled === false ? ' shutdown' : ' no shutdown');
+  }
   const rest: string[] = [];
   for (const r of (dev.routingTable ?? []).filter((r) => r.proto === 'Static')) {
     rest.push(`ip route ${r.destination} ${mask(r.mask)} ${r.nextHop}${r.pre !== undefined && r.pre !== 1 ? ` ${r.pre}` : ''}`);
@@ -409,6 +429,13 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     if (vlanif.ipAddress) out.push(address(vlanif.ipAddress, vlanif.subnetMask));
     if (vlanif.enabled === false) out.push(' shutdown');
   }
+  for (const sub of dev.subinterfaces ?? []) {
+    out.push('#', `interface ${sub.id}`);
+    if (sub.description) out.push(` description ${sub.description}`);
+    if (sub.vlanId !== undefined) out.push(` dot1q termination vid ${sub.vlanId}`);
+    if (sub.ipAddress) out.push(address(sub.ipAddress, sub.subnetMask));
+    if (sub.enabled === false) out.push(' shutdown');
+  }
   for (const port of dev.ports) {
     const { mode, vlan, allowedVlans, ipAddress, subnetMask, enabled, description } = port.config;
     const body: string[] = [];
@@ -501,7 +528,7 @@ export const expandPortRange = (dev: NetworkDevice, rangePart: string): NetworkP
  * Get device IP address (first available)
  */
 export const getDeviceIp = (dev?: NetworkDevice): string =>
-  dev?.ports.find(p => p.config.ipAddress)?.config.ipAddress || dev?.vlanifs?.[0]?.ipAddress || '0.0.0.0';
+  dev?.ports.find(p => p.config.ipAddress)?.config.ipAddress || dev?.vlanifs?.[0]?.ipAddress || dev?.subinterfaces?.find(s => s.ipAddress)?.ipAddress || '0.0.0.0';
 
 /**
  * Parse DSCP value from command arguments

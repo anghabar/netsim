@@ -205,6 +205,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 25,
     summary: 'Write an extended access list that blocks one PC from one network, apply it to the port where the traffic enters, and keep the rest of the traffic working.',
   },
+  {
+    id: 'router-on-a-stick',
+    title: 'Routing between VLANs with one router link',
+    level: 'intermediate',
+    minutes: 30,
+    summary: 'Carry two VLANs over one trunk to a router, and give each VLAN a gateway on a tagged subinterface.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';

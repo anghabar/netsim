@@ -4,6 +4,7 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { findSubinterface } from '../../subinterfaces';
 
 export class ShutdownCommand extends Command {
   readonly name = 'shutdown';
@@ -35,6 +36,12 @@ export class ShutdownCommand extends Command {
     // Handle eth-trunk
     if (ifaceId.startsWith('eth-trunk')) {
       return this.handleEthTrunk(device, ifaceId, isUndo, output);
+    }
+
+    const sub = findSubinterface(device, ifaceId);
+    if (sub !== undefined) {
+      sub.enabled = isUndo;
+      return this.createOutput(output, device);
     }
 
     // Handle regular port

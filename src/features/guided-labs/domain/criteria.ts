@@ -208,6 +208,15 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
         ? pass(criterion)
         : miss(criterion, `The VLAN ${criterion.vlan} interface on ${d.hostname} does not have ${criterion.address}/${criterion.prefix}.`);
     }
+    case 'subif-address': {
+      const d = named(criterion.device);
+      if (!d) return miss(criterion, `${criterion.device} was not found.`);
+      const sub = (d.subinterfaces ?? []).find((item) => item.id === criterion.iface);
+      if (!sub) return miss(criterion, `${d.hostname} has no subinterface ${criterion.iface}.`);
+      return sub.vlanId === criterion.vlan && sub.ipAddress === criterion.address && sub.subnetMask === criterion.prefix
+        ? pass(criterion)
+        : miss(criterion, `${criterion.iface} on ${d.hostname} does not have VLAN ${criterion.vlan} and ${criterion.address}/${criterion.prefix}.`);
+    }
     case 'eth-trunk-mode': {
       const d = named(criterion.device);
       if (!d) return miss(criterion, `${criterion.device} was not found.`);

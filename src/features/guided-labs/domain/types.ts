@@ -88,6 +88,7 @@ export type Criterion =
       expected: boolean;
     })
   | (CriterionBase & { type: 'vlanif-address'; device: string; vlan: number; address: string; prefix: number })
+  | (CriterionBase & { type: 'subif-address'; device: string; iface: string; vlan: number; address: string; prefix: number })
   | (CriterionBase & { type: 'eth-trunk-mode'; device: string; trunk: string; mode: TrunkModeCheck })
   | (CriterionBase & { type: 'eth-trunk-members'; device: string; trunk: string; count: number })
   | (CriterionBase & { type: 'eth-trunk-up'; a: string; b: string; trunk: string; count: number })
@@ -130,6 +131,7 @@ export const CRITERION_TYPES: readonly CriterionType[] = [
   'dhcp-excluded',
   'service-reachable',
   'vlanif-address',
+  'subif-address',
   'eth-trunk-mode',
   'eth-trunk-members',
   'eth-trunk-up',

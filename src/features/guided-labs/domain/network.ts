@@ -28,6 +28,8 @@ export interface NetworkView {
   /** "<device>:<port>" of every port blocked by spanning tree. */
   blockedPorts: readonly string[];
   l2Reachable: (a: NetworkDevice, b: NetworkDevice) => boolean;
+  /** Whether frames of `vlan` from `from` can arrive at `port` of `to`. */
+  vlanReaches: (from: NetworkDevice, to: NetworkDevice, port: NetworkPort, vlan: number) => boolean;
   /** With an area, the neighbours must share a link in that area (compared as numbers). */
   ospfAdjacent: (a: NetworkDevice, b: NetworkDevice, area?: string) => boolean;
   /** Prefixes ("198.51.100.0/24") a router learns from other routers, not its own. */
@@ -180,6 +182,34 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     }
   }
   const isBlocked = (d: NetworkDevice, p: NetworkPort): boolean => stpPorts.get(key(d, p))?.blocked === true;
+
+  const vlanReaches = (from: NetworkDevice, to: NetworkDevice, port: NetworkPort, vlan: number): boolean => {
+    if (!isUp(port)) return false;
+    for (const hostPort of from.ports) {
+      const peer = peerOf.get(key(from, hostPort));
+      if (!peer || !isUp(hostPort) || !isUp(peer.port)) continue;
+      if (peer.device.id === to.id && peer.port.id === port.id) continue;
+      if (!isSwitch(peer.device) || peer.port.config.mode !== 'access' || isBlocked(peer.device, peer.port)) continue;
+      if (nativeVlan(peer.port) !== vlan) continue;
+      const visited = new Set<string>();
+      const queue: NetworkDevice[] = [peer.device];
+      visited.add(peer.device.id);
+      while (queue.length > 0) {
+        const sw = queue.shift() as NetworkDevice;
+        for (const swPort of sw.ports) {
+          if (!carries(sw, swPort, vlan, isUp) || isBlocked(sw, swPort)) continue;
+          const far = peerOf.get(key(sw, swPort));
+          if (!far || !isUp(far.port)) continue;
+          if (far.device.id === to.id && far.port.id === port.id) return true;
+          if (isSwitch(far.device) && carries(far.device, far.port, vlan, isUp) && !isBlocked(far.device, far.port) && !visited.has(far.device.id)) {
+            visited.add(far.device.id);
+            queue.push(far.device);
+          }
+        }
+      }
+    }
+    return false;
+  };
 
   // ---- VLAN reachability ---------------------------------------------------
   const l2Reachable = (a: NetworkDevice, b: NetworkDevice): boolean => {
@@ -382,7 +412,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     return Math.max(0, ...counts.values());
   };
 
-  const reachability = createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes });
+  const reachability = createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes, vlanReaches });
   const ipv6Topology: Ipv6Topology = {
     devices: [...devices],
     linked: (a, b) => {
@@ -413,6 +443,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     stpPort: (d, p) => stpPorts.get(key(d, p)),
     blockedPorts,
     l2Reachable,
+    vlanReaches,
     ospfAdjacent: (a, b, area) => {
       if (area === undefined) return adjacency.get(a.id)?.has(b.id) === true;
       return adjacencyAreas.some(

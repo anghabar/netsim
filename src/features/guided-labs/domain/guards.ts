@@ -189,6 +189,14 @@ export function parseCriterion(value: unknown): Criterion | null {
         ? { type, label, device, vlan, address, prefix }
         : null;
     }
+    case 'subif-address': {
+      const iface = text(value, 'iface', 32);
+      const address = text(value, 'address', 15);
+      const prefix = readNumber(value, 'prefix', { min: 1, max: 32, integer: true });
+      return device !== undefined && iface !== undefined && vlan !== undefined && address !== undefined && parseIpv4(address) !== null && prefix !== undefined
+        ? { type, label, device, iface, vlan, address, prefix }
+        : null;
+    }
     case 'eth-trunk-mode': {
       const trunk = readString(value, 'trunk', { maxLength: 4, pattern: /^\d{1,4}$/ });
       const mode = readEnum(value, 'mode', TRUNK_MODE_CHECKS);

@@ -20,3 +20,4 @@ export { IpHelperAddressCommand } from './IpHelperAddressCommand.js';
 export { LacpModeCommand } from './LacpModeCommand.js';
 export { QosCommand } from './QosCommand.js';
 export { VrrpCommand } from './VrrpCommand.js';
+export { Dot1qCommand } from './Dot1qCommand.js';

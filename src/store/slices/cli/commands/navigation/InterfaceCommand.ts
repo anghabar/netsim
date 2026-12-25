@@ -6,6 +6,7 @@
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { canonicalPortName } from '../../../../../utils/ipv4';
 import { isIosStyle } from '../../../../../utils/viewText';
+import { ensureSubinterface, splitSubinterfaceName } from '../../subinterfaces';
 
 /** "GigabitEthernet 0/0/1", "gi0/0/1", "g0/0/1" and "GE0/0/1" name the same port. */
 const portKey = (name: string): string => canonicalPortName(name).replace(/^(gi|g)(?=\d)/, 'ge');
@@ -72,8 +73,14 @@ export class InterfaceCommand extends Command {
       return this.handleRange(device, args.slice(2, 4), output);
     }
 
+    // Handle a router subinterface such as GE0/0/0.10
+    const joined = args.slice(1).join('');
+    if (splitSubinterfaceName(joined) !== null) {
+      return this.handleSubinterface(device, joined, output);
+    }
+
     // Handle regular interface (port); the type and number may be typed apart.
-    return this.handleRegularInterface(device, args.slice(1).join(''), output);
+    return this.handleRegularInterface(device, joined, output);
   }
 
   private handleVlanif(
@@ -157,6 +164,20 @@ export class InterfaceCommand extends Command {
     device.cliState.currentInterfaceId = matched[0].id;
     output.push(`Info: ${matched.length} interfaces in range (please apply manually to one at a time in this simulation).`);
 
+    return this.createOutput(output, device);
+  }
+
+  private handleSubinterface(
+    device: CommandContext['device'],
+    ifArg: string,
+    output: string[]
+  ): CommandResult {
+    const created = ensureSubinterface(device, ifArg);
+    if (created === null) {
+      return this.createError('Interface not found.');
+    }
+    device.cliState.view = 'interface-view';
+    device.cliState.currentInterfaceId = created.id;
     return this.createOutput(output, device);
   }
 

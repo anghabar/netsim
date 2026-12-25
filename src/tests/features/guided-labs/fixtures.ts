@@ -36,6 +36,7 @@ export const LAB_FILE_IDS = [
   'cli-static-and-default',
   'cli-ospf-single-area',
   'cli-access-list',
+  'router-on-a-stick',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -212,6 +213,10 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   ],
   'cli-access-list': [
     ['R1', ['configure terminal', 'access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255', 'access-list 110 permit ip any any', 'interface GigabitEthernet0/0/0', 'ip access-group 110 in', 'end']],
+  ],
+  'router-on-a-stick': [
+    ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'return']],
+    ['R1', ['system-view', 'interface GE0/0/0.10', 'dot1q termination vid 10', 'ip address 192.0.2.1 24', 'quit', 'interface GE0/0/0.20', 'dot1q termination vid 20', 'ip address 198.51.100.1 24', 'quit', 'return']],
   ],
 };
 

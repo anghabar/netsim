@@ -6,6 +6,7 @@
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { networkOf } from '../../../../../utils/ipv4';
 import { isIosStyle } from '../../../../../utils/viewText';
+import { findSubinterface } from '../../subinterfaces';
 
 /** The other interface of the device that already has a network overlapping this address. */
 function overlappedInterface(
@@ -21,6 +22,9 @@ function overlappedInterface(
     })),
     ...(device.ethTrunks ?? []).map((t) => ({
       id: `eth-trunk${t.id}`, name: t.name, ip: t.ipAddress, mask: t.subnetMask,
+    })),
+    ...(device.subinterfaces ?? []).map((s) => ({
+      id: s.id, name: s.id, ip: s.ipAddress, mask: s.subnetMask,
     })),
   ];
   return others.find((other) => {
@@ -106,6 +110,11 @@ export class IpAddressCommand extends Command {
       return this.handleEthTrunk(device, ifaceId, ip, mask, utils, output);
     }
 
+    const sub = findSubinterface(device, ifaceId);
+    if (sub !== undefined) {
+      return this.handleSubinterface(device, sub.id, ip, mask, utils, output);
+    }
+
     // Handle regular port
     return this.handlePort(device, ifaceId, ip, mask, utils, output);
   }
@@ -178,6 +187,34 @@ export class IpAddressCommand extends Command {
       interface: device.ethTrunks![idx].name
     });
 
+    output.push(`Info: IP ${ip} assigned.`);
+    return this.createOutput(output, device);
+  }
+
+  private handleSubinterface(
+    device: CommandContext['device'],
+    ifaceId: string,
+    ip: string,
+    mask: number,
+    utils: CommandContext['utils'],
+    output: string[]
+  ): CommandResult {
+    const sub = findSubinterface(device, ifaceId);
+    if (sub === undefined) {
+      return this.createError('Interface not selected.');
+    }
+    sub.ipAddress = ip;
+    sub.subnetMask = mask;
+    device.routingTable = (device.routingTable || []).filter((route) => route.interface !== sub.id);
+    device.routingTable.push({
+      destination: utils.getNetworkAddress(ip, mask),
+      mask,
+      proto: 'Direct',
+      pre: 0,
+      cost: 0,
+      nextHop: '127.0.0.1',
+      interface: sub.id,
+    });
     output.push(`Info: IP ${ip} assigned.`);
     return this.createOutput(output, device);
   }

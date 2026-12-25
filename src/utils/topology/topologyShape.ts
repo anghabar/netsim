@@ -18,6 +18,7 @@ import type {
   QosHistoryEntry,
   RouteEntry,
   SfpModule,
+  Subinterface,
   VlanInterface,
   VrrpGroup,
   VxlanVni,
@@ -283,6 +284,17 @@ const vlanifFields: Fields<VlanInterface> = {
   vrrp: list(object(vrrpFields, ['id', 'priority'])),
 };
 
+const subinterfaceFields: Fields<Subinterface> = {
+  id: text,
+  parentPortId: text,
+  unit: num,
+  vlanId: num,
+  enabled: bool,
+  ipAddress: text,
+  subnetMask: num,
+  description: text,
+};
+
 const lacpStateFields: Fields<LacpActorState> = {
   activity: num,
   timeout: num,
@@ -445,6 +457,7 @@ const deviceFields: Omit<Fields<NetworkDevice>, 'securityState'> = {
   ipv6Routes: list(text),
   ipv6DefaultGateway: text,
   vlanifs: list(object(vlanifFields, ['id', 'vlanId'])),
+  subinterfaces: list(object(subinterfaceFields, ['id', 'parentPortId', 'unit'])),
   ethTrunks: list(object(ethTrunkFields, ['id', 'name', 'members'])),
   lldpNeighbors: list(object(lldpFields, ['id', 'localPort', 'remoteDevice', 'remotePort', 'capabilities'])),
   lastConfigSave: num,
