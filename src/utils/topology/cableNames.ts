@@ -31,8 +31,9 @@ export interface PlacedLabel {
 /** "GE0/0/24" as "G0/0/24". */
 export const shortPortName = (name: string): string => name.replace(/^([A-Za-z])[A-Za-z-]*(?=\d)/, '$1');
 
-const overlaps = (a: PlacedLabel, b: PlacedLabel): boolean =>
-  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+// `gap` keeps two names side by side from reading as one.
+const overlaps = (a: PlacedLabel, b: PlacedLabel, gap: number): boolean =>
+  a.left < b.left + b.width + gap && b.left < a.left + a.width + gap && a.top < b.top + b.height && b.top < a.top + a.height;
 
 /** The labels that fit, in the order given: the first ones have the first choice of room. */
 export function placeLabels(labels: readonly CableLabel[], zoom: number): PlacedLabel[] {
@@ -51,7 +52,7 @@ export function placeLabels(labels: readonly CableLabel[], zoom: number): Placed
       const left = label.x - 4 * unit - width;
       return [at(right, near), at(left, near), at(right, far), at(left, far)];
     });
-    const free = spots.find((spot) => !placed.some((other) => overlaps(spot, other)));
+    const free = spots.find((spot) => !placed.some((other) => overlaps(spot, other, CHAR_PX * unit)));
     if (free) placed.push(free);
   }
   return placed;
