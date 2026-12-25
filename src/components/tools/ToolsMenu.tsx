@@ -27,6 +27,19 @@ export function ToolsMenu() {
     return () => window.removeEventListener('resize', follow);
   }, [open]);
 
+  // Escape closes the list and gives the focus back to its button.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+      anchor.current?.querySelector('button')?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   if (features.length === 0) return null;
 
   return (

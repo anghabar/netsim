@@ -55,9 +55,11 @@ export function Modal({
     }, [isOpen]);
 
     useEffect(() => {
-        if (isOpen && modalRef.current) {
-            modalRef.current.focus();
-        }
+        if (!isOpen) return undefined;
+        // On close the focus goes back to where it was.
+        const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        modalRef.current?.focus();
+        return () => { if (opener?.isConnected) opener.focus(); };
     }, [isOpen]);
 
     if (!isOpen) return null;
