@@ -14,12 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
 - A button on the empty canvas that opens the first lab.
 - A console command typed in the style of another vendor answers with the matching command.
-- On a phone, "See whole map" shows a wide network at once.
+- On a phone every network opens as the whole map, with simple cards that show name and kind; "Zoom to devices" goes to the close view.
+- A deleted device or cable can be brought back with "Undo".
+- The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
 - A command reference in `docs/command-reference.md`, generated from the command registry.
 
 ### Changed
 
+- One notice at a time; devices added in a row are counted in it.
 - Devices added by hand get short names such as SW1, R1 and PC1. Saved networks keep their names.
 - A file or link that uses a device model the app does not have is refused.
 
@@ -27,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A broken file or share link says what is wrong with it.
 - The switches of the inspector have names for screen readers.
-- Devices and cables show the keyboard focus, and Escape closes the tools menu and the panels.
+- Devices and cables show the keyboard focus, and Escape closes the tools menu, the panels, the inspector and the console, one per press.
 - The rack view says when part of the rack is off to the right.
 
 ## [1.2.1] - 2026-12-25
