@@ -151,17 +151,16 @@ export function Inspector() {
   }, [dev]);
 
   // The ports as the status tab shows them; the forms keep the saved device.
-  const onWire = useMemo(() => (dev ? withLineState(dev, devices, cables) : null), [dev, devices, cables]);
-
   const portCounters = useMemo(() => {
-    const states = (onWire?.ports ?? []).map(portState);
+    const onWire = dev ? withLineState(dev, devices, cables).ports : [];
+    const states = onWire.map(portState);
     const count = (state: string) => states.filter(s => s === state).length;
-    const rows = (onWire?.ports ?? []).slice(0, 8).map((p, i) => ({ name: p.name, mode: p.config.mode, state: states[i] }));
-    return { up: count('up'), down: count('down'), unused: count('unused'), total: states.length, rows };
-  }, [onWire]);
+    const rows = onWire.slice(0, 8).map((p, i) => ({ name: p.name, mode: p.config.mode, state: states[i] }));
+    const byId = new Map(onWire.map((p, i) => [p.id, states[i]]));
+    return { up: count('up'), down: count('down'), unused: count('unused'), total: states.length, rows, byId };
+  }, [dev, devices, cables]);
 
-  const wiredPort = onWire?.ports.find((p) => p.id === port?.id) ?? port;
-  const portWire = wiredPort ? portState(wiredPort) : 'unused';
+  const portWire = (port && portCounters.byId.get(port.id)) ?? 'unused';
 
   const [labSeen, setLabSeen] = useState<string | null>(null);
   if (labKey !== labSeen) {

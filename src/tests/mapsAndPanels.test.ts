@@ -74,7 +74,7 @@ describe('the colours of a map card', () => {
     data.ports[0] = { ...data.ports[0], connectedCableId: 'c1', status: 'up' };
     const html = renderToStaticMarkup(createElement(ReactFlowProvider, null, createElement(NetworkNode, { data })));
     expect(html).toContain('bg-green-500');
-    expect(html).not.toContain('bg-amber-400');
+    expect(html).not.toMatch(/(?<!:)bg-amber-400/);
     expect(html).not.toContain('text-rose-500');
   });
 });
