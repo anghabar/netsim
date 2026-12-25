@@ -31,7 +31,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `bridge-domain` — Create and enter Bridge Domain view
 - `dhcp enable` — Enable the DHCP server on the device Labs: dhcp-basics.
 - `display bgp` — Prints BGP peers and the BGP routing table. Sessions stay Idle, and no BGP route is learned.
-- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, switch-management-address, troubleshoot-access-port-vlan, vlans-and-trunks.
+- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, router-on-a-stick, switch-management-address, troubleshoot-access-port-vlan, vlans-and-trunks, vrrp-gateway.
 - `ip nat inside source` — Translate inside addresses: static, pool, or interface overload Vendor: cisco. Labs: nat-pat-small-office.
 - `ip nat pool` — Define an address pool for NAT Vendor: cisco.
 - `ip pool` — Create or enter a DHCP pool Labs: dhcp-basics.
@@ -54,26 +54,28 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `undo ospf network` — Remove an OSPF network statement Labs: ospf-single-area, ospf-two-areas.
 - `undo vlan` — Delete a VLAN Vendor: huawei.
 - `vlan` — Create a VLAN and enter VLAN view Vendor: cisco. Labs: cli-routing-between-vlans, cli-vlans-trunk.
-- `vlan` — Configure VLANs Labs: inter-vlan-routing, vlans-and-trunks.
+- `vlan` — Configure VLANs Labs: inter-vlan-routing, router-on-a-stick, vlans-and-trunks, vrrp-gateway.
 
 ## interface-view
 
 - `bpdu guard` — Configure BPDU guard on port Labs: edge-port-protection.
 - `description` — Set interface description
+- `dot1q` — Set the 802.1Q VLAN of a subinterface Labs: router-on-a-stick.
 - `eth-trunk` — Add port to Eth-Trunk aggregation group Labs: link-aggregation.
-- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, switch-management-address, troubleshoot-access-port-vlan, vlans-and-trunks.
+- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, router-on-a-stick, switch-management-address, troubleshoot-access-port-vlan, vlans-and-trunks, vrrp-gateway.
 - `ip access-group` — Apply an access list to an interface Vendor: cisco. Labs: cli-access-list.
-- `ip address` — Configure IP address on interface Labs: cli-first-config, cli-routing-between-vlans, inter-vlan-routing, switch-management-address.
+- `ip address` — Configure IP address on interface Labs: cli-first-config, cli-routing-between-vlans, inter-vlan-routing, router-on-a-stick, switch-management-address, vrrp-gateway.
 - `ip nat interface` — Mark the current interface as NAT inside or outside Vendor: cisco. Labs: nat-pat-small-office.
 - `ipv6 enable` — Enable IPv6 on an interface without a global address
 - `lacp mode` — Configure LACP mode on Eth-Trunk Labs: link-aggregation.
-- `port default vlan` — Set default VLAN for port Labs: cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, troubleshoot-access-port-vlan, vlans-and-trunks.
-- `port link-type` — Configure port link type Labs: cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, vlans-and-trunks.
-- `port trunk allow-pass vlan` — Configure allowed VLANs on trunk port Labs: fix-the-broken-network, vlans-and-trunks.
+- `port default vlan` — Set default VLAN for port Labs: cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, router-on-a-stick, troubleshoot-access-port-vlan, vlans-and-trunks, vrrp-gateway.
+- `port link-type` — Configure port link type Labs: cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, router-on-a-stick, vlans-and-trunks, vrrp-gateway.
+- `port trunk allow-pass vlan` — Configure allowed VLANs on trunk port Labs: fix-the-broken-network, router-on-a-stick, vlans-and-trunks.
 - `port-security` — Configure port security Labs: edge-port-protection.
 - `portfast` — Configure PortFast on port Labs: edge-port-protection.
-- `shutdown` — Disable interface Labs: cli-first-config, cli-routing-between-vlans.
+- `shutdown` — Disable interface Labs: cli-first-config, cli-routing-between-vlans, vrrp-gateway.
 - `switchport trunk allowed vlan` — Set the VLANs a trunk carries Vendor: cisco. Labs: cli-vlans-trunk.
+- `vrrp` — Configure VRRP on VLANIF interface Labs: vrrp-gateway.
 
 ## bridge-domain
 
@@ -150,7 +152,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `motd` — Prints a confirmation. The message is not stored.
 - `ping` — Send ICMP echo requests to test connectivity Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, troubleshoot-missing-return-route.
 - `reset saved-configuration` — Prints a warning and changes nothing.
-- `return` — Return to user view Also: quit, q, exit. Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, link-aggregation, nat-pat-small-office.
+- `return` — Return to user view Also: quit, q, exit. Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, link-aggregation, nat-pat-small-office, router-on-a-stick.
 - `route -n` — Display kernel routing table
 - `save` — Prints that the configuration was saved. It does not keep a startup copy.
 - `show access-lists` — Show the extended access lists Vendor: cisco.
@@ -162,5 +164,5 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `show running-config` — Display current running configuration Vendor: cisco. Also: show run.
 - `show version` — Display the simulator version and the device model
 - `show vlan brief` — Display VLAN information in brief format Vendor: cisco. Also: show vlan.
-- `system-view` — Enter system view Also: sys. Labs: access-list-block-host, acl-allow-web-only, backup-static-route, cli-access-list, cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-static-and-default, cli-vlans-trunk, default-route, dhcp-basics, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, ospf-single-area, ospf-two-areas, spanning-tree-root, static-routes, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-missing-return-route, vlans-and-trunks.
+- `system-view` — Enter system view Also: sys. Labs: access-list-block-host, acl-allow-web-only, backup-static-route, cli-access-list, cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-static-and-default, cli-vlans-trunk, default-route, dhcp-basics, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, ospf-single-area, ospf-two-areas, router-on-a-stick, spanning-tree-root, static-routes, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-missing-return-route, vlans-and-trunks, vrrp-gateway.
 - `traceroute` — Trace route to destination IP
