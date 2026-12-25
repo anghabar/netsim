@@ -489,7 +489,7 @@ export function Inspector() {
                   <select
                     value={form.mode}
                     onChange={e => setForm(f => ({ ...f, mode: e.target.value as PortMode }))}
-                    className="w-full bg-raised border border-line px-4 py-3 text-[14px] font-bold text-fg focus:border-line focus:outline-none transition-all"
+                    className="w-full bg-raised border border-line px-4 py-3 text-[14px] font-bold text-fg transition-all"
                   >
                     <option value="access">Access</option>
                     <option value="trunk">Trunk</option>
@@ -548,7 +548,7 @@ export function Inspector() {
                       <Input label="Max MACs" type="number" value={form.maxMacs} onChange={(e: any) => setForm((f: any) => ({ ...f, maxMacs: parseInt(e.target.value) || 1 }))} size="sm" />
                       <div className="space-y-1.5">
                         <label className="text-[13px] font-bold text-dim ml-1">Violation</label>
-                        <select value={form.shutdownOnViolation ? 'shutdown' : 'protect'} onChange={e => setForm(f => ({ ...f, shutdownOnViolation: e.target.value === 'shutdown' }))} className="w-full bg-raised border border-line px-3 py-2 text-[13px] font-bold text-fg focus:outline-none">
+                        <select value={form.shutdownOnViolation ? 'shutdown' : 'protect'} onChange={e => setForm(f => ({ ...f, shutdownOnViolation: e.target.value === 'shutdown' }))} className="w-full bg-raised border border-line px-3 py-2 text-[13px] font-bold text-fg">
                           <option value="shutdown">Shutdown</option>
                           <option value="protect">Protect</option>
                         </select>

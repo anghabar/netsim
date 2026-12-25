@@ -405,6 +405,17 @@
   outline-offset: 3px;
 }
 
+/* A device or a cable reached with the keyboard shows where the focus is. */
+.react-flow__node:focus-visible,
+.react-flow__node.selectable:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 6px;
+}
+
+.react-flow__edge:focus-visible path.react-flow__edge-path {
+  stroke-width: 6px !important;
+}
+
 /* The dots of the grid. */
 .react-flow__background circle {
   fill: color-mix(in srgb, var(--line-strong) 60%, var(--floor));

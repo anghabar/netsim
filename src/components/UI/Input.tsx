@@ -61,7 +61,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         className={cn(
                             'glass-input w-full transition-all duration-300',
                             'placeholder:text-dim',
-                            'focus:outline-none focus:bg-raised',
+                            'focus:bg-raised',
                             size === 'sm' ? 'px-3 py-2 text-[13px]' :
                                 size === 'lg' ? 'px-5 py-4 text-base' :
                                     'px-4 py-3 text-sm',
