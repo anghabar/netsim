@@ -471,7 +471,7 @@ export default function Console() {
                     <input
                       ref={inputRef}
                       autoFocus
-                      className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder:text-zinc-500 py-2 text-[12px] md:text-[14px] font-bold tracking-tight"
+                      className="w-full bg-transparent border-none text-white placeholder:text-zinc-500 py-2 text-[12px] md:text-[14px] font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netsim-cyan rounded"
                       placeholder="Type a command, or ? for help"
                       value={input}
                       onChange={(e) => {

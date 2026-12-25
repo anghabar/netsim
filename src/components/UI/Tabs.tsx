@@ -80,7 +80,7 @@ export function Tab({ value, children, className, disabled, variant = 'cyan', ..
             onClick={() => setActiveTab(value)}
             className={cn(
                 'flex-1 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-300',
-                'focus:outline-none',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netsim-cyan',
                 isActive
                     ? cn('border', activeStyles[variant])
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5',
@@ -107,7 +107,7 @@ export function TabPanel({ value, children, className, ...props }: TabPanelProps
         <div
             role="tabpanel"
             tabIndex={0}
-            className={cn('mt-4 focus:outline-none animate-fade-in', className)}
+            className={cn('mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netsim-cyan animate-fade-in', className)}
             {...props}
         >
             {children}
