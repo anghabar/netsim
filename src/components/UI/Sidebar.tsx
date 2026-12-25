@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, useSyncExternalStore } from 'react';
+import { getActiveLab, subscribeActiveLab } from '../../features/guided-labs/domain/activeLab';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { cn } from '../../utils/cn';
-import { foldsToBottom, isActivationKey, openCategory, SIDEBAR_FRAME, SIDEBAR_FRAME_PHONE, startsCollapsed } from '../../utils/sidebarRules';
+import { foldsToBottom, isActivationKey, SIDEBAR_FRAME, SIDEBAR_FRAME_PHONE, startsCollapsed } from '../../utils/sidebarRules';
 import { DeviceSprite, type SpriteKind } from './DeviceSprite';
 import { UiIcon } from './Icon';
 import { FEW_COMMANDS_LABEL, hasFewCommands } from '../../utils/fewCommands';
@@ -149,14 +150,31 @@ export const deviceTemplates: DeviceTemplate[] = [
 
 type CategoryId = 'routers' | 'switches' | 'endpoints' | 'modules';
 
-const categories: Array<{ id: CategoryId; label: string; sprite: SpriteKind }> = [
-  { id: 'routers', label: 'Routers', sprite: 'router' },
-  { id: 'switches', label: 'Switches', sprite: 'switch' },
-  { id: 'endpoints', label: 'Endpoints', sprite: 'pc' },
-  { id: 'modules', label: 'Modules', sprite: 'module' },
+const categories: Array<{ id: CategoryId; label: string }> = [
+  { id: 'routers', label: 'Routers' },
+  { id: 'switches', label: 'Switches' },
+  { id: 'endpoints', label: 'Endpoints' },
+  { id: 'modules', label: 'Modules' },
 ];
 
 type SidebarView = 'devices' | 'quick';
+
+const DOCK_KEY = 'netsim-dock';
+/** What the person last did with the dock; a browser that keeps nothing only forgets it. */
+const keptDock = (): string | null => {
+  try {
+    return window.localStorage.getItem(DOCK_KEY);
+  } catch {
+    return null;
+  }
+};
+const keepDock = (value: 'open' | 'folded'): void => {
+  try {
+    window.localStorage.setItem(DOCK_KEY, value);
+  } catch {
+    // Nothing to do: the choice lasts for this visit.
+  }
+};
 
 const sidebarViews: Array<{ id: SidebarView; label: string }> = [
   { id: 'devices', label: 'Devices' },
@@ -170,6 +188,19 @@ const TILE = 'flex min-h-[88px] w-[104px] shrink-0 flex-col items-center justify
 export default function Sidebar(props: SidebarProps) {
   const { sidebarTab, setSidebarTab, handleAddDevice } = props;
   const [isCollapsed, setIsCollapsed] = useState(() => startsCollapsed(window.innerWidth));
+  // A lab brings its own devices: the dock folds when one opens, unless the person keeps it open.
+  const guided = useSyncExternalStore(subscribeActiveLab, getActiveLab, getActiveLab);
+  const scenario = useNetworkStore((state) => state.currentLabSession?.labId);
+  const lab = guided?.id ?? scenario ?? null;
+  const [seenLab, setSeenLab] = useState<string | null>(null);
+  if (lab !== seenLab) {
+    setSeenLab(lab);
+    if (lab !== null && keptDock() !== 'open') setIsCollapsed(true);
+  }
+  const fold = (folded: boolean) => {
+    setIsCollapsed(folded);
+    keepDock(folded ? 'folded' : 'open');
+  };
   const [phone, setPhone] = useState(() => foldsToBottom(window.innerWidth));
   useEffect(() => {
     const onResize = () => setPhone(foldsToBottom(window.innerWidth));
@@ -223,11 +254,6 @@ export default function Sidebar(props: SidebarProps) {
     d.model.toLowerCase().includes(search.toLowerCase())
   );
 
-  const expandButton = (
-    <button type="button" aria-label="Expand sidebar" title="Show the tool dock" onClick={() => setIsCollapsed(false)} className="btn-icon">
-      <UiIcon name="up" />
-    </button>
-  );
   return (
     <aside
       ref={dock}
@@ -238,29 +264,15 @@ export default function Sidebar(props: SidebarProps) {
       )}
     >
       {isCollapsed ? (
-        <div className="flex h-16 items-center justify-center gap-2 overflow-x-auto px-2">
-          {expandButton}
-          <button
-            type="button"
-            title="Quick topologies"
-            aria-label="Quick topologies"
-            onClick={() => { setIsCollapsed(false); selectView('quick'); }}
-            className="btn-icon"
-          >
-            <UiIcon name="zap" />
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              title={cat.label}
-              aria-label={cat.label}
-              className="btn-icon"
-              onClick={() => { setIsCollapsed(false); selectView('devices'); setOpenCategories((prev) => openCategory(prev, cat.id)); }}
-            >
-              <DeviceSprite kind={cat.sprite} className="h-6 w-8" />
+        <div className="flex h-11 items-center gap-1 px-2 max-md:h-12 max-md:justify-center">
+          {sidebarViews.map(({ id, label }) => (
+            <button key={id} type="button" onClick={() => { fold(false); selectView(id); }} className="btn btn-bar">
+              {label}
             </button>
           ))}
+          <button type="button" aria-label="Expand sidebar" title="Show the tool dock" onClick={() => fold(false)} className="btn-icon">
+            <UiIcon name="up" />
+          </button>
         </div>
       ) : (
         <div className={cn('flex min-h-0', phone ? 'h-full flex-col' : 'items-stretch')}>
@@ -286,7 +298,7 @@ export default function Sidebar(props: SidebarProps) {
                 </button>
               ))}
             </div>
-              <button type="button" aria-label="Collapse sidebar" title="Hide the tool dock" onClick={() => setIsCollapsed(true)} className="btn-icon">
+              <button type="button" aria-label="Collapse sidebar" title="Hide the tool dock" onClick={() => fold(true)} className="btn-icon">
                 <UiIcon name="down" />
               </button>
             </div>

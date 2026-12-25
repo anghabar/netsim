@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Handle, NodeToolbar, Position, useStore } from 'reactflow';
+import { Handle, Position, useStore } from 'reactflow';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { OspfBadge } from './Network/OspfBadge';
 import { cn } from '../utils/cn';
@@ -8,7 +8,8 @@ import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { UiIcon } from './UI/Icon';
 import { cardWidth } from '../utils/cardSize';
-import { HEADER_FONT_MAX, HOST_NAME_ROOM, nameFontSize, showsAlarmBadge, SMALL_BUTTON_ZOOM, zoomTier } from '../utils/cardName';
+import { HEADER_FONT_MAX, HOST_NAME_ROOM, nameFontSize, nameWidthEm, showsAlarmBadge, zoomTier } from '../utils/cardName';
+import { NAME_PX } from '../utils/topology/cableNames';
 import { deviceKind, pcFace, socketState } from '../utils/deviceLook';
 import { hasPortAlarm, portState } from '../utils/portState';
 import { faceRows, PORT_PITCH, ROW_SHIFT } from '../utils/topology/faceplate';
@@ -43,12 +44,20 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   // A string, so the card renders again only when a threshold is crossed.
   const tier = useStore((state) => zoomTier(state.transform[2]));
   const hideDetail = tier === 'far' || tier === 'farthest';
-  // Zoomed out, the terminal button of the header would be under 24 px: one of a fixed size sits on the card.
-  const smallButton = useStore((state) => state.transform[2] < SMALL_BUTTON_ZOOM);
+  const zoom = useStore((state) => Math.max(0.1, Math.round(state.transform[2] * 20) / 20));
+  // Lines and the console button keep a usable size on screen when the map is zoomed out.
+  const hair = Math.max(1.5, 1.1 / zoom);
+  const button = Math.min(40, Math.max(32, Math.ceil(24 / zoom)));
   const name = (data?.hostname || 'anonymous').toUpperCase();
   const showAlarm = showsAlarmBadge(hasAlarm, tier, isPC);
-  const headerRoom = nodeWidth - 130 - (showAlarm ? 70 : 0) - (needsPoE ? 60 : 0) - (data.ospfEnabled ? 50 : 0);
+  const headerRoom = nodeWidth - 90 - (showAlarm ? 70 : 0) - (needsPoE ? 60 : 0) - (data.ospfEnabled ? 50 : 0);
   const nameSize = tier === 'near' ? 17 : Math.min(HEADER_FONT_MAX, Math.max(14, nameFontSize(tier, name, headerRoom)));
+  // The model keeps one size on screen; it is left out where it would not fit beside the name.
+  const model = String(data.model).replace(/^(Huawei|Cisco|MikroTik|Aruba)-/, '');
+  const modelSize = NAME_PX / zoom;
+  const modelRoom = nodeWidth - 48 - button - nameWidthEm(name) * nameSize
+    - (showAlarm ? 70 : 0) - (needsPoE ? 60 : 0) - (data.ospfEnabled ? 50 : 0);
+  const showModel = model.length * 0.6 * modelSize <= modelRoom;
   const address = ports.map((p: any) => p?.config?.ipAddress).find(Boolean);
   const poeBadge = needsPoE && (
     <Badge variant={powerOk ? 'success' : 'danger'} dot className="text-[10px] font-bold">PoE</Badge>
@@ -71,10 +80,11 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         variant="glass"
         size="icon"
         aria-label="Open console"
-        className={cn('w-8 h-8 bg-panel text-fg border border-line-strong hover:bg-hover', smallButton && 'invisible')}
+        className="bg-panel text-fg border border-line-strong hover:bg-hover"
+        style={{ width: button, height: button }}
         onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
       >
-        <UiIcon name="terminal" />
+        <UiIcon name="terminal" size={button - 14} />
       </Button>
     </Tooltip>
   );
@@ -94,35 +104,20 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     </Tooltip>
   );
 
-  const floatingButton = (
-    <NodeToolbar isVisible={smallButton} position={Position.Right} align={isPC ? 'center' : 'start'} offset={-1}>
-      <button
-        type="button"
-        aria-label={`Open console of ${data.hostname}`}
-        title="Open console"
-        onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
-        className="flex h-6 w-6 items-center justify-center rounded-r border border-line-strong bg-panel text-fg hover:bg-hover"
-      >
-        <UiIcon name="terminal" size={16} />
-      </button>
-    </NodeToolbar>
-  );
-
   if (isPC) {
     const face = pcFace(ports);
     return (
       <div
-        style={{ width: nodeWidth }}
+        style={{ width: nodeWidth, ['--hair' as string]: `${hair}px` }}
         data-kind={kind}
         className={cn('net-host drag-handle relative flex h-[184px] cursor-move flex-col items-center text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-host-selected')}
       >
-        {floatingButton}
         <div className="flex h-[28px] items-start justify-center">{ports[0] && port(ports[0])}</div>
         <div className="net-screen relative flex h-[100px] w-full items-center justify-center" data-face={face}>
           {face === 'down' ? <span className="net-screen-cross" aria-hidden="true" /> : <span className="net-screen-lines" aria-hidden="true" />}
-          <div className="absolute left-2 top-2">{deleteButton}</div>
-          <div className="absolute right-2 top-2">{consoleButton}</div>
-          {poeBadge && <div className="absolute bottom-2 right-2">{poeBadge}</div>}
+          <div className="absolute left-1 top-1">{deleteButton}</div>
+          <div className="absolute bottom-1 right-1">{consoleButton}</div>
+          {poeBadge && <div className="absolute bottom-2 left-2">{poeBadge}</div>}
         </div>
         <span className="net-stand" aria-hidden="true" />
         <div data-name-overlay className="flex w-full flex-col items-center">
@@ -140,11 +135,10 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
   return (
     <div
-      style={{ width: nodeWidth }}
+      style={{ width: nodeWidth, ['--hair' as string]: `${hair}px` }}
       data-kind={kind}
       className={cn('net-card relative bg-panel text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-card-selected')}
     >
-      {floatingButton}
       <div className="drag-handle flex h-[44px] cursor-move items-center gap-2 border-b border-line-strong px-3">
         <h3 className={cn('net-plate min-w-0 whitespace-nowrap font-bold leading-none', name.length > 8 && 'overflow-x-clip')} style={{ fontSize: nameSize, maxWidth: headerRoom }}>
           {name}
@@ -157,15 +151,16 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         )}
         {poeBadge}
         {data.ospfEnabled && <OspfBadge />}
-        <span className="ml-auto min-w-0 truncate font-mono text-dim" style={{ fontSize: tier === 'near' ? 13 : tier === 'mid' ? 17 : 24 }}>
-          {tier !== 'farthest' && String(data.model).replace(/^(Huawei|Cisco|MikroTik|Aruba)-/, '')}
-        </span>
-        {consoleButton}
-        {deleteButton}
+        {showModel && <span className="ml-auto whitespace-nowrap font-mono text-dim" style={{ fontSize: modelSize }}>{model}</span>}
+        <div className={cn('relative flex items-center', !showModel && 'ml-auto')}>
+          {/* The bin takes no room: it comes up over the model when the device is pointed at. */}
+          <div className="absolute right-full mr-1">{deleteButton}</div>
+          {consoleButton}
+        </div>
       </div>
 
       {/* The sockets: odd ones above, even ones below, the lower row half a step to the side. */}
-      <div className="flex h-[88px] flex-col justify-center gap-1 px-4">
+      <div className="flex h-[88px] flex-col justify-center gap-1 px-[14px]">
         {hasUplinks && <span className="sr-only">10G Uplink</span>}
         {rows.map((row, at) => (
           <div key={at} className="flex" style={{ marginLeft: at * ROW_SHIFT, width: 'max-content' }}>

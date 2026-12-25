@@ -219,11 +219,11 @@
 /* No blurred shadows on the cards, so that many stay fast. The outline is a flat ring: it takes no room. */
 .net-card {
   border-radius: 6px;
-  box-shadow: 0 0 0 1.5px var(--line-strong);
+  box-shadow: 0 0 0 var(--hair, 1.5px) var(--line-strong);
 }
 
 .net-card:hover {
-  box-shadow: 0 0 0 1.5px var(--text);
+  box-shadow: 0 0 0 var(--hair, 1.5px) var(--text);
 }
 
 .net-card-selected,
@@ -251,7 +251,7 @@
 
 /* A host: a screen on its stand. */
 .net-screen {
-  border: 1.5px solid var(--line-strong);
+  border: var(--hair, 1.5px) solid var(--line-strong);
   border-radius: 6px;
   background: var(--panel);
 }
@@ -314,10 +314,10 @@
 }
 
 .net-port::after {
-  left: 1.5px;
-  right: 1.5px;
-  bottom: 1.5px;
-  height: 12px;
+  left: var(--hair, 1.5px);
+  right: var(--hair, 1.5px);
+  bottom: var(--hair, 1.5px);
+  height: calc(15px - 2 * var(--hair, 1.5px));
   background: var(--face);
 }
 
@@ -420,13 +420,24 @@
   stroke-width: 2px;
 }
 
+.react-flow__edgelabel-renderer {
+  z-index: 1001;
+}
+
 .net-cable-name {
-  fill: var(--text);
-  stroke: var(--floor);
-  stroke-width: 4px;
-  paint-order: stroke;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--floor) 85%, transparent);
+  color: var(--text);
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .react-flow__connection-path {

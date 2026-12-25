@@ -38,8 +38,8 @@ export interface Rect extends Place {
 const ORIGIN = 100;
 export const HOST_GAP = 60;
 export const COLUMN_GAP = 100;
-/** Room between rows, also for the button that floats above a card when the map is zoomed out. */
-export const ROW_GAP = 240;
+/** Room between rows, for the cables and their names. */
+export const ROW_GAP = 150;
 /** More cabled devices than this are not reordered: the number of orders grows too fast. */
 const MAX_REORDERED = 5;
 
@@ -59,7 +59,7 @@ const inside = (point: Place, rect: Rect): boolean =>
   point.x > rect.x && point.x < rect.x + rect.width && point.y > rect.y && point.y < rect.y + rect.height;
 
 /** The room above a card that the cables between its neighbours would take. */
-const HEADROOM = 100;
+const HEADROOM = 60;
 
 /** The cables that run across, or right over, a card which is not one of their ends. */
 export function crossedCards(

@@ -4,13 +4,13 @@
  */
 
 /** Width of the column of one socket. */
-export const PORT_PITCH = 28;
+export const PORT_PITCH = 24;
 /** The lower row stands half a step to the side, so that two cables of a column are not one line. */
-export const ROW_SHIFT = 14;
+export const ROW_SHIFT = 12;
 /** Extra room before the SFP cages. */
-export const SFP_GAP = 14;
+export const SFP_GAP = 12;
 /** From the left edge of the card to the first column. */
-export const FACE_LEFT = 16;
+export const FACE_LEFT = 14;
 /** Up to this number of ports, a device has one row. */
 const ONE_ROW = 6;
 
@@ -53,4 +53,11 @@ export function socketPlaces(ports: readonly { name: string; type?: string }[]):
     }
   });
   return places;
+}
+
+/** The width the sockets take, with the same margin on both sides. */
+export function faceWidth(ports: readonly { name: string; type?: string }[]): number {
+  const places = socketPlaces(ports);
+  const right = Math.max(0, ...places.map((place) => place.x + PORT_PITCH / 2));
+  return right + FACE_LEFT;
 }

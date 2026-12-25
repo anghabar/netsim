@@ -1,3 +1,4 @@
+import { CableNames } from '../edges/CableNames';
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
 import { markMapMoved, requestMapFit, setMapDragging } from '../../utils/mapView';
@@ -191,6 +192,7 @@ export default function SimulatorCanvas({
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
+                    <CableNames />
                     <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
                     {devices.length === 0 && <EmptyCanvasHint />}
                     <Background variant={BackgroundVariant.Dots} gap={24} size={2} />

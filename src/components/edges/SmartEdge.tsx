@@ -1,7 +1,8 @@
 import { BaseEdge, EdgeLabelRenderer, useReactFlow, useStore, EdgeProps } from 'reactflow';
-import { useState, memo } from 'react';
+import { useState, useEffect, memo } from 'react';
+import { useCableLabels } from './cableLabelStore';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { cableRoute, edgeEnds } from '../../utils/topology/cableRoute';
+import { cableRoute, edgeEnds, PORT_SIZE } from '../../utils/topology/cableRoute';
 import { cableState } from '../../utils/deviceLook';
 
 const sameEdges = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1];
@@ -33,14 +34,6 @@ const SmartEdge = memo(function SmartEdge({
     );
     const { path: edgePath, label } = cableRoute(from, to);
     // Where the name of each interface is written: just outside its card.
-    // Ports side by side are half a step apart: the names of the even ones stand a line further out.
-    const nameY = (end: { y: number; cardTop: number }, port: unknown) => {
-        const out = /[02468]$/.test(String(port)) ? nameSize + 2 : 0;
-        return end.y === end.cardTop ? end.y - 7 - out : end.y + 24 + nameSize + out;
-    };
-    const roomForNames = useStore((state) => state.transform[2] >= 0.6);
-    // In steps, so that a cable is drawn again only when the zoom crosses one.
-    const nameSize = useStore((state) => Math.min(26, Math.max(12, Math.ceil(5.5 / state.transform[2]) * 2)));
     const { x: labelX, y: labelY } = label;
     const { deleteElements } = useReactFlow();
     const removeCable = useNetworkStore(state => state.removeCable);
@@ -49,6 +42,22 @@ const SmartEdge = memo(function SmartEdge({
         store.devices.find((device) => device.id === source), sourceHandleId?.slice(0, -2),
         store.devices.find((device) => device.id === target), targetHandleId?.slice(0, -2),
     ));
+
+    const showLabels = useCableLabels((store) => store.set);
+    const sourceName = String(data?.sourcePortName ?? '');
+    const targetName = String(data?.targetPortName ?? '');
+    const fromUp = from.y === from.cardTop;
+    const toUp = to.y === to.cardTop;
+    const fromY = fromUp ? from.y : from.y + PORT_SIZE;
+    const toY = toUp ? to.y : to.y + PORT_SIZE;
+    useEffect(() => {
+        showLabels(id, [
+            { key: `${id}:a`, x: from.x, y: fromY, text: sourceName, side: fromUp ? 'up' : 'down' },
+            { key: `${id}:b`, x: to.x, y: toY, text: targetName, side: toUp ? 'up' : 'down' },
+            ...(state === 'blocked' ? [{ key: `${id}:why`, x: labelX, y: labelY, text: 'VLAN blocked', side: 'middle' as const }] : []),
+        ]);
+    }, [showLabels, id, from.x, fromY, fromUp, sourceName, to.x, toY, toUp, targetName, state, labelX, labelY]);
+    useEffect(() => () => showLabels(id, []), [showLabels, id]);
 
     const onEdgeDelete = (evt: React.MouseEvent) => {
         evt.stopPropagation();
@@ -82,15 +91,6 @@ const SmartEdge = memo(function SmartEdge({
             {/* Never colour alone: a cross on a cable that is down, the reason on one that is blocked. */}
             {state === 'down' && (
                 <path d={`M ${labelX - 6},${labelY - 6} l 12,12 M ${labelX + 6},${labelY - 6} l -12,12`} className="net-cable-cross" />
-            )}
-            {state === 'blocked' && (
-                <text x={labelX} y={labelY - 8} textAnchor="middle" style={{ fontSize: nameSize }} className="net-cable-name">VLAN blocked</text>
-            )}
-            {(lit || roomForNames) && (
-                <>
-                    <text x={from.x + 5} y={nameY(from, data?.sourcePortName)} style={{ fontSize: nameSize }} className="net-cable-name">{data?.sourcePortName}</text>
-                    <text x={to.x + 5} y={nameY(to, data?.targetPortName)} style={{ fontSize: nameSize }} className="net-cable-name">{data?.targetPortName}</text>
-                </>
             )}
 
             {/* Invisible Hover Area Handler */}
