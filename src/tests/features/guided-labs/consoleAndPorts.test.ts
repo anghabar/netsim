@@ -5,6 +5,7 @@ import { buildNetworkView } from '../../../features/guided-labs/domain/network';
 import { withLineState } from '../../../utils/linkState';
 import { portState } from '../../../utils/portState';
 import { layoutByLinks } from '../../../utils/topology/linkLayout';
+import { formatCiscoRunningConfig } from '../../../store/slices/cli/formatters';
 
 const lab = (id: string): Built => buildLab(readLab(id));
 const device = (built: Built, hostname: string) => built.devices.find((d) => d.hostname === hostname)!;
@@ -47,7 +48,8 @@ describe('Cisco style wording', () => {
   it('calls a VLAN interface Vlan in the running configuration and in the usage line', async () => {
     const built = lab('cli-routing-between-vlans');
     await solve(built, 'cli-routing-between-vlans');
-    const config = (await typeCommands(built, 'SW1', ['show running-config'])).join('\n');
+    // The console shows the first 50 lines only, so the whole text is read from the formatter.
+    const config = formatCiscoRunningConfig(device(built, 'SW1')).join('\n');
     expect(config).toContain('interface Vlan10');
     expect(config).not.toMatch(/vlanif/i);
     expect((await typeCommands(built, 'SW1', ['configure terminal', 'interface'])).join('\n')).not.toMatch(/vlanif/i);

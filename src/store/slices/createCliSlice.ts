@@ -3,6 +3,7 @@ import { dhcpConfigLines } from './cli/commands/pool/dhcpConfig';
 import { StateCreator } from 'zustand';
 import type {
   NetworkDevice,
+  NetworkPort,
   PacketTrace
 } from '../../types/NetworkTypes.js';
 import {
@@ -177,7 +178,7 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
             // it is a new object: without this a shut down port stayed lit.
             newDevices = newDevices.map((d) =>
               d.id === newDev.id || result.deviceUpdates?.has(d.id)
-                ? { ...d, ports: d.ports.map((port) => ({ ...port })) }
+                ? { ...d, ports: d.ports.map((port: NetworkPort) => ({ ...port })) }
                 : d,
             );
 
