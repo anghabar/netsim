@@ -1,5 +1,5 @@
-import type { NetworkDevice, NetworkPort, RouteEntry } from '../../../types/NetworkTypes';
-import { isVrrpMaster } from '../../../utils/vrrpMaster';
+import type { NetworkCable, NetworkDevice, NetworkPort, RouteEntry } from '../../../types/NetworkTypes';
+import { isVrrpGroupMaster } from '../../../utils/vrrpMaster';
 import { aclDecision } from '../../../store/slices/cli/helpers';
 import { isRecord } from '../../../utils/guards';
 import { vlanInterfaceUp } from '../../../utils/linkState';
@@ -35,6 +35,7 @@ const natOf = (run: NatRun, device: NetworkDevice): IpNatState | undefined =>
 
 export interface L3Context {
   devices: readonly NetworkDevice[];
+  cables: readonly NetworkCable[];
   peerOf: ReadonlyMap<string, { device: NetworkDevice; port: NetworkPort }>;
   l2Reachable: (a: NetworkDevice, b: NetworkDevice) => boolean;
   isUp: (port: NetworkPort) => boolean;
@@ -115,9 +116,9 @@ export function createIpReachability(ctx: L3Context): IpReachability {
       if (!vlanInterfaceUp(device, v.vlanId, ctx.isUp)) continue;
       const net = networkOf(v.ipAddress, v.subnetMask);
       if (net !== null) out.push({ device, ip: v.ipAddress, prefix: v.subnetMask, net, vlan: v.vlanId });
-      if (!isVrrpMaster(device, v, ctx.devices)) continue;
       for (const group of v.vrrp ?? []) {
         if (!group.virtualIp || typeof v.subnetMask !== 'number') continue;
+        if (!isVrrpGroupMaster(device, v, group.id, group.virtualIp, ctx.devices, ctx.cables)) continue;
         const virtualNet = networkOf(group.virtualIp, v.subnetMask);
         if (virtualNet !== null && virtualNet === net) {
           out.push({ device, ip: group.virtualIp, prefix: v.subnetMask, net: virtualNet, vlan: v.vlanId });

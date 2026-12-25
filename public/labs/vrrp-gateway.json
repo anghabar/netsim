@@ -8,7 +8,7 @@
   "objectives": [
     "Carry both VLANs from the access switch to both layer 3 switches",
     "Give each VLAN interface its own address and one shared virtual address",
-    "Prefer one switch as the gateway, and keep the other ready"
+    "Prefer one switch as the gateway, keep the other ready, and confirm the backup answers when the first one is gone"
   ],
   "setup": {
     "devices": [
@@ -77,14 +77,33 @@
       "title": "Share the gateway",
       "description": "The hosts already use 192.0.2.1 and 198.51.100.1 as their gateways. On both switches, put those addresses on VRRP group 1 of the matching VLAN interface. Give SW1 priority 120 and leave SW2 at the default priority, so SW1 is preferred.",
       "hints": [
-        "The virtual address is the gateway. It is not the address of either switch.",
+        "The virtual address is the gateway. It is not the address of either switch. Both switches need the group.",
         "Example: system-view, then interface vlanif10, then vrrp 1 virtual-ip 192.0.2.1, then vrrp 1 priority 120"
       ],
       "criteria": [
+        { "type": "vrrp-virtual-ip", "device": "SW1", "vlan": 10, "group": 1, "address": "192.0.2.1", "priority": 120, "label": "SW1 VLAN 10 has VRRP group 1 with 192.0.2.1 and priority 120" },
+        { "type": "vrrp-virtual-ip", "device": "SW1", "vlan": 20, "group": 1, "address": "198.51.100.1", "priority": 120, "label": "SW1 VLAN 20 has VRRP group 1 with 198.51.100.1 and priority 120" },
+        { "type": "vrrp-virtual-ip", "device": "SW2", "vlan": 10, "group": 1, "address": "192.0.2.1", "label": "SW2 VLAN 10 has VRRP group 1 with 192.0.2.1" },
+        { "type": "vrrp-virtual-ip", "device": "SW2", "vlan": 20, "group": 1, "address": "198.51.100.1", "label": "SW2 VLAN 20 has VRRP group 1 with 198.51.100.1" },
         { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.1", "expected": true, "label": "PC1 reaches the VLAN 10 gateway 192.0.2.1" },
         { "type": "ip-reachable", "from": "PC2", "address": "198.51.100.1", "expected": true, "label": "PC2 reaches the VLAN 20 gateway 198.51.100.1" },
         { "type": "ip-reachable", "from": "PC1", "address": "198.51.100.10", "expected": true, "label": "PC1 reaches PC2 (198.51.100.10)" },
         { "type": "ip-reachable", "from": "PC2", "address": "192.0.2.10", "expected": true, "label": "PC2 reaches PC1 (192.0.2.10)" }
+      ]
+    },
+    {
+      "id": "backup-answers",
+      "title": "Let the backup answer",
+      "description": "Take the preferred switch out of the path: shut the link from SW3 to SW1. The hosts must still reach their gateways and each other, because SW2 now answers for the shared addresses.",
+      "hints": [
+        "Shut the access-switch port that faces SW1. Do not shut the link to SW2.",
+        "Example: on SW3, system-view, then interface GE0/0/23, then shutdown"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.2", "expected": false, "label": "PC1 no longer reaches SW1 at 192.0.2.2" },
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.1", "expected": true, "label": "PC1 still reaches the VLAN 10 gateway 192.0.2.1" },
+        { "type": "ip-reachable", "from": "PC2", "address": "198.51.100.1", "expected": true, "label": "PC2 still reaches the VLAN 20 gateway 198.51.100.1" },
+        { "type": "ip-reachable", "from": "PC1", "address": "198.51.100.10", "expected": true, "label": "PC1 still reaches PC2 (198.51.100.10)" }
       ]
     }
   ]

@@ -208,6 +208,20 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
         ? pass(criterion)
         : miss(criterion, `The VLAN ${criterion.vlan} interface on ${d.hostname} does not have ${criterion.address}/${criterion.prefix}.`);
     }
+    case 'vrrp-virtual-ip': {
+      const d = named(criterion.device);
+      if (!d) return miss(criterion, `${criterion.device} was not found.`);
+      const v = (d.vlanifs ?? []).find((item) => item.vlanId === criterion.vlan);
+      if (!v) return miss(criterion, `${d.hostname} has no interface for VLAN ${criterion.vlan}.`);
+      const group = (v.vrrp ?? []).find((item) => item.id === String(criterion.group));
+      if (!group || group.virtualIp !== criterion.address) {
+        return miss(criterion, `${d.hostname} has no VRRP group ${criterion.group} with ${criterion.address} on VLAN ${criterion.vlan}.`);
+      }
+      if (criterion.priority !== undefined && group.priority !== criterion.priority) {
+        return miss(criterion, `VRRP group ${criterion.group} on ${d.hostname} VLAN ${criterion.vlan} has priority ${group.priority}.`);
+      }
+      return pass(criterion);
+    }
     case 'eth-trunk-mode': {
       const d = named(criterion.device);
       if (!d) return miss(criterion, `${criterion.device} was not found.`);

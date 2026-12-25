@@ -215,6 +215,7 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
     ['SW3', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface GE0/0/23', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'return']],
     ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'interface vlanif10', 'ip address 192.0.2.2 24', 'vrrp 1 virtual-ip 192.0.2.1', 'vrrp 1 priority 120', 'quit', 'interface vlanif20', 'ip address 198.51.100.2 24', 'vrrp 1 virtual-ip 198.51.100.1', 'vrrp 1 priority 120', 'return']],
     ['SW2', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'interface vlanif10', 'ip address 192.0.2.3 24', 'vrrp 1 virtual-ip 192.0.2.1', 'quit', 'interface vlanif20', 'ip address 198.51.100.3 24', 'vrrp 1 virtual-ip 198.51.100.1', 'return']],
+    ['SW3', ['system-view', 'interface GE0/0/23', 'shutdown', 'return']],
   ],
   'cli-access-list': [
     ['R1', ['configure terminal', 'access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255', 'access-list 110 permit ip any any', 'interface GigabitEthernet0/0/0', 'ip access-group 110 in', 'end']],
