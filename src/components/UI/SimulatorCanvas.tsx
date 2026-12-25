@@ -16,6 +16,7 @@ import NetworkCable from '../NetworkCable';
 import SmartEdge from '../edges/SmartEdge';
 import MiniMapNode from './MiniMapNode';
 import Hotkeys from '../Hotkeys';
+import { CanvasKeys } from './CanvasKeys';
 import { useNetworkStore } from '../../store/useNetworkStore';
 // import { useAuthStore } from '../../store/useAuthStore';
 import { cn } from '../../utils/cn';
@@ -168,6 +169,11 @@ export default function SimulatorCanvas({
         >
             <ReactFlowProvider>
                 <Hotkeys onAddSwitch={() => handleAddDevice('NS-Switch-L3-24')} />
+                <CanvasKeys
+                    nodes={nodes}
+                    onPickDevice={onPickDevice}
+                    onOpenConsole={(id) => onNodeDoubleClick(null, { id })}
+                />
                 <ReactFlow
                     nodes={nodes}
                     edges={edges}

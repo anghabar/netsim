@@ -1,0 +1,56 @@
+/** One device on the map, with the place the arrow keys use to find a neighbour. */
+export interface CanvasDevice {
+  id: string;
+  x: number;
+  y: number;
+}
+
+const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+
+export function isArrowKey(key: string): boolean {
+  return ARROWS.has(key);
+}
+
+/**
+ * The device an arrow key moves to. Right and left look along the map, then by height.
+ * Up and down look by height, then across. A key with no device that way stays put.
+ * With no device focused, the first arrow focuses the top-left device.
+ */
+export function nextDevice(devices: readonly CanvasDevice[], fromId: string | null, key: string): string | null {
+  if (!isArrowKey(key) || devices.length === 0) return fromId;
+  if (fromId === null || !devices.some((device) => device.id === fromId)) {
+    return [...devices].sort((a, b) => a.x - b.x || a.y - b.y || a.id.localeCompare(b.id))[0].id;
+  }
+  const from = devices.find((device) => device.id === fromId) as CanvasDevice;
+  let best: { id: string; primary: number; secondary: number } | null = null;
+  for (const device of devices) {
+    if (device.id === fromId) continue;
+    const dx = device.x - from.x;
+    const dy = device.y - from.y;
+    if (key === 'ArrowRight' && dx <= 0) continue;
+    if (key === 'ArrowLeft' && dx >= 0) continue;
+    if (key === 'ArrowDown' && dy <= 0) continue;
+    if (key === 'ArrowUp' && dy >= 0) continue;
+    const primary = key === 'ArrowLeft' || key === 'ArrowRight' ? Math.abs(dx) : Math.abs(dy);
+    const secondary = key === 'ArrowLeft' || key === 'ArrowRight' ? Math.abs(dy) : Math.abs(dx);
+    if (
+      best === null ||
+      primary < best.primary ||
+      (primary === best.primary && secondary < best.secondary) ||
+      (primary === best.primary && secondary === best.secondary && device.id < best.id)
+    ) {
+      best = { id: device.id, primary, secondary };
+    }
+  }
+  return best?.id ?? fromId;
+}
+
+/** Enter on the device card itself opens its console. A port button inside the card keeps Enter. */
+export function enterOpensConsole(key: string, onDeviceCard: boolean): boolean {
+  return key === 'Enter' && onDeviceCard;
+}
+
+/** Escape closes the exam result while that dialog is the one on screen. */
+export function escapeClosesExam(key: string, examOpen: boolean): boolean {
+  return key === 'Escape' && examOpen;
+}
