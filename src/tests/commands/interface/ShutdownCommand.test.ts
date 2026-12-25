@@ -28,7 +28,7 @@ describe('ShutdownCommand', () => {
 
         const context = createMockContext(device, 'shutdown');
 
-        const result = command.execute(context);
+        command.execute(context);
         const port = device.ports.find(p => p.id === 'port-1');
 
         expect(port?.config.enabled).toBe(false);
@@ -45,7 +45,7 @@ describe('ShutdownCommand', () => {
 
         const context = createMockContext(device, 'undo shutdown');
 
-        const result = command.execute(context);
+        command.execute(context);
         const port = device.ports.find(p => p.id === 'port-1');
 
         expect(port?.config.enabled).toBe(true);

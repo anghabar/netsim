@@ -5,7 +5,7 @@ import { createMockContext, createMockDevice } from '../testUtils';
 import { NetworkDevice } from '../../../types/NetworkTypes';
 
 vi.mock('../../../store/slices/cli/validators/index', () => ({
-    validateVlanId: vi.fn((id) => ({ valid: true })),
+    validateVlanId: vi.fn((_id) => ({ valid: true })),
     validateCliView: vi.fn((dev, required) => {
         // Simple mock: if device view is in required list, it's valid
         if (required.includes(dev.cliState.view)) {

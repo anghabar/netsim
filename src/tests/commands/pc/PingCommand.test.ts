@@ -6,8 +6,8 @@ import { NetworkDevice } from '../../../types/NetworkTypes';
 
 // Mock dependencies
 vi.mock('../../../store/slices/cli/validators/index', () => ({
-    validateArgumentCount: vi.fn((args, min, max) => ({ valid: true })), // Simplified for main test
-    validateIpAddress: vi.fn((ip) => ({ valid: true }))
+    validateArgumentCount: vi.fn((_args, _min, _max) => ({ valid: true })), // Simplified for main test
+    validateIpAddress: vi.fn((_ip) => ({ valid: true }))
 }));
 
 describe('PingCommand', () => {
