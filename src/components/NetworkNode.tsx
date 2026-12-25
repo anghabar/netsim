@@ -177,10 +177,11 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
             </Tooltip>
             <Tooltip content="Delete device" side="left">
               <Button
-                variant="destructive"
+                variant="glass"
                 size="icon"
                 aria-label="Delete device"
-                className="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border-none"
+                // Grey until pointed at: a red button beside every name reads as an alarm.
+                className="w-8 h-8 rounded-xl text-zinc-400 hover:bg-rose-500 hover:text-white"
                 onClick={(e) => { e.stopPropagation(); removeDevice(data.id); }}
               >
                 <Trash2 size={14} />
@@ -400,7 +401,7 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
 
   const bgColor = isSfp
     ? (hasModule ? (isUp ? 'bg-green-500' : 'bg-amber-500') : (pendingSfpModule ? 'bg-blue-500' : 'bg-blue-700'))
-    : (isUp ? 'bg-amber-400' : 'bg-zinc-800');
+    : (isUp ? 'bg-green-500' : 'bg-zinc-800');
 
   return (
     <div className="relative flex items-center justify-center w-6 h-6">
@@ -431,7 +432,7 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
             'hover:scale-110 hover:z-10',
             bgColor,
             isSfp && 'rotate-45',
-            (isUp || hasModule) && 'shadow-[0_0_10px_rgba(251,191,36,0.3)]',
+            (isUp || hasModule) && 'shadow-[0_0_10px_rgba(34,197,94,0.3)]',
             isSelected && 'z-20 shadow-[0_0_15px_rgba(255,255,255,0.6)] ring-2 ring-white',
             noPower && 'bg-red-700 animate-pulse'
           )}

@@ -5,6 +5,7 @@
  */
 import type { NetworkCable, NetworkDevice } from '../../types/NetworkTypes';
 import { CARD_HEIGHT, cardWidth } from '../cardSize';
+import { cableRoute } from './cableRoute';
 
 export type CardKind = 'router' | 'switch' | 'host';
 
@@ -50,23 +51,13 @@ export function portAnchor(card: Pick<LayoutCard, 'kind' | 'width'>, port: numbe
   return { x: Math.min(123 + 190 * stack + 29 * (port % 6), card.width - 40), y: port % 12 < 6 ? 194 : 224 };
 }
 
-/** The points of the curve React Flow draws between two ports that both leave their card upwards. */
-export function cablePoints(from: Place, to: Place, steps = 48): Place[] {
-  const offset = (distance: number): number => (distance >= 0 ? distance / 2 : 0.25 * 25 * Math.sqrt(-distance));
-  const c1 = { x: from.x, y: from.y - offset(from.y - to.y) };
-  const c2 = { x: to.x, y: to.y - offset(to.y - from.y) };
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps;
-    const u = 1 - t;
-    const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-    return { x: a * from.x + b * c1.x + c * c2.x + d * to.x, y: a * from.y + b * c1.y + c * c2.y + d * to.y };
-  });
-}
-
 const inside = (point: Place, rect: Rect): boolean =>
   point.x > rect.x && point.x < rect.x + rect.width && point.y > rect.y && point.y < rect.y + rect.height;
 
-/** The cables that run across a card which is not one of their ends. */
+/** The room above a card that the cables between its neighbours would take. */
+const HEADROOM = 100;
+
+/** The cables that run across, or right over, a card which is not one of their ends. */
 export function crossedCards(
   cards: readonly LayoutCard[],
   links: readonly LayoutLink[],
@@ -82,12 +73,15 @@ export function crossedCards(
     if (!a || !b || !pa || !pb) continue;
     const start = portAnchor(a, link.aPort);
     const end = portAnchor(b, link.bPort);
-    const points = cablePoints({ x: pa.x + start.x, y: pa.y + start.y }, { x: pb.x + end.x, y: pb.y + end.y });
+    const { points } = cableRoute(
+      { x: pa.x + start.x, y: pa.y + start.y, cardTop: pa.y },
+      { x: pb.x + end.x, y: pb.y + end.y, cardTop: pb.y },
+    );
     for (const card of cards) {
       if (card.id === link.a || card.id === link.b) continue;
       const place = places.get(card.id);
       if (!place) continue;
-      const rect = { ...place, width: card.width, height: card.height };
+      const rect = { x: place.x, y: place.y - HEADROOM, width: card.width, height: card.height + HEADROOM };
       if (points.some((point) => inside(point, rect))) crossed.push({ link, card: card.id });
     }
   }

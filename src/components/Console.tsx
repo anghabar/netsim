@@ -1,4 +1,4 @@
-import { isIosStyle, viewName } from '../utils/viewText';
+import { currentInterfaceName, isIosStyle, viewName } from '../utils/viewText';
 import { FEW_COMMANDS_LABEL, hasFewCommands } from '../utils/fewCommands';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNetworkStore } from '../store/useNetworkStore';
@@ -128,6 +128,7 @@ export default function Console() {
   const [isFullHeight, setIsFullHeight] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tabStripRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const activeDevice = devices.find(d => d.id === activeConsoleId);
@@ -146,6 +147,16 @@ export default function Console() {
     setHistoryIndex(null);
   }
 
+  // On a narrow screen the tab of the open console may be off the strip.
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    const tab = strip?.querySelector<HTMLElement>('[data-active]');
+    if (!strip || !tab) return;
+    const left = tab.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft) strip.scrollLeft = left;
+    else if (left + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = left + tab.offsetWidth - strip.clientWidth;
+  }, [activeConsoleId, openConsoleIds]);
+
   // Sync profile
   useEffect(() => {
     if (activeDevice) {
@@ -160,6 +171,7 @@ export default function Console() {
   );
 
   const activeView = activeDevice?.cliState.view;
+  const interfaceName = activeDevice ? currentInterfaceName(activeDevice) : undefined;
   const baseSuggestions = useMemo(() => {
     if (!vendorProfile || !activeView) return [];
     return getVendorBaseSuggestions(vendorProfile, activeView);
@@ -309,7 +321,7 @@ export default function Console() {
       </div>
 
       {/* Tabs Header */}
-      <div className="flex bg-black/[0.15] border-b border-white/[0.05] overflow-x-auto no-scrollbar backdrop-blur-md">
+      <div ref={tabStripRef} className="flex bg-black/[0.15] border-b border-white/[0.05] overflow-x-auto no-scrollbar backdrop-blur-md">
         {openConsoleIds.map(id => {
           const dev = devices.find(d => d.id === id);
           if (!dev) return null;
@@ -318,9 +330,10 @@ export default function Console() {
           return (
             <div
               key={id}
+              data-active={isActive || undefined}
               onClick={() => openConsole(id)}
               className={cn(
-                "flex items-center gap-2 px-4 py-3 min-w-[150px] max-w-[220px] cursor-pointer border-r border-white/[0.05] transition-all relative group",
+                "flex items-center gap-2 px-3 md:px-4 py-3 min-w-[104px] md:min-w-[150px] max-w-[220px] cursor-pointer border-r border-white/[0.05] transition-all relative group",
                 isActive
                   ? "bg-white/[0.05] text-white"
                   : "text-zinc-500 hover:bg-white/[0.02] hover:text-zinc-300"
@@ -338,7 +351,9 @@ export default function Console() {
               </span>
               <button
                 onClick={(e) => { e.stopPropagation(); closeConsole(id); }}
-                className="opacity-0 group-hover:opacity-100 hover:text-rose-400 p-1 rounded-lg hover:bg-white/5 transition-all"
+                aria-label={`Close console of ${dev.hostname}`}
+                // Always shown on the open console: a touch screen cannot hover to find it.
+                className={cn('group-hover:opacity-100 hover:text-rose-400 p-1 rounded-lg hover:bg-white/5 transition-all', isActive ? 'opacity-100' : 'opacity-0')}
               >
                 <X size={12} />
               </button>
@@ -359,11 +374,11 @@ export default function Console() {
             <div className="flex items-center px-2 py-1 bg-netsim-cyan/5 rounded-lg border border-netsim-cyan/10">
               <span className="text-netsim-cyan font-black uppercase">{viewName(activeDevice, activeDevice.cliState.view)}</span>
             </div>
-            {activeDevice.cliState.currentInterfaceId && (
+            {interfaceName && (
               <>
                 <span className="text-zinc-700 font-black">/</span>
                 <div className="flex items-center px-2 py-1 bg-netsim-purple/5 rounded-lg border border-netsim-purple/10">
-                  <span className="text-netsim-purple font-black uppercase">{activeDevice.cliState.currentInterfaceId}</span>
+                  <span className="text-netsim-purple font-black uppercase">{interfaceName}</span>
                 </div>
               </>
             )}
@@ -443,12 +458,12 @@ export default function Console() {
             ))}
 
             {/* Input Form Floating at bottom */}
-            <div className="mt-12 mb-8 glass-panel p-2 md:p-4 sticky bottom-2">
+            <div className="mt-12 mb-8 glass-panel !bg-[#101217] p-2 md:p-4 sticky bottom-2 z-20">
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex items-center gap-2 md:gap-4">
                   <div className="flex flex-col items-center">
                     <span className="text-netsim-cyan font-black text-lg leading-none">
-                      {activeDevice.cliState.view === 'user-view' && !isIosStyle(activeDevice) ? '>' : '#'}
+                      {isIosStyle(activeDevice) ? '#' : activeDevice.cliState.view === 'user-view' ? '>' : ']'}
                     </span>
                   </div>
 

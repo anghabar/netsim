@@ -22,6 +22,17 @@ export function viewName(device: Pick<NetworkDevice, 'vendor' | 'model'>, view: 
   return (isIosStyle(device) ? IOS_VIEW_NAMES[view] : undefined) ?? view;
 }
 
+/** The interface the console is configuring, by the name the device gives it; none in other views. */
+export function currentInterfaceName(device: NetworkDevice): string | undefined {
+  const { view, currentInterfaceId: id } = device.cliState;
+  if (view !== 'interface-view' || !id) return undefined;
+  const port = device.ports.find((p) => p.id === id);
+  if (port) return port.name;
+  const vlan = device.vlanifs?.find((v) => v.id === id);
+  if (vlan) return `${isIosStyle(device) ? 'Vlan' : 'Vlanif'}${vlan.vlanId}`;
+  return device.ethTrunks?.find((t) => `eth-trunk${t.id}` === id)?.name;
+}
+
 /** One sentence saying what to type before a command that needs one of the `required` views. */
 export function wrongViewError(device: NetworkDevice, required: readonly string[]): string {
   const ios = isIosStyle(device);

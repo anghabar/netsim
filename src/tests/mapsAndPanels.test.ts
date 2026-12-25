@@ -66,6 +66,19 @@ describe('no false alarms', () => {
   });
 });
 
+describe('the colours of a map card', () => {
+  it('shows a port that is up in green and keeps the delete button grey', () => {
+    const store = createNetworkStore();
+    const { id } = (store.getState() as any).addDevice('Huawei-AR617');
+    const data = store.getState().devices.find((device) => device.id === id)!;
+    data.ports[0] = { ...data.ports[0], connectedCableId: 'c1', status: 'up' };
+    const html = renderToStaticMarkup(createElement(ReactFlowProvider, null, createElement(NetworkNode, { data })));
+    expect(html).toContain('bg-green-500');
+    expect(html).not.toContain('bg-amber-400');
+    expect(html).not.toContain('text-rose-500');
+  });
+});
+
 describe('names, buttons and text', () => {
   it('writes plain words where a beginner reads them', () => {
     expect(source('components/Console.tsx')).toContain('Type a command, or ? for help');
