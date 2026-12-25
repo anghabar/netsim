@@ -4,6 +4,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatInterfaceSummary } from '../../formatters.js';
+import { withLineState } from '../../../../../utils/linkState';
 
 export class DisplayInterfaceCommand extends Command {
   readonly name = 'display interface';
@@ -18,7 +19,8 @@ export class DisplayInterfaceCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const { device, args } = context;
+    const { args } = context;
+    const device = withLineState(context.device, context.devices, context.cables);
     const output: string[] = [];
 
     // display interface brief

@@ -1,4 +1,4 @@
-import type { NetworkPort } from '../types/NetworkTypes';
+import type { NetworkCable, NetworkDevice, NetworkPort } from '../types/NetworkTypes';
 
 /**
  * Whether a physical port carries traffic: cabled (status up), not shut down,
@@ -6,4 +6,56 @@ import type { NetworkPort } from '../types/NetworkTypes';
  */
 export function portLineUp(port: NetworkPort, peer?: NetworkPort): boolean {
   return port.status === 'up' && port.config.enabled !== false && peer?.config.enabled !== false;
+}
+
+/**
+ * The device as the screens and the interface lists show it: a port cabled to a
+ * shut down port reads as down. The saved device is not changed, and a device
+ * with no such port is returned as it is.
+ */
+export function withLineState(
+  device: NetworkDevice,
+  devices: readonly NetworkDevice[],
+  cables: readonly NetworkCable[],
+): NetworkDevice {
+  const farPort = (portId: string): NetworkPort | undefined => {
+    for (const cable of cables) {
+      const near = cable.sourceDeviceId === device.id && cable.sourcePortId === portId;
+      const far = cable.targetDeviceId === device.id && cable.targetPortId === portId;
+      if (!near && !far) continue;
+      const otherDevice = near ? cable.targetDeviceId : cable.sourceDeviceId;
+      const otherPort = near ? cable.targetPortId : cable.sourcePortId;
+      return devices.find((d) => d.id === otherDevice)?.ports.find((p) => p.id === otherPort);
+    }
+    return undefined;
+  };
+  let changed = false;
+  const ports = device.ports.map((port): NetworkPort => {
+    if (port.status !== 'up' || portLineUp(port, farPort(port.id))) return port;
+    changed = true;
+    return { ...port, status: 'down' };
+  });
+  return changed ? { ...device, ports } : device;
+}
+
+/** Whether frames of this VLAN pass through the port. */
+export function carriesVlan(
+  device: NetworkDevice,
+  port: NetworkPort,
+  vlan: number,
+  isUp: (p: NetworkPort) => boolean,
+): boolean {
+  if (!isUp(port)) return false;
+  if (vlan !== 1 && !device.vlans.includes(vlan)) return false;
+  const native = port.config.vlan ?? 1;
+  if (port.config.mode === 'access') return native === vlan;
+  if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
+    return native === vlan || (port.config.allowedVlans ?? []).includes(vlan);
+  }
+  return false;
+}
+
+/** A VLAN interface is up while at least one port of its VLAN is up. */
+export function vlanInterfaceUp(device: NetworkDevice, vlan: number, isUp: (p: NetworkPort) => boolean): boolean {
+  return device.ports.some((port) => carriesVlan(device, port, vlan, isUp));
 }

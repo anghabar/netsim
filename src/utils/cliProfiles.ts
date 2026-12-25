@@ -207,7 +207,6 @@ const ciscoHelp: VendorHelpMap = {
     'ping <ip>',
     'configure terminal',
     'copy running-config startup-config',
-    'return',
     'exit',
     '?'
   ],

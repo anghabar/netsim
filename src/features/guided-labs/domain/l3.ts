@@ -1,6 +1,7 @@
 import type { NetworkDevice, NetworkPort, RouteEntry } from '../../../types/NetworkTypes';
 import { aclDecision } from '../../../store/slices/cli/helpers';
 import { isRecord } from '../../../utils/guards';
+import { vlanInterfaceUp } from '../../../utils/linkState';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import {
   compareRoutes,
@@ -110,7 +111,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     }
     for (const v of device.vlanifs ?? []) {
       if (!v.ipAddress || typeof v.subnetMask !== 'number' || v.enabled === false) continue;
-      if (v.vlanId !== 1 && !device.vlans.includes(v.vlanId)) continue;
+      if (!vlanInterfaceUp(device, v.vlanId, ctx.isUp)) continue;
       const net = networkOf(v.ipAddress, v.subnetMask);
       if (net !== null) out.push({ device, ip: v.ipAddress, prefix: v.subnetMask, net, vlan: v.vlanId });
     }

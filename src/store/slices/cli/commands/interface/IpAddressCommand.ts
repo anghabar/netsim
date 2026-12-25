@@ -4,6 +4,32 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { networkOf } from '../../../../../utils/ipv4';
+import { isIosStyle } from '../../../../../utils/viewText';
+
+/** The other interface of the device that already has a network overlapping this address. */
+function overlappedInterface(
+  device: CommandContext['device'],
+  ifaceId: string,
+  ip: string,
+  mask: number,
+): string | undefined {
+  const others = [
+    ...device.ports.map((p) => ({ id: p.id, name: p.name, ip: p.config.ipAddress, mask: p.config.subnetMask })),
+    ...(device.vlanifs ?? []).map((v) => ({
+      id: v.id, name: `${isIosStyle(device) ? 'Vlan' : 'Vlanif'}${v.vlanId}`, ip: v.ipAddress, mask: v.subnetMask,
+    })),
+    ...(device.ethTrunks ?? []).map((t) => ({
+      id: `eth-trunk${t.id}`, name: t.name, ip: t.ipAddress, mask: t.subnetMask,
+    })),
+  ];
+  return others.find((other) => {
+    if (other.id === ifaceId || !other.ip || typeof other.mask !== 'number') return false;
+    const shorter = Math.min(mask, other.mask);
+    const net = networkOf(ip, shorter);
+    return net !== null && net === networkOf(other.ip, shorter);
+  })?.name;
+}
 
 export class IpAddressCommand extends Command {
   readonly name = 'ip address';
@@ -61,6 +87,13 @@ export class IpAddressCommand extends Command {
 
     if (!ifaceId) {
       return this.createError('Interface not selected.');
+    }
+
+    const taken = overlappedInterface(device, ifaceId, ip, mask);
+    if (taken !== undefined) {
+      return this.createError(isIosStyle(device)
+        ? `% ${utils.getNetworkAddress(ip, mask)} overlaps with ${taken}`
+        : `Error: The address conflicts with the network of ${taken}.`);
     }
 
     // Handle vlanif

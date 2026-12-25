@@ -3,6 +3,7 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { isIosStyle } from '../../../../../utils/viewText';
 
 const poolNameOf = (args: string[]): string | undefined => {
   if (args[0]?.toLowerCase() !== 'ip') return undefined;
@@ -53,6 +54,7 @@ export class IpPoolCommand extends Command {
     }
     device.cliState.view = 'pool-view';
     device.cliState.currentPoolName = poolName;
-    return this.createOutput([`Info: Enter IP pool view (${poolName}).`], device);
+    // A Cisco style console says nothing here: its prompt changes to (config-dhcp)#.
+    return this.createOutput(isIosStyle(device) ? [] : [`Info: Enter IP pool view (${poolName}).`], device);
   }
 }

@@ -17,6 +17,7 @@ import {
   localAddresses,
   parseInterfaceAddress,
 } from './domain/model';
+import { withLineState } from '../../utils/linkState';
 
 /** True for the `no` form of a command. */
 const isNegated = (args: string[]): boolean => args[0]?.toLowerCase() === 'no';
@@ -250,8 +251,8 @@ export class ShowIpv6InterfaceBriefCommand implements ICommand {
     return { valid: true };
   }
 
-  execute({ device }: CommandContext): CommandResult {
-    return emptyResult(device, showLines.brief(device));
+  execute({ device, devices, cables }: CommandContext): CommandResult {
+    return emptyResult(device, showLines.brief(withLineState(device, devices, cables)));
   }
 }
 
@@ -268,8 +269,8 @@ export class ShowIpv6RouteCommand implements ICommand {
     return { valid: true };
   }
 
-  execute({ device }: CommandContext): CommandResult {
-    return emptyResult(device, showLines.route(device));
+  execute({ device, devices, cables }: CommandContext): CommandResult {
+    return emptyResult(device, showLines.route(withLineState(device, devices, cables)));
   }
 }
 

@@ -39,7 +39,7 @@ export const COLUMN_GAP = 100;
 /** Room between rows, also for the button that floats above a card when the map is zoomed out. */
 export const ROW_GAP = 240;
 /** More cabled devices than this are not reordered: the number of orders grows too fast. */
-const MAX_REORDERED = 6;
+const MAX_REORDERED = 5;
 
 /** Where a port is drawn inside its card, measured from the top left corner. */
 export function portAnchor(card: Pick<LayoutCard, 'kind' | 'width'>, port: number): Place {

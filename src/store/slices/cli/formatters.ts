@@ -8,7 +8,7 @@ import { ipv6GlobalLines, ipv6InterfaceLines } from '../../../features/ipv6/doma
 import { natGlobalLines, natInterfaceLines } from '../../../features/nat/domain/natFormat';
 import { aclLines, ospfLines, portFeatureLines, stpLines } from './configLines';
 import { prefixToMask } from '../../../utils/ipv4';
-import { portLineUp } from '../../../utils/linkState';
+import { portLineUp, vlanInterfaceUp } from '../../../utils/linkState';
 import { isRecord } from '../../../utils/guards';
 import { describeAddress } from './commands/ios/IosCommands';
 import { vlanNameOf } from './vlanNames';
@@ -167,7 +167,7 @@ const briefRows = (dev: NetworkDevice, linkUp: (port: NetworkPort) => boolean): 
     ip: v.ipAddress,
     prefix: v.subnetMask,
     shut: v.enabled === false,
-    up: v.enabled !== false && (v.vlanId === 1 || dev.vlans.includes(v.vlanId)),
+    up: v.enabled !== false && vlanInterfaceUp(dev, v.vlanId, linkUp),
   })),
 ];
 

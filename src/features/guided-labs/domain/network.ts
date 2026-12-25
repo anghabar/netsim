@@ -3,7 +3,7 @@ import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/Ne
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import { createIpReachability, type IpReachability, type OspfRoute } from './l3';
-import { portLineUp } from '../../../utils/linkState';
+import { carriesVlan, portLineUp } from '../../../utils/linkState';
 import { ping6, type Ipv6PingResult, type Ipv6Topology } from '../../ipv6/domain/forwarding';
 
 /**
@@ -61,15 +61,6 @@ export { canonicalPortName };
 const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
 const isSwitch = (device: NetworkDevice): boolean => device.type === 'Switch';
 
-function carries(device: NetworkDevice, port: NetworkPort, vlan: number, isUp: (p: NetworkPort) => boolean): boolean {
-  if (!isUp(port)) return false;
-  if (vlan !== 1 && !device.vlans.includes(vlan)) return false;
-  if (port.config.mode === 'access') return nativeVlan(port) === vlan;
-  if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
-    return nativeVlan(port) === vlan || (port.config.allowedVlans ?? []).includes(vlan);
-  }
-  return false;
-}
 
 interface Link {
   x: NetworkDevice;
@@ -206,17 +197,17 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
       if (!peer || !isUp(port) || !isUp(peer.port)) continue;
       if (peer.device.id === b.id) return true;
       if (isSwitch(peer.device) && peer.port.config.mode === 'access' && !isBlocked(peer.device, peer.port)) {
-        if (carries(peer.device, peer.port, nativeVlan(peer.port), isUp)) enter(peer.device, nativeVlan(peer.port));
+        if (carriesVlan(peer.device, peer.port, nativeVlan(peer.port), isUp)) enter(peer.device, nativeVlan(peer.port));
       }
     }
     while (queue.length > 0) {
       const { sw, vlan } = queue.shift() as { sw: NetworkDevice; vlan: number };
       for (const port of sw.ports) {
-        if (!carries(sw, port, vlan, isUp) || isBlocked(sw, port)) continue;
+        if (!carriesVlan(sw, port, vlan, isUp) || isBlocked(sw, port)) continue;
         const peer = peerOf.get(key(sw, port));
         if (!peer || !isUp(peer.port)) continue;
         if (isSwitch(peer.device)) {
-          if (carries(peer.device, peer.port, vlan, isUp) && !isBlocked(peer.device, peer.port)) enter(peer.device, vlan);
+          if (carriesVlan(peer.device, peer.port, vlan, isUp) && !isBlocked(peer.device, peer.port)) enter(peer.device, vlan);
         } else if (peer.device.id === b.id && port.config.mode === 'access') {
           return true;
         }

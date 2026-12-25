@@ -29,6 +29,7 @@ import { showsMiniMap } from '../utils/canvasFit';
 import { useInspectorBox } from '../utils/inspectorBox';
 import { portState } from '../utils/portState';
 import { useLabKey } from '../features/guided-labs/useLabKey';
+import { withLineState } from '../utils/linkState';
 
 // Widths in pixels of the console panel and the open sidebar.
 const CONSOLE_WIDTH = 600;
@@ -135,7 +136,7 @@ export function Inspector() {
     dev.ports.forEach(p => {
       lines.push(`interface ${p.name}`);
       if (p.config.description) lines.push(`  description ${p.config.description}`);
-      lines.push(p.status === 'down' ? '  shutdown' : '  no shutdown');
+      lines.push(p.config.enabled === false ? '  shutdown' : '  no shutdown');
       if (p.config.mode === 'access') {
         lines.push('  switchport mode access');
         if (p.config.vlan) lines.push(`  switchport access vlan ${p.config.vlan}`);
@@ -149,12 +150,18 @@ export function Inspector() {
     return lines;
   }, [dev]);
 
+  // The ports as the status tab shows them; the forms keep the saved device.
+  const onWire = useMemo(() => (dev ? withLineState(dev, devices, cables) : null), [dev, devices, cables]);
+
   const portCounters = useMemo(() => {
-    const states = (dev?.ports ?? []).map(portState);
+    const states = (onWire?.ports ?? []).map(portState);
     const count = (state: string) => states.filter(s => s === state).length;
-    const rows = (dev?.ports ?? []).slice(0, 8).map((p, i) => ({ name: p.name, mode: p.config.mode, state: states[i] }));
+    const rows = (onWire?.ports ?? []).slice(0, 8).map((p, i) => ({ name: p.name, mode: p.config.mode, state: states[i] }));
     return { up: count('up'), down: count('down'), unused: count('unused'), total: states.length, rows };
-  }, [dev]);
+  }, [onWire]);
+
+  const wiredPort = onWire?.ports.find((p) => p.id === port?.id) ?? port;
+  const portWire = wiredPort ? portState(wiredPort) : 'unused';
 
   const [labSeen, setLabSeen] = useState<string | null>(null);
   if (labKey !== labSeen) {
@@ -461,7 +468,7 @@ export function Inspector() {
                   <span className="text-sm font-black text-white">{port.name}</span>
                 </div>
               </div>
-              <Badge variant={port.status === 'up' ? 'success' : port.connectedCableId ? 'danger' : 'default'} dot glow>{port.status === 'up' ? 'UP' : port.connectedCableId ? 'DOWN' : 'UNUSED'}</Badge>
+              <Badge variant={portWire === 'up' ? 'success' : portWire === 'down' ? 'danger' : 'default'} dot glow>{portWire.toUpperCase()}</Badge>
             </div>
 
             <div className="space-y-4">
