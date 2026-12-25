@@ -317,6 +317,7 @@ export function Inspector() {
 
   return createPortal(
     <div
+      data-map-panel
       onMouseDown={focusFront}
       style={{ left, top: box.top, width: box.width, maxHeight: box.maxHeight, zIndex }}
       className={cn(

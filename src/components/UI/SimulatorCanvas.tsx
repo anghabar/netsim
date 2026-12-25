@@ -1,6 +1,6 @@
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
-import { markMapMoved, requestMapFit } from '../../utils/mapView';
+import { markMapMoved, requestMapFit, setMapDragging } from '../../utils/mapView';
 import { rendersOnlyVisible } from '../../utils/topology/replaced';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
 import { Suspense, lazy, useState, useCallback, useRef } from 'react';
@@ -180,10 +180,11 @@ export default function SimulatorCanvas({
                     edgeTypes={edgeTypes}
                     onNodesChange={onNodesChange}
                     // A click on the map starts a gesture too: only one that changed the view counts.
-                    onMoveStart={(_event, view) => { gestureStart.current = view; }}
+                    onMoveStart={(_event, view) => { gestureStart.current = view; setMapDragging(true); }}
                     onMoveEnd={(event, view) => {
                         const from = gestureStart.current;
                         if (event && from && (from.x !== view.x || from.y !== view.y || from.zoom !== view.zoom)) markMapMoved();
+                        setMapDragging(false);
                     }}
                     onEdgeDoubleClick={onEdgeDoubleClick}
                     onNodeDoubleClick={onNodeDoubleClick}
