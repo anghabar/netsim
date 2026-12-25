@@ -52,6 +52,8 @@ const huaweiHelp: VendorHelpMap = {
     'undo loopback-detect',
     'eth-trunk <name>',
     'lacp mode <static|active|passive>',
+    'vrrp <id> virtual-ip <ip>',
+    'vrrp <id> priority <n>',
     'qos limit <Mbps}',
     'qos shape <pct}',
     'qos queue add <name} weight <n} dscp <n>',

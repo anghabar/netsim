@@ -15,7 +15,7 @@ version may not be the same as this repository's `main` branch; run it locally
 
 ## What you can practice today
 
-There are 27 guided labs in [`public/labs/`](public/labs/): 19 use Huawei VRP
+There are 28 guided labs in [`public/labs/`](public/labs/): 20 use Huawei VRP
 style commands and 8 use Cisco IOS style commands. A guided lab checks the state
 of the simulated network, not the commands you typed, so any correct way of
 reaching the goal passes. Press Check to see which requirements are met; the lab
@@ -26,7 +26,7 @@ you are working on survives a page reload.
 | First steps | First router configuration; hosts in the same and in another network; a switch management address. |
 | VLANs and trunks | VLANs on two switches over one trunk; routing between VLANs on a layer 3 switch. |
 | Spanning tree and ports | Root bridge and blocked port; protecting the ports that face users; link aggregation with LACP. |
-| Routing | Static and default routes; a backup static route; OSPF with one area and with two areas. |
+| Routing | Static and default routes; a backup static route; OSPF with one area and with two areas; a shared gateway that stays up when one switch fails. |
 | Addresses and services | DHCP; NAT with port translation; IPv6 static routes. |
 | Access lists | Block one host; allow only web traffic; an extended list on a router port. |
 | Troubleshooting | A broken network; a port in the wrong VLAN; a missing return route; a wrong subnet mask. |
@@ -35,7 +35,7 @@ The guided-lab panel also lists 7 scenario labs (more OSPF, static routing
 between areas, Eth-Trunk load balancing, route redistribution and RIPv2). They
 are not guided labs: the checker described here does not check them.
 
-Not there today: VRRP, BGP sessions (they stay Idle), LLDP, QoS, DHCP relay,
+Not there today: BGP sessions (they stay Idle), LLDP, QoS, DHCP relay,
 OSPF for IPv6 and native VLAN configuration.
 
 The console also has a `diagnose` command for the topology, and the app has

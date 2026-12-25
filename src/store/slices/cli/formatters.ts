@@ -407,6 +407,10 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     out.push('#', `interface ${vlanif.id}`);
     if (vlanif.description) out.push(` description ${vlanif.description}`);
     if (vlanif.ipAddress) out.push(address(vlanif.ipAddress, vlanif.subnetMask));
+    for (const group of vlanif.vrrp ?? []) {
+      if (group.virtualIp) out.push(` vrrp ${group.id} virtual-ip ${group.virtualIp}`);
+      if (group.priority !== 100) out.push(` vrrp ${group.id} priority ${group.priority}`);
+    }
     if (vlanif.enabled === false) out.push(' shutdown');
   }
   for (const port of dev.ports) {

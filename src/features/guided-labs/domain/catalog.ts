@@ -199,6 +199,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'Turn on OSPF in one area on three routers, give each router an ID and advertise its networks, then check that the routes are learned.',
   },
   {
+    id: 'vrrp-gateway',
+    title: 'A gateway that stays up when one switch fails',
+    level: 'intermediate',
+    minutes: 30,
+    summary: 'Give two VLANs a shared gateway on two layer 3 switches, so a host still reaches the other VLAN when the preferred switch is down.',
+  },
+  {
     id: 'cli-access-list',
     title: 'Extended access list on a router port',
     level: 'intermediate',
