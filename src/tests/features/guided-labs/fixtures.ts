@@ -27,6 +27,9 @@ export const LAB_FILE_IDS = [
   'troubleshoot-wrong-prefix',
   'troubleshoot-access-port-vlan',
   'troubleshoot-missing-return-route',
+  'troubleshoot-trunk-missing-vlan',
+  'troubleshoot-wrong-gateway',
+  'troubleshoot-duplicate-address',
   'same-subnet-hosts',
   'switch-management-address',
   'ipv6-static-route',
@@ -216,6 +219,16 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   ],
   'troubleshoot-missing-return-route': [
     ['R2', ['system-view', 'ip route-static 192.0.2.0 24 198.51.100.1', 'return']],
+  ],
+  'troubleshoot-trunk-missing-vlan': [
+    ['SW1', ['system-view', 'interface GE0/0/24', 'port trunk allow-pass vlan 10', 'quit', 'return']],
+    ['SW2', ['system-view', 'interface GE0/0/24', 'port trunk allow-pass vlan 10', 'quit', 'return']],
+  ],
+  'troubleshoot-wrong-gateway': [
+    ['PC1', ['ip gateway 192.0.2.1']],
+  ],
+  'troubleshoot-duplicate-address': [
+    ['PC2', ['ip set 192.0.2.12 24']],
   ],
   'two-pcs-one-switch': [
     ['PC1', ['ip set 192.0.2.11 24']],

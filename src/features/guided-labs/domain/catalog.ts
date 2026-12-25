@@ -143,6 +143,27 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'A workstation can reach the first router but gets no answer from the server. One router has no route back. Find it and add it.',
   },
   {
+    id: 'troubleshoot-trunk-missing-vlan',
+    title: 'Troubleshooting: a VLAN missing on a trunk',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Two PCs in the same VLAN sit on two switches and cannot reach each other. The trunk between the switches does not carry that VLAN. Find it and add it.',
+  },
+  {
+    id: 'troubleshoot-wrong-gateway',
+    title: 'Troubleshooting: wrong gateway on a PC',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'A workstation can reach its own network but not the server. Its default gateway is wrong. Find it and set the right one.',
+  },
+  {
+    id: 'troubleshoot-duplicate-address',
+    title: 'Troubleshooting: two devices with the same address',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Two PCs on one switch cannot talk. Both use the same address. Find the clash and give one PC a free address.',
+  },
+  {
     id: 'same-subnet-hosts',
     title: 'Hosts in the same network and in another network',
     level: 'beginner',
