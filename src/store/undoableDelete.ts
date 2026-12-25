@@ -48,7 +48,8 @@ export function restoreDeleted(deleted: Deleted): boolean {
       const cable = back.find((c) => endsOf(c).some(([device, port]) => device === d.id && port === p.id));
       const old = cable && portOf(deleted.before, d.id, p.id);
       if (old) {
-        const port = withLink(p, old.connectedCableId ?? null, old.status);
+        // A port shut since the deletion comes back shut.
+        const port = withLink(p, old.connectedCableId ?? null, p.config.enabled === false ? 'down' : old.status);
         return old.poePowered === undefined ? port : { ...port, poePowered: old.poePowered };
       }
       return p.connectedCableId && lost.has(p.connectedCableId)

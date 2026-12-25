@@ -411,7 +411,7 @@ export default function Console() {
                       setCopiedIndex(i);
                       setTimeout(() => setCopiedIndex(null), 2000);
                     }}
-                    className="absolute right-0 top-0 flex items-center justify-center bg-screen-raised p-1.5 text-screen-fg opacity-0 pointer-events-none max-md:h-11 max-md:w-11 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100"
+                    className="absolute right-0 top-0 flex items-center justify-center bg-screen-raised p-1.5 text-screen-fg opacity-0 pointer-events-none max-md:h-11 max-md:w-11 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
                   >
                     <UiIcon name={copiedIndex === i ? 'check' : 'copy'} />
                   </button>

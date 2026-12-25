@@ -5,7 +5,12 @@ import { useUiStore } from '../store/useUiStore';
 
 const state = () => useNetworkStore.getState();
 const snapshot = () => ({ devices: state().devices, cables: state().cables });
-const undo = () => useUiStore.getState().toasts[0].action!.run();
+// As the notice does: it goes away, then its button acts.
+const undo = () => {
+  const { toasts, removeToast } = useUiStore.getState();
+  removeToast(toasts[0].id);
+  toasts[0].action!.run();
+};
 
 describe('a deletion can be taken back', () => {
   beforeEach(() => {
@@ -43,5 +48,16 @@ describe('a deletion can be taken back', () => {
     undo();
     expect(state().devices).toHaveLength(0);
     expect(useUiStore.getState().toasts[0].type).toBe('error');
+  });
+
+  it('keeps a port shut that was shut after the deletion', () => {
+    const [a, b] = state().devices;
+    deleteDevice(a.id);
+    useNetworkStore.setState({
+      devices: state().devices.map((d) => ({ ...d, ports: d.ports.map((p) => ({ ...p, config: { ...p.config, enabled: false } })) })),
+    });
+    undo();
+    const port = state().devices.find((d) => d.id === b.id)!.ports[0];
+    expect(port).toMatchObject({ connectedCableId: 'c1', status: 'down' });
   });
 });

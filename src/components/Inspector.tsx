@@ -590,7 +590,7 @@ export function Inspector() {
                   DEPLOY CONFIG
                 </Button>
                 {port.connectedCableId && (
-                  <Button variant="destructive" onClick={() => deleteCables([port.connectedCableId!])} className="aspect-square p-0 w-12">
+                  <Button variant="destructive" aria-label={`Delete the cable of ${port.name}`} onClick={() => deleteCables([port.connectedCableId!])} className="aspect-square p-0 w-12">
                     <Trash2 size={18} />
                   </Button>
                 )}

@@ -54,12 +54,15 @@ export const useUiStore = create<UiState>((set) => ({
   zCounter: 2000,
   windowZ: {},
   activityFeed: [],
-  // One notice on the screen at a time. An error is not replaced by anything milder.
+  // One notice on the screen at a time. An error is not replaced by anything milder, and a
+  // notice with a button stays its whole time: only an error is shown beside it.
   addToast: (message, type = 'info', group, action) => {
     const id = uuid();
     set(s => {
       const shown = s.toasts[0];
-      if (shown?.type === 'error' && type !== 'error' && !action) return {};
+      const held = s.toasts.find((t) => t.action);
+      if (!action && type !== 'error' && (held || shown?.type === 'error')) return {};
+      if (!action && held) return { toasts: [held, { id, message, type, group, action }] };
       if (group && shown?.group?.key === group.key) {
         const count = (shown.count ?? 1) + 1;
         return { toasts: [{ id, message: group.many(count), type, group, count }] };

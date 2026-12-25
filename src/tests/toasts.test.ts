@@ -22,4 +22,13 @@ describe('notices', () => {
     addToast('PC Client added to the topology', 'success', added);
     expect(messages()).toEqual(['The network could not be saved']);
   });
+
+  it('keeps a notice with a button for its whole time', () => {
+    const { addToast } = useUiStore.getState();
+    addToast('SW1 deleted', 'info', undefined, { label: 'Undo', run: () => undefined });
+    addToast('Config copied to clipboard', 'success');
+    expect(messages()).toEqual(['SW1 deleted']);
+    addToast('The network could not be saved', 'error');
+    expect(messages()).toEqual(['SW1 deleted', 'The network could not be saved']);
+  });
 });
