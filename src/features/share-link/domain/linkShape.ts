@@ -108,6 +108,7 @@ const portSecurity = object(
 
 const configFields: Fields<PortConfig> = {
   vlan: vlanId,
+  nativeVlan: vlanId,
   allowedVlans: list(vlanId, 4094),
   mode: short,
   ipAddress: short,

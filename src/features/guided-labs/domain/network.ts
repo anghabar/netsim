@@ -3,7 +3,7 @@ import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/Ne
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import { createIpReachability, type IpReachability, type OspfRoute } from './l3';
-import { carriesVlan, portLineUp, vlanAfterHop } from '../../../utils/linkState';
+import { carriesVlan, portLineUp, untaggedVlanOf, vlanAfterHop } from '../../../utils/linkState';
 import { ping6, type Ipv6PingResult, type Ipv6Topology } from '../../ipv6/domain/forwarding';
 
 /**
@@ -60,7 +60,7 @@ const DEFAULT_DEAD = 40;
 
 export { canonicalPortName };
 
-const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
+const nativeVlan = (port: NetworkPort): number => untaggedVlanOf(port);
 const isSwitch = (device: NetworkDevice): boolean => device.type === 'Switch';
 
 

@@ -79,6 +79,7 @@ export function parseCriterion(value: unknown): Criterion | null {
       return device !== undefined && vlan !== undefined ? { type, label, device, vlan } : null;
     case 'port-access-vlan':
     case 'trunk-allows':
+    case 'native-vlan':
       return device !== undefined && port !== undefined && vlan !== undefined
         ? { type, label, device, port, vlan }
         : null;
@@ -274,6 +275,11 @@ function parsePortInit(value: unknown): LabPortInit | null {
     const vlan = vlanOf(value, 'vlan');
     if (vlan === undefined) return null;
     init.vlan = vlan;
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'nativeVlan')) {
+    const nativeVlan = vlanOf(value, 'nativeVlan');
+    if (nativeVlan === undefined) return null;
+    init.nativeVlan = nativeVlan;
   }
   if (Object.prototype.hasOwnProperty.call(value, 'gateway')) {
     const gateway = text(value, 'gateway', 15);

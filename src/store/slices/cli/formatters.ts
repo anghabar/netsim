@@ -8,7 +8,7 @@ import { ipv6GlobalLines, ipv6InterfaceLines } from '../../../features/ipv6/doma
 import { natGlobalLines, natInterfaceLines } from '../../../features/nat/domain/natFormat';
 import { aclLines, ospfLines, portFeatureLines, stpLines } from './configLines';
 import { prefixToMask } from '../../../utils/ipv4';
-import { portLineUp, vlanInterfaceUp } from '../../../utils/linkState';
+import { portLineUp, untaggedVlanOf, vlanInterfaceUp } from '../../../utils/linkState';
 import { isRecord } from '../../../utils/guards';
 import { describeAddress } from './commands/ios/IosCommands';
 import { vlanNameOf } from './vlanNames';
@@ -110,7 +110,7 @@ export const formatInterfaceSummary = (port: NetworkPort): string => {
   const name = port.name;
   const status = port.status === 'up' ? 'UP' : 'DOWN';
   const protocol = port.status === 'up' ? 'UP' : 'DOWN';
-  const vlan = port.config.vlan ?? 1;
+  const vlan = untaggedVlanOf(port);
   return `${name.padEnd(18)} ${status.padEnd(8)} ${protocol.padEnd(8)} VLAN ${vlan}`;
 };
 
@@ -312,7 +312,7 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
     } else if (port.config.mode === 'trunk') {
       lines.push(' switchport mode trunk');
       if (port.config.allowedVlans?.length) lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
-      if ((port.config.vlan ?? 1) !== 1) lines.push(` switchport trunk native vlan ${port.config.vlan}`);
+      if ((port.config.nativeVlan ?? 1) !== 1) lines.push(` switchport trunk native vlan ${port.config.nativeVlan}`);
     }
     if (port.config.ipAddress) lines.push(` ip address ${port.config.ipAddress} ${mask(port.config.subnetMask)}`);
     lines.push(...ciscoAccessGroupLines(dev, port.id));
@@ -372,7 +372,7 @@ export const formatCiscoInterfaceStatusLines = (dev: NetworkDevice, filter?: str
   }
   return ports.map(p => {
     const status = p.status === 'up' && p.config.enabled !== false ? 'up' : 'down';
-    const vlan = String(p.config.vlan ?? 1);
+    const vlan = String(untaggedVlanOf(p));
     const duplex = 'Full';
     const speed = p.speed ? `${p.speed}Mbps` : 'Auto';
     const type = p.type === 'SFP' ? 'SFP' : 'GE';
@@ -445,13 +445,13 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     if (sub.enabled === false) out.push(' shutdown');
   }
   for (const port of dev.ports) {
-    const { mode, vlan, allowedVlans, ipAddress, subnetMask, enabled, description } = port.config;
+    const { mode, vlan, nativeVlan, allowedVlans, ipAddress, subnetMask, enabled, description } = port.config;
     const body: string[] = [];
     if (description) body.push(` description ${description}`);
     if (mode === 'trunk' || mode === 'hybrid') {
       body.push(` port link-type ${mode}`);
       if (allowedVlans?.length) body.push(` port trunk allow-pass vlan ${allowedVlans.join(' ')}`);
-      if ((vlan ?? 1) !== 1) body.push(` port trunk pvid vlan ${vlan}`);
+      if ((nativeVlan ?? 1) !== 1) body.push(` port trunk pvid vlan ${nativeVlan}`);
     } else if (mode === 'access' && (vlan ?? 1) !== 1) {
       body.push(' port link-type access', ` port default vlan ${vlan}`);
     }

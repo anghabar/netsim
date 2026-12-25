@@ -1,6 +1,6 @@
 import type { NetworkCable, NetworkDevice, NetworkPort, VlanInterface } from '../types/NetworkTypes';
 import { parseIpv4 } from './ipv4';
-import { portLineUp } from './linkState';
+import { portLineUp, untaggedVlanOf } from './linkState';
 
 export interface VrrpSeat {
   device: NetworkDevice;
@@ -9,7 +9,7 @@ export interface VrrpSeat {
   address: string;
 }
 
-const nativeVlan = (port: NetworkPort): number => port.config.vlan ?? 1;
+const nativeVlan = (port: NetworkPort): number => untaggedVlanOf(port);
 
 const carriesVlan = (device: NetworkDevice, port: NetworkPort, vlan: number): boolean => {
   if (vlan !== 1 && !device.vlans.includes(vlan)) return false;

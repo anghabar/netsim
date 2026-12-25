@@ -2,7 +2,7 @@ import type { NetworkCable, NetworkDevice, NetworkPort, RouteEntry, Subinterface
 import { isVrrpGroupMaster } from '../../../utils/vrrpMaster';
 import { aclDecision } from '../../../store/slices/cli/helpers';
 import { isRecord } from '../../../utils/guards';
-import { vlanInterfaceUp } from '../../../utils/linkState';
+import { nativeVlanOf, vlanInterfaceUp } from '../../../utils/linkState';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import {
   compareRoutes,
@@ -158,7 +158,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     if (vlan !== 1 && !device.vlans.includes(vlan)) return false;
     if (port.config.mode === 'access') return (port.config.vlan ?? 1) === vlan;
     if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
-      return (port.config.vlan ?? 1) === vlan || (port.config.allowedVlans ?? []).includes(vlan);
+      return nativeVlanOf(port) === vlan || (port.config.allowedVlans ?? []).includes(vlan);
     }
     return false;
   };

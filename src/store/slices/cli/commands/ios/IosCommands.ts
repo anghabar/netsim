@@ -437,17 +437,19 @@ export class IosTrunkNativeVlanCommand extends Command {
 
   canHandle(context: CommandContext): boolean {
     const { args } = context;
+    const offset = args[0]?.toLowerCase() === 'no' ? 1 : 0;
     return (
-      args[0]?.toLowerCase() === 'switchport' &&
-      args[1]?.toLowerCase() === 'trunk' &&
-      args[2]?.toLowerCase() === 'native' &&
-      args[3]?.toLowerCase() === 'vlan'
+      args[offset]?.toLowerCase() === 'switchport' &&
+      args[offset + 1]?.toLowerCase() === 'trunk' &&
+      args[offset + 2]?.toLowerCase() === 'native' &&
+      args[offset + 3]?.toLowerCase() === 'vlan'
     );
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
     const viewCheck = super.validate(context);
     if (!viewCheck.valid) return viewCheck;
+    if (context.args[0]?.toLowerCase() === 'no') return { valid: true };
     const vlanId = Number.parseInt(context.args[4], 10);
     if (Number.isNaN(vlanId) || vlanId < 1 || vlanId > 4094) {
       return { valid: false, error: 'Error: switchport trunk native vlan <id>' };
@@ -460,9 +462,10 @@ export class IosTrunkNativeVlanCommand extends Command {
     const port = selectedPort(device);
     if (!port) return this.createError('Interface not selected or not a physical port.');
     if (port.config.mode !== 'trunk') return this.createError('Error: the port is not a trunk.');
-    const vlanId = Number.parseInt(args[4], 10);
+    const undo = args[0]?.toLowerCase() === 'no';
+    const vlanId = undo ? 1 : Number.parseInt(args[4], 10);
     if (vlanId !== 1 && !device.vlans.includes(vlanId)) return this.createError('VLAN not found.');
-    port.config.vlan = vlanId;
+    port.config.nativeVlan = vlanId;
     return this.createOutput([], device);
   }
 }

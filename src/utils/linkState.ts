@@ -38,6 +38,17 @@ export function withLineState(
   return changed ? { ...device, ports } : device;
 }
 
+/** Native VLAN of a trunk or hybrid port. Missing means VLAN 1. */
+export function nativeVlanOf(port: NetworkPort): number {
+  return port.config.nativeVlan ?? 1;
+}
+
+/** VLAN of untagged frames on this port: the access VLAN, or the native VLAN of a trunk. */
+export function untaggedVlanOf(port: NetworkPort): number {
+  if (port.config.mode === 'access' || port.config.mode === 'routed') return port.config.vlan ?? 1;
+  return nativeVlanOf(port);
+}
+
 /** Whether frames of this VLAN pass through the port. */
 export function carriesVlan(
   device: NetworkDevice,
@@ -49,7 +60,7 @@ export function carriesVlan(
 ): boolean {
   if (!isUp(port)) return false;
   if (vlan !== 1 && !(known ? known.vlans.has(vlan) : device.vlans.includes(vlan))) return false;
-  const native = port.config.vlan ?? 1;
+  const native = untaggedVlanOf(port);
   if (port.config.mode === 'access') return native === vlan;
   if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
     return native === vlan || (known ? known.allowed.has(vlan) : (port.config.allowedVlans ?? []).includes(vlan));
@@ -65,6 +76,6 @@ export function vlanInterfaceUp(device: NetworkDevice, vlan: number, isUp: (p: N
 /** VLAN a frame has after it crosses from one switch port to the other. Untagged frames enter the native VLAN of the receiving trunk. */
 export function vlanAfterHop(send: NetworkPort, recv: NetworkPort, vlan: number): number {
   const trunk = (port: NetworkPort): boolean => port.config.mode === 'trunk' || port.config.mode === 'hybrid';
-  if (trunk(send) && trunk(recv) && vlan === (send.config.vlan ?? 1)) return recv.config.vlan ?? 1;
+  if (trunk(send) && trunk(recv) && vlan === nativeVlanOf(send)) return nativeVlanOf(recv);
   return vlan;
 }

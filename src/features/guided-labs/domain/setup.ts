@@ -72,6 +72,7 @@ export function buildGuidedLabTopology(
       found.port.config.subnetMask = init.prefix;
     }
     if (init.vlan !== undefined) found.port.config.vlan = init.vlan;
+    if (init.nativeVlan !== undefined) found.port.config.nativeVlan = init.nativeVlan;
     if (init.gateway !== undefined) found.device.defaultGateway = init.gateway;
     if (init.mode !== undefined) found.port.config.mode = init.mode;
     if (init.allowedVlans !== undefined) found.port.config.allowedVlans = [...init.allowedVlans];

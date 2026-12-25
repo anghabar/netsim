@@ -262,8 +262,14 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     'verify-routing': [null],
   },
   'troubleshoot-native-vlan': {
-    'see-the-mismatch': [null, null, on('SW1', ['display port vlan'])],
-    'match-the-native-vlan': [null, null, on('SW2', [sys, 'interface GE0/0/24', 'port trunk pvid vlan 10'])],
+    'match-the-native-vlan': [
+      null,
+      null,
+      on('SW1', ['display port vlan']),
+      null,
+      null,
+      on('SW2', [sys, 'interface GE0/0/24', 'port trunk pvid vlan 10']),
+    ],
     'ping-across-the-trunk': [null, null, on('PC1', ['ping 192.0.2.12'])],
   },
 

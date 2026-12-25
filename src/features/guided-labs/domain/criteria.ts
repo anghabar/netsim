@@ -3,6 +3,7 @@ import { hasIpv6Route } from '../../ipv6/domain/model';
 import { buildNetworkView, type NetworkView } from './network';
 import type { Criterion, CriterionResult, GuidedLab, LabCheckResult, TaskResult } from './types';
 import { excludedRanges, ipToInt } from '../../../store/slices/cli/commands/pool/dhcpMath';
+import { nativeVlanOf } from '../../../utils/linkState';
 
 const pass = (criterion: Criterion): CriterionResult => ({ criterion, pass: true, detail: '' });
 const miss = (criterion: Criterion, detail: string): CriterionResult => ({ criterion, pass: false, detail });
@@ -36,9 +37,21 @@ export function evaluateCriterion(criterion: Criterion, view: NetworkView): Crit
         return miss(criterion, `${p.name} on ${d.hostname} is not a trunk port.`);
       }
       const allowed = p.config.allowedVlans ?? [];
-      return allowed.includes(criterion.vlan) || (p.config.vlan ?? 1) === criterion.vlan
+      return allowed.includes(criterion.vlan) || nativeVlanOf(p) === criterion.vlan
         ? pass(criterion)
         : miss(criterion, `${p.name} on ${d.hostname} does not carry VLAN ${criterion.vlan}.`);
+    }
+    case 'native-vlan': {
+      const d = named(criterion.device);
+      const p = d ? view.portByName(d, criterion.port) : undefined;
+      if (!d || !p) return miss(criterion, `${criterion.device}:${criterion.port} was not found.`);
+      if (p.config.mode !== 'trunk' && p.config.mode !== 'hybrid') {
+        return miss(criterion, `${p.name} on ${d.hostname} is not a trunk port.`);
+      }
+      const actual = nativeVlanOf(p);
+      return actual === criterion.vlan
+        ? pass(criterion)
+        : miss(criterion, `${p.name} on ${d.hostname} has native VLAN ${actual}.`);
     }
     case 'l2-reachable': {
       const a = named(criterion.a);

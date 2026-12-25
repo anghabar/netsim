@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { evaluateLab } from '../../../features/guided-labs/domain/criteria';
 import { buildNetworkView } from '../../../features/guided-labs/domain/network';
 import { deviceFactory } from '../../../store/slices/createTopologySlice';
 import { buildLab, readLab, typeCommands } from './fixtures';
@@ -19,6 +20,9 @@ const cable = (a: NetworkDevice, ap: string, b: NetworkDevice, bp: string): Netw
   type: 'copper',
 });
 
+const failedTasks = (result: ReturnType<typeof evaluateLab>): string[] =>
+  result.tasks.filter((task) => !task.pass).map((task) => task.taskId);
+
 describe('native VLAN commands', () => {
   it('sets the trunk PVID with the VRP command', async () => {
     const sw = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
@@ -32,7 +36,9 @@ describe('native VLAN commands', () => {
       'port link-type trunk',
       'port trunk pvid vlan 10',
     ]);
-    expect(device(built, 'SW1').ports.find((port) => port.name === 'GE0/0/24')?.config.vlan).toBe(10);
+    const port = device(built, 'SW1').ports.find((item) => item.name === 'GE0/0/24');
+    expect(port?.config.nativeVlan).toBe(10);
+    expect(port?.config.vlan ?? 1).toBe(1);
   });
 
   it('sets the trunk native VLAN with the IOS command', async () => {
@@ -47,7 +53,41 @@ describe('native VLAN commands', () => {
       'switchport mode trunk',
       'switchport trunk native vlan 10',
     ]);
-    expect(device(built, 'SW1').ports.find((port) => port.name === 'GE0/0/24')?.config.vlan).toBe(10);
+    const port = device(built, 'SW1').ports.find((item) => item.name === 'GE0/0/24');
+    expect(port?.config.nativeVlan).toBe(10);
+    expect(port?.config.vlan ?? 1).toBe(1);
+  });
+
+  it('returns the VRP trunk PVID to VLAN 1', async () => {
+    const sw = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    sw.hostname = 'SW1';
+    const built = { devices: [sw], cables: [] as NetworkCable[] };
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan 10',
+      'quit',
+      'interface GE0/0/24',
+      'port link-type trunk',
+      'port trunk pvid vlan 10',
+      'undo port trunk pvid vlan',
+    ]);
+    expect(device(built, 'SW1').ports.find((item) => item.name === 'GE0/0/24')?.config.nativeVlan).toBe(1);
+  });
+
+  it('returns the IOS trunk native VLAN to VLAN 1', async () => {
+    const sw = deviceFactory('Cisco-Catalyst-2960L', { x: 0, y: 0 });
+    sw.hostname = 'SW1';
+    const built = { devices: [sw], cables: [] as NetworkCable[] };
+    await typeCommands(built, 'SW1', [
+      'configure terminal',
+      'vlan 10',
+      'exit',
+      'interface GigabitEthernet0/0/24',
+      'switchport mode trunk',
+      'switchport trunk native vlan 10',
+      'no switchport trunk native vlan',
+    ]);
+    expect(device(built, 'SW1').ports.find((item) => item.name === 'GE0/0/24')?.config.nativeVlan).toBe(1);
   });
 });
 
@@ -70,8 +110,8 @@ describe('native VLAN mismatch', () => {
       trunk.config.mode = 'trunk';
       trunk.config.allowedVlans = [10];
     }
-    sw1.ports.find((port) => port.name === 'GE0/0/24')!.config.vlan = leftNative;
-    sw2.ports.find((port) => port.name === 'GE0/0/24')!.config.vlan = rightNative;
+    sw1.ports.find((port) => port.name === 'GE0/0/24')!.config.nativeVlan = leftNative;
+    sw2.ports.find((port) => port.name === 'GE0/0/24')!.config.nativeVlan = rightNative;
     pc1.ports[0].config.ipAddress = '192.0.2.11';
     pc1.ports[0].config.subnetMask = 24;
     pc2.ports[0].config.ipAddress = '192.0.2.12';
@@ -81,9 +121,9 @@ describe('native VLAN mismatch', () => {
       cable(pc2, 'eth0', sw2, 'GE0/0/1'),
       cable(sw1, 'GE0/0/24', sw2, 'GE0/0/24'),
     ];
-    for (const device of [sw1, sw2, pc1, pc2]) {
-      for (const port of device.ports) {
-        if (cables.some((item) => item.sourcePortId === port.id || item.targetPortId === port.id)) port.status = 'up';
+    for (const item of [sw1, sw2, pc1, pc2]) {
+      for (const port of item.ports) {
+        if (cables.some((link) => link.sourcePortId === port.id || link.targetPortId === port.id)) port.status = 'up';
       }
     }
     return { devices: [sw1, sw2, pc1, pc2], cables, pc1, pc2 };
@@ -111,22 +151,151 @@ describe('native VLAN mismatch', () => {
     ciscoLeft.hostname = 'SW1';
     ciscoRight.hostname = 'SW2';
     ciscoLeft.ports.find((port) => port.name === 'GE0/0/24')!.config.mode = 'trunk';
-    ciscoLeft.ports.find((port) => port.name === 'GE0/0/24')!.config.vlan = 10;
+    ciscoLeft.ports.find((port) => port.name === 'GE0/0/24')!.config.nativeVlan = 10;
     ciscoRight.ports.find((port) => port.name === 'GE0/0/24')!.config.mode = 'trunk';
-    ciscoRight.ports.find((port) => port.name === 'GE0/0/24')!.config.vlan = 1;
+    ciscoRight.ports.find((port) => port.name === 'GE0/0/24')!.config.nativeVlan = 1;
     const cisco = { devices: [ciscoLeft, ciscoRight], cables: [] as NetworkCable[] };
     expect((await typeCommands(cisco, 'SW1', ['show interfaces trunk'])).join('\n')).toMatch(/GE0\/0\/24\s+trunk\s+10/);
     expect((await typeCommands(cisco, 'SW2', ['show interfaces trunk'])).join('\n')).toMatch(/GE0\/0\/24\s+trunk\s+1/);
   });
 
-  it('starts the lab with a mismatch and passes after the native VLANs match', async () => {
+  it('keeps a ping working after an access port in VLAN 10 becomes a trunk', async () => {
+    const sw1 = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const sw2 = deviceFactory('Huawei-S5700-28TP', { x: 1, y: 0 });
+    const pc1 = deviceFactory('PC', { x: 0, y: 1 });
+    const pc2 = deviceFactory('PC', { x: 1, y: 1 });
+    sw1.hostname = 'SW1';
+    sw2.hostname = 'SW2';
+    pc1.hostname = 'PC1';
+    pc2.hostname = 'PC2';
+    pc1.ports[0].config.ipAddress = '192.0.2.11';
+    pc1.ports[0].config.subnetMask = 24;
+    pc2.ports[0].config.ipAddress = '192.0.2.12';
+    pc2.ports[0].config.subnetMask = 24;
+    const built = {
+      devices: [sw1, sw2, pc1, pc2],
+      cables: [
+        cable(pc1, 'eth0', sw1, 'GE0/0/1'),
+        cable(pc2, 'eth0', sw2, 'GE0/0/1'),
+        cable(sw1, 'GE0/0/24', sw2, 'GE0/0/24'),
+      ],
+    };
+    for (const item of built.devices) {
+      for (const port of item.ports) {
+        if (built.cables.some((link) => link.sourcePortId === port.id || link.targetPortId === port.id)) port.status = 'up';
+      }
+    }
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan 10',
+      'quit',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/24',
+      'port default vlan 10',
+      'port link-type trunk',
+      'port trunk allow-pass vlan 10',
+      'return',
+    ]);
+    await typeCommands(built, 'SW2', [
+      'system-view',
+      'vlan 10',
+      'quit',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/24',
+      'port link-type trunk',
+      'port trunk allow-pass vlan 10',
+      'return',
+    ]);
+    const trunk = device(built, 'SW1').ports.find((port) => port.name === 'GE0/0/24');
+    expect(trunk?.config.mode).toBe('trunk');
+    expect(trunk?.config.vlan).toBe(10);
+    expect(trunk?.config.nativeVlan ?? 1).toBe(1);
+    expect((await typeCommands(built, 'SW1', ['display port vlan'])).join('\n')).toMatch(/GE0\/0\/24\s+trunk\s+1/);
+    expect(buildNetworkView(built.devices, built.cables).ipReachable(device(built, 'PC1'), '192.0.2.12')).toBe(true);
+
+    const cisco1 = deviceFactory('Cisco-Catalyst-2960L', { x: 0, y: 0 });
+    const cisco2 = deviceFactory('Cisco-Catalyst-2960L', { x: 1, y: 0 });
+    const cpc1 = deviceFactory('PC', { x: 0, y: 1 });
+    const cpc2 = deviceFactory('PC', { x: 1, y: 1 });
+    cisco1.hostname = 'SW1';
+    cisco2.hostname = 'SW2';
+    cpc1.hostname = 'PC1';
+    cpc2.hostname = 'PC2';
+    cpc1.ports[0].config.ipAddress = '192.0.2.11';
+    cpc1.ports[0].config.subnetMask = 24;
+    cpc2.ports[0].config.ipAddress = '192.0.2.12';
+    cpc2.ports[0].config.subnetMask = 24;
+    const cisco = {
+      devices: [cisco1, cisco2, cpc1, cpc2],
+      cables: [
+        cable(cpc1, 'eth0', cisco1, 'GE0/0/1'),
+        cable(cpc2, 'eth0', cisco2, 'GE0/0/1'),
+        cable(cisco1, 'GE0/0/24', cisco2, 'GE0/0/24'),
+      ],
+    };
+    for (const item of cisco.devices) {
+      for (const port of item.ports) {
+        if (cisco.cables.some((link) => link.sourcePortId === port.id || link.targetPortId === port.id)) port.status = 'up';
+      }
+    }
+    await typeCommands(cisco, 'SW1', [
+      'configure terminal',
+      'vlan 10',
+      'exit',
+      'interface GigabitEthernet0/0/1',
+      'switchport mode access',
+      'switchport access vlan 10',
+      'exit',
+      'interface GigabitEthernet0/0/24',
+      'switchport access vlan 10',
+      'switchport mode trunk',
+      'switchport trunk allowed vlan 10',
+      'end',
+    ]);
+    await typeCommands(cisco, 'SW2', [
+      'configure terminal',
+      'vlan 10',
+      'exit',
+      'interface GigabitEthernet0/0/1',
+      'switchport mode access',
+      'switchport access vlan 10',
+      'exit',
+      'interface GigabitEthernet0/0/24',
+      'switchport mode trunk',
+      'switchport trunk allowed vlan 10',
+      'end',
+    ]);
+    expect(device(cisco, 'SW1').ports.find((port) => port.name === 'GE0/0/24')?.config.nativeVlan ?? 1).toBe(1);
+    expect((await typeCommands(cisco, 'SW1', ['show interfaces trunk'])).join('\n')).toMatch(/GE0\/0\/24\s+trunk\s+1/);
+    expect(buildNetworkView(cisco.devices, cisco.cables).ipReachable(device(cisco, 'PC1'), '192.0.2.12')).toBe(true);
+  });
+
+  it('starts the lab with every task unsolved and passes after the native VLANs match', async () => {
     const lab = readLab('troubleshoot-native-vlan');
     const built = buildLab(lab);
-    const pc1 = device(built, 'PC1');
-    const pc2 = device(built, 'PC2');
-    expect(buildNetworkView(built.devices, built.cables).l2Reachable(pc1, pc2)).toBe(false);
+    expect(failedTasks(evaluateLab(lab, built.devices, built.cables))).toEqual([
+      'match-the-native-vlan',
+      'ping-across-the-trunk',
+    ]);
+    expect(device(built, 'SW1').ports.find((port) => port.name === 'GE0/0/24')?.config.nativeVlan).toBe(10);
+    expect(device(built, 'SW2').ports.find((port) => port.name === 'GE0/0/24')?.config.nativeVlan).toBe(1);
     await typeCommands(built, 'SW2', ['system-view', 'interface GE0/0/24', 'port trunk pvid vlan 10']);
+    expect(failedTasks(evaluateLab(lab, built.devices, built.cables))).toEqual([]);
     expect(buildNetworkView(built.devices, built.cables).l2Reachable(device(built, 'PC1'), device(built, 'PC2'))).toBe(true);
     expect(buildNetworkView(built.devices, built.cables).ipReachable(device(built, 'PC1'), '192.0.2.12')).toBe(true);
+  });
+
+  it('does not pass the lab when PC2 is moved to VLAN 1', async () => {
+    const lab = readLab('troubleshoot-native-vlan');
+    const built = buildLab(lab);
+    await typeCommands(built, 'SW2', ['system-view', 'interface GE0/0/1', 'port default vlan 1']);
+    expect(evaluateLab(lab, built.devices, built.cables).pass).toBe(false);
+    expect(device(built, 'SW2').ports.find((port) => port.name === 'GE0/0/24')?.config.nativeVlan).toBe(1);
   });
 });

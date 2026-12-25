@@ -3,6 +3,7 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { nativeVlanOf } from '../../../../../utils/linkState';
 
 export class ShowInterfacesTrunkCommand extends Command {
   readonly name = 'show interfaces trunk';
@@ -23,7 +24,7 @@ export class ShowInterfacesTrunkCommand extends Command {
     const trunks = context.device.ports.filter((port) => port.config.mode === 'trunk');
     const output: string[] = ['Port                Mode    Native vlan    Allowed VLANs'];
     for (const port of trunks) {
-      const native = port.config.vlan ?? 1;
+      const native = nativeVlanOf(port);
       const allowed = (port.config.allowedVlans ?? []).join(',') || '-';
       output.push(`${port.name.padEnd(18)} ${'trunk'.padEnd(7)} ${String(native).padEnd(14)} ${allowed}`);
     }

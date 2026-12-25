@@ -160,6 +160,7 @@ const portSecurity = object({
 
 const configFields: Omit<Fields<PortConfig>, 'dhcpLease'> = {
   vlan: num,
+  nativeVlan: num,
   allowedVlans: list(num),
   mode: text,
   ipAddress: text,

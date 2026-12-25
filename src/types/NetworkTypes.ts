@@ -81,6 +81,8 @@ export interface SfpModule {
 
 export interface PortConfig {
   vlan?: number;
+  /** Native VLAN of a trunk or hybrid port. Default 1. Access ports use vlan. */
+  nativeVlan?: number;
   allowedVlans?: number[];
   mode: PortMode;
   ipAddress?: string;
