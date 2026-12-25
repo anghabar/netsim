@@ -97,3 +97,34 @@ describe('names, buttons and text', () => {
     expect(menuLeft(700, 192, 1440)).toBe(700);
   });
 });
+
+describe('the map fits again when a panel opens or closes', () => {
+  it('counts the inspector as a panel on the right of a 1440 canvas', () => {
+    const canvas = { x: 352, y: 0, width: 1088, height: 900 };
+    const inspector = { x: 1060, y: 80, width: 360, height: 760 };
+    expect(panelInsets(canvas, [inspector])).toEqual({ left: 0, right: 380 });
+  });
+
+  it('treats the inspector window as a map panel', () => {
+    expect(source('components/Inspector.tsx')).toContain('data-map-panel');
+  });
+
+  it('fits again when the inspector opens or closes', () => {
+    const fit = source('components/UI/FitOnNewDevice.tsx');
+    expect(fit).toContain('useInspectorBox');
+  });
+
+  it('does not fit while the map is being dragged', () => {
+    const fit = source('components/UI/FitOnNewDevice.tsx');
+    expect(fit).toContain('mapDragging');
+    const canvas = source('components/UI/SimulatorCanvas.tsx');
+    expect(canvas).toContain('setMapDragging(true)');
+    expect(canvas).toContain('setMapDragging(false)');
+  });
+
+  it('keeps the top tool bar clear of the tools side panel', () => {
+    const panel = source('components/tools/FeaturePanelHost.tsx');
+    expect(panel).not.toMatch(/fixed top-0/);
+    expect(panel).toMatch(/top-20|top-24/);
+  });
+});
