@@ -33,7 +33,6 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
 
   const notify = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
     if (onNotification) onNotification(message, type);
-    else console.log(`[${type}] ${message}`);
   }, [onNotification]);
 
   const { activeUser } = useAuthStore();
@@ -54,7 +53,7 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
       setVersions(allVersions.filter(v => !v.key.includes('-backup-')));
       setBackups(allVersions.filter(v => v.key.includes('-backup-')));
       setStorageStats(stats);
-    } catch (error) {
+    } catch {
       notify('Error loading data', 'error');
     } finally {
       setIsLoading(false);
@@ -96,7 +95,7 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
         notify(`Migrated to v${SCHEMA_VERSION}`, 'success');
         loadStorageData();
       }
-    } catch (error) {
+    } catch {
       notify('Migration failed', 'error');
     }
   }, [selectedKey, versions, notify, loadStorageData]);

@@ -103,10 +103,10 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
     setActiveStep((prev) => Math.max(0, prev - 1));
   }, []);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setOpen(false);
     setTimeout(onSkip, 300);
-  };
+  }, [onSkip]);
 
   // Keyboard support
   useEffect(() => {
@@ -117,7 +117,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [handleNext, handleBack]);
+  }, [handleNext, handleBack, handleClose]);
 
   // Highlight effect
   useEffect(() => {

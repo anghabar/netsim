@@ -47,19 +47,16 @@ export const useAuthStore = create<AuthState>((set) => ({
   mode: 'demo',
 
   login: async (_email: string, _pass: string) => {
-    console.warn('⚠️ Manual login is not configured in Community Edition');
     set({ error: 'Manual login disabled' });
     return false;
   },
 
   loginWithOAuth: async (_provider: string) => {
-    console.warn('⚠️ OAuth is not available in the Community Edition');
     set({ error: 'OAuth disabled' });
     return false;
   },
 
   loginDemo: () => {
-    console.log('🎮 NetSim OSS: Entering Demo Mode');
     const guestUser: User = {
       id: 'guest-user',
       email: 'guest@netsim.dev',
@@ -75,18 +72,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   loginWithGoogle: async () => {
-    console.warn('⚠️ OAuth Google is not available in the Community Edition');
     set({ error: 'OAuth disabled' });
     return false;
   },
 
   logout: () => {
-    console.log('👋 Logout');
     set({ activeUser: null, uid: null, mode: 'demo', isAuthenticated: false });
   },
 
   initListener: () => {
-    console.log('🚀 NetSim OSS initialized - Community Edition');
   },
 }));
 

@@ -76,7 +76,6 @@ export default function SimulatorCanvas({
 
     const onConnect = useCallback((params: any) => {
         const { source, sourceHandle, target, targetHandle } = params;
-        console.log('Attempting connection:', params);
 
         if (!source || !sourceHandle || !target || !targetHandle) return;
 
@@ -90,10 +89,7 @@ export default function SimulatorCanvas({
         const sourcePort = sourceDev?.ports.find(p => p.id === sPortId);
         const targetPort = targetDev?.ports.find(p => p.id === tPortId);
 
-        console.log('Source Port:', sourcePort, 'Target Port:', targetPort);
-
         if (sourcePort?.connectedCableId || targetPort?.connectedCableId) {
-            console.warn('One of the ports is already occupied');
             return;
         }
 
@@ -106,7 +102,6 @@ export default function SimulatorCanvas({
             targetPortId: tPortId, // Use stripped ID
             type: sourcePort?.type === 'SFP' ? 'fiber' : 'copper'
         });
-        console.log('Cable added successfully:', cableId);
     }, [addCable, storeDevices]);
 
     const isValidConnection = useCallback((connection: any) => {

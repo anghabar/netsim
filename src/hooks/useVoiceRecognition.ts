@@ -52,7 +52,6 @@ export function useVoiceRecognition() {
         };
 
         recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-            console.error('Speech Recognition Error:', event.error);
             setError(event.error);
             setIsListening(false);
         };
@@ -68,8 +67,7 @@ export function useVoiceRecognition() {
         if (recognitionRef.current && !isListening) {
             try {
                 recognitionRef.current.start();
-            } catch (err) {
-                console.error('Failed to start recognition:', err);
+            } catch {
                 setError('Recognition already active or failed to start.');
             }
         }

@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import { NodeProps } from 'reactflow';
 import { NetworkDevice } from '../../types/NetworkTypes';
 import { useNetworkStore } from '../../store/useNetworkStore';
@@ -6,9 +6,11 @@ import { Port } from './Port';
 import { Server, TerminalSquare, Router as RouterIcon, Trash2, Shield, Wifi, Box } from 'lucide-react'; // <--- Import Trash2, Shield, Wifi
 import { cn } from '../../utils/cn';
 import { VxlanBadge } from './VxlanBadge';
+import { Modal } from '../UI/Modal';
 
 export const SwitchNode = memo(({ data, selected }: NodeProps<NetworkDevice>) => {
     const { openConsole, removeDevice } = useNetworkStore(); // <--- Bring removeDevice
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const isRouter = data.model.includes('Router') || data.model.includes('AR') || data.model.includes('ISR');
     const isFirewall = data.model.includes('USG') || data.model.includes('ASA');
     const isWireless = data.model.includes('AC') || data.model.includes('WLC');
@@ -38,13 +40,17 @@ export const SwitchNode = memo(({ data, selected }: NodeProps<NetworkDevice>) =>
     // Delete handler
     const handleDelete = (e: React.MouseEvent) => {
         e.stopPropagation(); // Prevent node selection
-        // Simple confirmation
-        if (window.confirm(`Delete ${data.hostname}? Cables will be disconnected.`)) {
-            removeDevice(data.id);
-        }
+        setConfirmDelete(true);
+    };
+
+    const cancelDelete = () => setConfirmDelete(false);
+    const acceptDelete = () => {
+        setConfirmDelete(false);
+        removeDevice(data.id);
     };
 
     return (
+        <>
         <div
             className={cn(
                 "rounded border-2 shadow-2xl overflow-hidden transition-all duration-200",
@@ -123,6 +129,26 @@ export const SwitchNode = memo(({ data, selected }: NodeProps<NetworkDevice>) =>
                 <span>{data.ports.filter(p => p.status === 'up').length} UP</span>
             </div>
         </div>
+        <Modal isOpen={confirmDelete} onClose={cancelDelete} title="Delete device" size="sm">
+            <p className="text-sm text-gray-200 mb-4">Delete {data.hostname}? Cables will be disconnected.</p>
+            <div className="flex justify-end gap-2">
+                <button
+                    type="button"
+                    onClick={cancelDelete}
+                    className="px-3 py-1.5 text-xs text-gray-300 hover:text-white rounded"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    onClick={acceptDelete}
+                    className="px-3 py-1.5 text-xs text-red-400 hover:text-red-300 rounded"
+                >
+                    Delete
+                </button>
+            </div>
+        </Modal>
+        </>
     );
 });
 

@@ -95,7 +95,7 @@ export const MIGRATIONS: Migration[] = [
         ...data,
         devices: data.devices.map(device => {
            
-          const { aclRules, ...deviceWithoutV2 } = device;
+          const { aclRules: _aclRules, ...deviceWithoutV2 } = device;
           return {
             ...deviceWithoutV2,
             ports: device.ports.map((port: any) => {
@@ -103,7 +103,7 @@ export const MIGRATIONS: Migration[] = [
               const { config, ...portWithoutConfig } = port;
               if (config) {
                  
-                const { qos, portSecurity, ...configWithoutQoS } = config;
+                const { qos: _qos, portSecurity: _portSecurity, ...configWithoutQoS } = config;
                 return { ...portWithoutConfig, config: configWithoutQoS };
               }
               return portWithoutConfig;
@@ -141,12 +141,12 @@ export const MIGRATIONS: Migration[] = [
         ...data,
         devices: data.devices.map(device => {
            
-          const { ospfLsdb, ...deviceWithoutOspf } = device;
+          const { ospfLsdb: _ospfLsdb, ...deviceWithoutOspf } = device;
           return {
             ...deviceWithoutOspf,
             vlanifs: (device.vlanifs || []).map((vlanif: any) => {
                
-              const { vrrp, ...vlanifWithoutVrrp } = vlanif;
+              const { vrrp: _vrrp, ...vlanifWithoutVrrp } = vlanif;
               return vlanifWithoutVrrp;
             })
           };
@@ -177,10 +177,6 @@ export function migrateWorkspaceData(
   }
 
   if (fromVersion > SCHEMA_VERSION) {
-    console.warn(
-      `⚠ Data is from a future schema version (v${fromVersion}). Current app version: v${SCHEMA_VERSION}. ` +
-      `Proceeding without migration. Some features may not work correctly.`
-    );
     return {
       schemaVersion: fromVersion,
       metadata: {
@@ -212,9 +208,7 @@ export function migrateWorkspaceData(
       result = migration.up(result);
       currentVersion = migration.toVersion;
 
-      console.log(`✓ Migration: ${migration.name} (v${migration.fromVersion} → v${migration.toVersion})`);
     } catch (error) {
-      console.error(`✗ Migration ${migration.name} failed:`, error);
       throw new MigrationError(`Migration failed: ${migration.name}`, error instanceof Error ? error : undefined);
     }
   }
@@ -269,9 +263,7 @@ export function downgradeWorkspaceData(
       result = migration.down(result);
       currentVersion = migration.fromVersion;
 
-      console.log(`↓ Downgrade: ${migration.name} (v${migration.toVersion} → v${migration.fromVersion})`);
     } catch (error) {
-      console.error(`✗ Downgrade ${migration.name} failed:`, error);
       throw new MigrationError(`Downgrade failed: ${migration.name}`, error instanceof Error ? error : undefined);
     }
   }

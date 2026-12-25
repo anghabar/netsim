@@ -194,8 +194,7 @@ export class ExportManager {
             }
 
             return { devices: newDevices, cables: newCables };
-        } catch (e) {
-            console.error('Failed to parse YAML:', e);
+        } catch {
             return null;
         }
     }

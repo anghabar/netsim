@@ -174,9 +174,8 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new NetconfCommand());
     globalCommandRegistry.register(new DisplayNetconfStatusCommand());
 
-    console.log('CLI Command registry initialized with all features');
-  } catch (error) {
-    console.error('Failed to initialize command registry:', error);
+  } catch {
+    // A command that fails to register must not stop the rest of the app.
   }
 }
 

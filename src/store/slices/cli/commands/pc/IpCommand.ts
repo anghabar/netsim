@@ -3,7 +3,6 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
-import { validateIpAddress, validateSubnetMask, validateArgumentCount } from '../../validators/index.js';
 import { maskToPrefix, parseIpv4, prefixToMask } from '../../../../../utils/ipv4';
 import { DhclientCommand } from './DhclientCommand';
 

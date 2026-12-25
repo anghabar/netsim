@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { lab4 as lab2 } from '../../../data/labs/lab4_static_routing';
-import { runStepValidations } from '../../../features/labs/domain/labSession';
 import type { NetworkCable, NetworkDevice } from '../../../types/NetworkTypes';
 import { buildLabTopology } from '../../../utils/labTopologyBuilder';
 import { parseTopology } from '../../../utils/topology/topologyGuards';
