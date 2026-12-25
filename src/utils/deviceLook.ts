@@ -52,6 +52,15 @@ export function cableState(
   if (!a || !b || !one || !other || a.type !== 'Switch' || b.type !== 'Switch') return 'up';
   if (a.vendor === 'PC' || b.vendor === 'PC') return 'up';
   const isUp = (port: NetworkPort) => port.status === 'up';
-  const vlans = new Set([1, ...(a.vlans ?? [])]);
-  return [...vlans].some((vlan) => carriesVlan(a, one, vlan, isUp) && carriesVlan(b, other, vlan, isUp)) ? 'up' : 'blocked';
+  // Sets, so that a file with very long VLAN lists costs one pass over them and no more.
+  const known = (device: NetworkDevice, port: NetworkPort) => ({
+    vlans: new Set(device.vlans ?? []),
+    allowed: new Set(port.config?.allowedVlans ?? []),
+  });
+  const ofA = known(a, one);
+  const ofB = known(b, other);
+  for (const vlan of new Set([1, ...ofA.vlans])) {
+    if (carriesVlan(a, one, vlan, isUp, ofA) && carriesVlan(b, other, vlan, isUp, ofB)) return 'up';
+  }
+  return 'blocked';
 }
