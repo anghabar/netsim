@@ -7,8 +7,7 @@ import { RATING_CHOICES, currentCardId } from './domain/session';
 import type { ReviewQuality } from './domain/types';
 import { localOffsetMinutes } from './feature.slice';
 
-const button =
-  'rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40';
+const button = 'btn';
 
 const SAVE_ERROR_TEXT: Record<StorageWriteError, string> = {
   'too-large': 'the saved data is too large',
@@ -65,25 +64,25 @@ export default function FlashcardsPanel() {
   };
 
   return (
-    <div className="flex flex-col gap-4 text-white">
+    <div className="flex flex-col gap-4 text-fg">
       {saveError !== null && (
-        <p role="alert" className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-2 text-xs text-amber-100">
+        <p role="alert" className="border border-warn bg-raised p-2 text-[14px] text-warn">
           Progress could not be saved: {SAVE_ERROR_TEXT[saveError]}. It is kept until this page is closed.
         </p>
       )}
 
       {session !== null && card !== null && (
         <>
-          <p className="text-xs text-zinc-400">
+          <p className="text-[14px] text-dim">
             Card {session.index + 1} of {session.queue.length} · {session.recalled}/{session.studied} recalled
           </p>
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <p className="text-[11px] uppercase tracking-wide text-zinc-500">{card.difficulty}</p>
+          <div className="border border-line bg-raised p-4">
+            <p className="text-[13px] text-dim">{card.difficulty}</p>
             <p className="mt-2 text-base font-medium">{card.front}</p>
             {!session.revealed && showHint && card.hint !== undefined && (
-              <p className="mt-3 text-sm text-zinc-300">{card.hint}</p>
+              <p className="mt-3 text-sm text-fg">{card.hint}</p>
             )}
-            {session.revealed && <p className="mt-4 whitespace-pre-line text-sm text-zinc-200">{card.back}</p>}
+            {session.revealed && <p className="mt-4 whitespace-pre-line text-sm text-fg">{card.back}</p>}
           </div>
           {session.revealed ? (
             <div className="grid grid-cols-2 gap-2">
@@ -122,7 +121,7 @@ export default function FlashcardsPanel() {
 
       {session !== null && card === null && (
         <>
-          <p className="text-sm text-zinc-200">
+          <p className="text-sm text-fg">
             Session finished: {session.studied} studied, {session.recalled} recalled.
           </p>
           <button type="button" onClick={onEnd} className={button}>
@@ -133,7 +132,7 @@ export default function FlashcardsPanel() {
 
       {session === null && (
         <>
-          <p className="text-xs text-zinc-400">
+          <p className="text-[14px] text-dim">
             {summary.due} due · {summary.fresh} new · {summary.learning} learning · {summary.mastered} mastered (
             {summary.masteryPercent}%) · {streak}-day streak (best {deck.streak.best})
           </p>
@@ -152,8 +151,8 @@ export default function FlashcardsPanel() {
                     className={`${button} w-full text-left`}
                   >
                     <span className="block font-medium">{entry.name}</span>
-                    <span className="block text-xs text-zinc-400">{entry.description}</span>
-                    <span className="mt-1 block text-xs text-zinc-500">
+                    <span className="block text-[14px] text-dim">{entry.description}</span>
+                    <span className="mt-1 block text-[14px] text-dim">
                       {due} due · {entry.cards.length} cards
                     </span>
                   </button>
@@ -162,7 +161,7 @@ export default function FlashcardsPanel() {
             })}
           </ul>
           {confirmReset ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+            <div className="flex flex-wrap items-center gap-2 text-[14px] text-fg">
               <span>Delete all flashcard progress?</span>
               <button
                 type="button"
@@ -184,7 +183,7 @@ export default function FlashcardsPanel() {
               Reset progress
             </button>
           )}
-          <p className="text-[11px] text-zinc-500">Progress is stored only in this browser.</p>
+          <p className="text-[13px] text-dim">Progress is stored only in this browser.</p>
         </>
       )}
     </div>

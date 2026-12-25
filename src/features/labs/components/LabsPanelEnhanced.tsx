@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GraduationCap, Trophy, X } from 'lucide-react';
+import { UiIcon } from '../../../components/UI/Icon';
 import { useNetworkStore } from '../../../store/useNetworkStore';
 import { unlockedAchievementIds } from '../domain/achievements';
 import { bestAttempt, summarizeHistory } from '../domain/labHistory';
@@ -61,19 +61,19 @@ export function LabsPanelEnhanced({ isOpen, onClose }: LabsPanelEnhancedProps) {
           aria-modal="true"
           aria-labelledby="labs-panel-title"
           onClick={onClose}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[5000] flex items-center justify-center bg-ink/70 p-3"
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="flex h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-2xl"
+            className="flex h-[85vh] w-full max-w-5xl flex-col overflow-hidden border border-line bg-panel text-fg"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-zinc-800 p-6">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-4">
               <div>
-                <h1 id="labs-panel-title" className="flex items-center gap-2 text-2xl font-bold text-white">
-                  <GraduationCap size={24} aria-hidden="true" />
+                <h1 id="labs-panel-title" className="title flex items-center gap-2 text-2xl">
+                  <UiIcon name="cap" size={28} />
                   Labs
                 </h1>
-                <p className="mt-1 text-sm text-zinc-400">
+                <p className="mt-1 text-sm text-dim">
                   {availableLabs.length} labs · {summary.completedLabs} completed · {summary.totalStars} stars
                 </p>
               </div>
@@ -82,31 +82,27 @@ export function LabsPanelEnhanced({ isOpen, onClose }: LabsPanelEnhancedProps) {
                   type="button"
                   onClick={() => setShowAchievements((value) => !value)}
                   aria-pressed={showAchievements}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
-                    showAchievements
-                      ? 'border-amber-400/30 bg-amber-500/10 text-amber-200'
-                      : 'border-zinc-700 text-zinc-400 hover:text-white'
-                  }`}
+                  className="btn"
                 >
-                  <Trophy size={16} aria-hidden="true" />
+                  <UiIcon name="trophy" />
                   Achievements ({unlockedIds.length})
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close labs"
-                  className="rounded-full p-2 text-zinc-500 hover:bg-white/10 hover:text-white"
+                  className="btn-icon"
                 >
-                  <X size={22} />
+                  <UiIcon name="close" />
                 </button>
               </div>
             </header>
 
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="custom-scrollbar flex-1 overflow-y-auto p-4">
               {showAchievements ? (
                 <AchievementsBoard unlockedIds={unlockedIds} totalStars={summary.totalStars} />
               ) : availableLabs.length === 0 ? (
-                <p className="py-20 text-center text-zinc-500">No labs available.</p>
+                <p className="py-20 text-center text-dim">No labs available.</p>
               ) : (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                   {availableLabs.map((lab) => (

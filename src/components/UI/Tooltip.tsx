@@ -51,9 +51,9 @@ export function Tooltip({
                 <div
                     role="tooltip"
                     className={cn(
-                        'absolute z-50 px-3 py-1.5 text-xs text-zinc-200',
-                        'bg-zinc-800/95 backdrop-blur-sm border border-white/10 rounded-lg',
-                        'shadow-lg whitespace-nowrap animate-fade-in-scale pointer-events-none',
+                        'absolute z-50 px-3 py-1.5 text-[14px] text-fg',
+                        'bg-panel border border-line ',
+                        ' whitespace-nowrap animate-fade-in-scale pointer-events-none',
                         sideStyles[side],
                         className
                     )}

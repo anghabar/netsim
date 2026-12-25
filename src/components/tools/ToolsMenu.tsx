@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Wrench } from 'lucide-react';
 import { listFeatureUi } from '../../features/featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { FLOATING_LAYER_ID } from '../../utils/inspectorLayout';
 import { menuLeft } from '../../utils/menuPlace';
+import { UiIcon } from '../UI/Icon';
 
 /** One "Tools" button for the control hub; lists every registered feature panel. */
 export function ToolsMenu() {
@@ -30,16 +30,17 @@ export function ToolsMenu() {
   if (features.length === 0) return null;
 
   return (
-    <div ref={anchor} className="relative flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/5">
+    <div ref={anchor} className="relative flex items-center">
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         aria-label="Tools"
-        className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 text-zinc-500 hover:text-white hover:bg-white/5"
+        title="Tools"
+        className="btn btn-bar"
       >
-        <Wrench size={13} strokeWidth={2.5} />
+        <UiIcon name="wrench" />
         <span className="hidden lg:inline">Tools</span>
       </button>
       {open && createPortal(
@@ -47,7 +48,7 @@ export function ToolsMenu() {
           ref={menu}
           role="menu"
           style={place}
-          className="fixed z-[4000] mt-2 min-w-[12rem] rounded-xl border border-white/10 bg-black/90 p-1 shadow-2xl"
+          className="fixed z-[4000] mt-2 min-w-[13rem] rounded-md border border-line-strong bg-panel p-1 text-fg shadow-lifted"
         >
           {features.map(({ id, title, Icon }) => (
             <li key={id} role="none">
@@ -58,7 +59,7 @@ export function ToolsMenu() {
                   setOpen(false);
                   openToolPanel(id);
                 }}
-                className="w-full px-3 py-2 rounded-lg text-left text-xs text-zinc-300 hover:text-white hover:bg-white/10 flex items-center gap-2"
+                className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover hover:text-fg"
               >
                 {Icon ? <Icon size={13} /> : null}
                 {title}

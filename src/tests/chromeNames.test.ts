@@ -10,6 +10,6 @@ describe('first visit names of the chrome', () => {
     expect(html).toMatch(/Rack shows the devices/);
     expect(html).toMatch(/Tools opens the panels/);
     expect(html).toMatch(/Keys lists the shortcuts/);
-    expect(html).toMatch(/Quick, in the side bar/);
+    expect(html).toMatch(/Quick, in the dock under the map/);
   });
 });

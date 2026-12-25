@@ -73,7 +73,9 @@ describe('the colours of a map card', () => {
     const data = store.getState().devices.find((device) => device.id === id)!;
     data.ports[0] = { ...data.ports[0], connectedCableId: 'c1', status: 'up' };
     const html = renderToStaticMarkup(createElement(ReactFlowProvider, null, createElement(NetworkNode, { data })));
-    expect(html).toContain('bg-green-500');
+    // The socket takes its green from the state (styles/pixel.css), no longer from a Tailwind class.
+    expect(html).toContain('data-state="up"');
+    expect(source('styles/pixel.css')).toMatch(/\.net-port\[data-state='up'\] \{\s*--face: var\(--green\);/);
     expect(html).not.toMatch(/(?<!:)bg-amber-400/);
     expect(html).not.toContain('text-rose-500');
   });

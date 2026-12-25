@@ -1,10 +1,12 @@
+import { CableNames } from '../edges/CableNames';
+import { SettleZoom } from '../canvasZoom';
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
 import { markMapMoved, requestMapFit, setMapDragging } from '../../utils/mapView';
 import { rendersOnlyVisible } from '../../utils/topology/replaced';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
 import { Suspense, lazy, useState, useCallback, useRef } from 'react';
-import ReactFlow, { Background, Controls, ReactFlowProvider } from 'reactflow';
+import ReactFlow, { Background, BackgroundVariant, Controls, ReactFlowProvider } from 'reactflow';
 import { NetworkNode } from '../NetworkNode';
 import NetworkCable from '../NetworkCable';
 import SmartEdge from '../edges/SmartEdge';
@@ -26,20 +28,13 @@ const edgeTypes = {
     smart: SmartEdge
 };
 
-// Color palette for minimap
-const colors = {
-    success: '#22c55e',
-    primary: '#6366f1',
-    secondary: '#a855f7',
-    grey: '#404040',
-};
 
 // Standard Loading Fallback
 const LoadingFallback = () => (
-    <div className="h-full flex items-center justify-center bg-black/50 backdrop-blur-xl z-[100]">
+    <div className="h-full flex items-center justify-center bg-screen z-[100]">
         <div className="flex flex-col items-center gap-3">
-            <div className="w-8 h-8 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
-            <span className="text-[10px] tracking-wider font-black text-zinc-500 uppercase">Loading component...</span>
+            <div className="w-8 h-8 border border-accent border-t-transparent animate-spin" />
+            <span className="text-[13px] font-bold text-screen-fg">Loading component...</span>
         </div>
     </div>
 );
@@ -147,17 +142,6 @@ export default function SimulatorCanvas({
         [reactFlowInstance, handleAddDevice]
     );
 
-    const miniMapNodeColor = (node: any) => {
-        const device: any = node.data;
-        if (device?.ospfEnabled) return colors.secondary;
-        const up = device?.ports?.some((p: any) => p.status === 'up');
-        return up ? colors.primary : colors.grey;
-    };
-
-    const miniMapNodeStrokeColor = (node: any) => {
-        return node.selected ? colors.primary : 'rgba(255,255,255,0.1)';
-    };
-
     const onEdgesDelete = useCallback((deletedEdges: any[]) => {
         deletedEdges.forEach(edge => {
             removeCable(edge.id);
@@ -166,7 +150,7 @@ export default function SimulatorCanvas({
 
     return (
         <div
-            className="h-full w-full relative overflow-hidden bg-[#080808]"
+            className="h-full w-full relative overflow-hidden bg-floor"
             // The minimap moves the map without saying who did it.
             onPointerDownCapture={(e) => { if ((e.target as Element).closest('.react-flow__minimap')) markMapMoved(); }}
             onWheelCapture={(e) => { if ((e.target as Element).closest('.react-flow__minimap')) markMapMoved(); }}
@@ -196,7 +180,7 @@ export default function SimulatorCanvas({
                     onDrop={onDrop}
                     onDragOver={onDragOver}
                     fitView
-                    fitViewOptions={{ padding: 0.3, maxZoom: 0.8 }}
+                    fitViewOptions={{ padding: 0.1, maxZoom: 1.15 }}
                     snapToGrid
                     proOptions={{ hideAttribution: true }}
                     minZoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 1 : 0.05}
@@ -209,23 +193,17 @@ export default function SimulatorCanvas({
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
+                    <SettleZoom />
+                    <CableNames />
                     <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
                     {devices.length === 0 && <EmptyCanvasHint />}
-                    <Background
-                        color="#ffffff"
-                        gap={40}
-                        size={1}
-                        className="opacity-[0.03]"
-                    />
+                    <Background variant={BackgroundVariant.Dots} gap={24} size={2} />
 
-                    <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} className="!bg-black/60 !backdrop-blur-xl !border-white/10 !rounded-2xl !p-1 !shadow-2xl" />
+                    <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} />
 
                     {shouldRenderMiniMap && (
                         <CanvasMiniMap
-                            className="minimap-custom !bg-black/40 !backdrop-blur-3xl !border-white/10 !rounded-[2rem] !shadow-2xl overflow-hidden"
-                            nodeColor={miniMapNodeColor}
-                            nodeStrokeColor={miniMapNodeStrokeColor}
-                            maskColor="rgba(0, 0, 0, 0.7)"
+                            className="minimap-custom"
                             nodeComponent={MiniMapNode}
                             pannable
                             zoomable
@@ -235,8 +213,7 @@ export default function SimulatorCanvas({
                     {showMiniMap && devices.length >= 100 && (
                         <div className="absolute bottom-6 right-6 z-10 animate-fade-in-up">
                             <div className={cn(
-                                'px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest',
-                                'bg-netsim-purple/10 text-netsim-purple border border-netsim-purple/20 backdrop-blur-xl'
+                                'px-4 py-2 text-[13px] font-bold bg-panel text-fg border border-line'
                             )}>
                                 MiniMap disabled • High Density ({devices.length} Nodes)
                             </div>
@@ -254,7 +231,7 @@ export default function SimulatorCanvas({
                     className={cn(
                         'absolute right-0 top-20 bottom-0 z-[1100] animate-fade-in-right',
                         'w-full max-w-full md:w-[600px]',
-                        'glass-panel-dark border-l border-white/10 shadow-[-30px_0_100px_rgba(0,0,0,0.8)]',
+                        'glass-panel-dark',
                         'flex flex-col overflow-clip'
                     )}
                 >
@@ -283,21 +260,8 @@ export default function SimulatorCanvas({
 
             {/* Removed Replay, Flashcards buttons */}
 
-            {/* CUSTOM STYLE FOR REACT FLOW CONTROLS */}
+            {/* Sizes that must win over the style sheet of React Flow */}
             <style>{`
-        .react-flow__controls-button {
-          border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-          color: rgba(255, 255, 255, 0.4) !important;
-          background: transparent !important;
-          transition: all 0.2s ease !important;
-        }
-        .react-flow__controls-button:hover {
-          color: #00f2fe !important;
-          background: rgba(0, 242, 254, 0.1) !important;
-        }
-        .react-flow__controls-button svg {
-          fill: currentColor !important;
-        }
         .minimap-custom {
           right: 24px !important;
           bottom: 24px !important;

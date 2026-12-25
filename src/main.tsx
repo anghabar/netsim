@@ -11,15 +11,18 @@ import { attachTopologyAutosave, type AutosaveError } from './store/topologyAuto
 import { useUiStore } from './store/useUiStore';
 import { notifyAutosaveError } from './store/autosaveNotice';
 import { initWasm, wasmSetTopology } from './wasm/wasmBridge';
+import { applyTheme, storedTheme } from './utils/theme';
+
+applyTheme(document.documentElement, storedTheme(() => window.localStorage));
 
 // Lazy load route components for code splitting
 const App = lazy(() => import('./App.tsx'));
 
 const PageLoader = () => (
-  <div className="flex items-center justify-center h-screen w-screen bg-[#0b0c0d]">
+  <div className="flex items-center justify-center h-screen w-screen bg-page">
     <div className="flex flex-col items-center gap-4">
-      <div className="w-10 h-10 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
-      <span className="text-zinc-400 text-sm">Loading...</span>
+      <div className="w-10 h-10 border border-line border-t-transparent animate-spin" />
+      <span className="text-dim text-sm">Loading...</span>
     </div>
   </div>
 );

@@ -1,0 +1,111 @@
+/*
+ * The one file of colours. Components use these names (or the Tailwind names made
+ * from them) and never a hex value of their own.
+ */
+
+/* ===== Fixed values: the same by day and by night ===== */
+:root {
+  /* Dark text and light text on filled surfaces. */
+  --ink: #1f2328;
+  --cream: #faf8f4;
+
+  /* Pale fills that dark text is read on, and light text on the console. */
+  --straw: #cfe0fb;
+  --sky: #a9c8f8;
+  --sky-light: #c9ddff;
+  --orange: #e9b566;
+  --green: #9fd8b9;
+  --green-light: #b4e2c9;
+  --red-light: #f2aeb6;
+
+  --plum: #2e343d;
+  --mauve: #6b7380;
+  --brick: #c98a5a;
+  --pine: #2e7d5b;
+  --blue: #2f6fe0;
+  --red: #b93a4b;
+  --blue-light: #6aa5ff;
+  --blue-dark: #2561c9;
+  --red-dark: #a32f3e;
+  --brown: #8a5610;
+
+  /* The console is a dark screen by day and by night. */
+  --screen: #14171c;
+  --screen-raised: #232932;
+  --screen-text: #e8e6e1;
+  --screen-line: #2e343d;
+}
+
+/* ===== Names by use: day (paper) ===== */
+:root {
+  --bg: #faf8f4;
+  --panel: #ffffff;
+  --text: #1f2328;
+  --muted: #57606a;
+  --line: #d8d3c8;
+  --line-strong: #8a857a;
+  --floor: #faf8f4;
+
+  --raised: #ffffff;
+  --hover: #f0ede6;
+  --select: #e3edfd;
+  --accent: var(--blue);
+  --on-accent: #ffffff;
+  --logo: var(--blue);
+  --focus: var(--blue);
+  --ok: var(--pine);
+  --bad: var(--red);
+  --warn: var(--brown);
+  --link: var(--blue-dark);
+  color-scheme: light;
+}
+
+/* ===== Names by use: night (graphite) ===== */
+:root[data-theme='dark'] {
+  --bg: #14171c;
+  --panel: #1b1f26;
+  --text: #e8e6e1;
+  --muted: #a3a9b3;
+  --line: #2e343d;
+  --line-strong: #858d9b;
+  --floor: #14171c;
+
+  --raised: #20252d;
+  --hover: #262c35;
+  --select: #1f2f4d;
+  --accent: var(--blue-light);
+  --on-accent: #10151d;
+  --logo: var(--blue-light);
+  --focus: var(--blue-light);
+  --ok: #5fbb8f;
+  --bad: #f08794;
+  --warn: #e0a458;
+  --link: var(--blue-light);
+  color-scheme: dark;
+}
+
+/* The first visit follows the system; a choice made with the button wins over it. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #14171c;
+    --panel: #1b1f26;
+    --text: #e8e6e1;
+    --muted: #a3a9b3;
+    --line: #2e343d;
+    --line-strong: #858d9b;
+    --floor: #14171c;
+
+    --raised: #20252d;
+    --hover: #262c35;
+    --select: #1f2f4d;
+    --accent: var(--blue-light);
+    --on-accent: #10151d;
+    --logo: var(--blue-light);
+    --focus: var(--blue-light);
+    --ok: #5fbb8f;
+    --bad: #f08794;
+    --warn: #e0a458;
+    --link: var(--blue-light);
+    color-scheme: dark;
+  }
+}
