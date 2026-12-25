@@ -9,6 +9,7 @@ import {
   type Result,
 } from '../../../utils/guards';
 import type { Clock, IdSource } from '../../../utils/runtime';
+import { topologyImportProblem } from './importProblem';
 import { rebuildTopology } from './topologyRebuild';
 import { cleanName, toIsoDate, WORKSPACE_LIMITS, type TopologyData, type WorkspaceError } from './workspaceModel';
 
@@ -108,9 +109,14 @@ export function readTopologyFile(text: string, deps: { ids: IdSource }): Result<
   if (!isRecord(doc)) return err('unsupported-format');
   const format = readString(doc, 'format', { maxLength: 64 });
   const version = readNumber(doc, 'version', { min: 0, max: 1000000, integer: true });
-  if (format !== TOPOLOGY_FILE_FORMAT || version !== TOPOLOGY_FILE_VERSION) return err('unsupported-format');
+  if (format !== TOPOLOGY_FILE_FORMAT) return err('unsupported-format');
+  if (version === undefined) return err('unsupported-format');
+  if (version > TOPOLOGY_FILE_VERSION) return err('newer-version');
+  if (version !== TOPOLOGY_FILE_VERSION) return err('unsupported-format');
 
   const topology: unknown = Object.prototype.hasOwnProperty.call(doc, 'topology') ? doc.topology : undefined;
+  const problem = topologyImportProblem(topology);
+  if (problem !== null) return err(problem);
   const rebuilt = rebuildTopology(topology, { ids: deps.ids, resetSession: true, removeSensitive: false });
   if (!rebuilt.ok) return rebuilt;
   if (rebuilt.value.devices.length === 0) return err('empty-topology');

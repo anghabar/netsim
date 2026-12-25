@@ -152,7 +152,7 @@ describe('readTopologyFile', () => {
     ['{not json', 'invalid-json'],
     ['[]', 'unsupported-format'],
     [JSON.stringify({ format: 'other', version: 1, topology: {} }), 'unsupported-format'],
-    [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 2, topology: {} }), 'unsupported-format'],
+    [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 2, topology: {} }), 'newer-version'],
     [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 1 }), 'invalid-topology'],
     [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 1, topology: { devices: [], cables: [] } }), 'empty-topology'],
     [
@@ -169,7 +169,7 @@ describe('readTopologyFile', () => {
     doc.topology = { devices: [a], cables: [cable] };
     expect(readTopologyFile(JSON.stringify(doc), { ids: sequentialIds('new') })).toEqual({
       ok: false,
-      error: 'invalid-topology',
+      error: 'missing-port',
     });
   });
 

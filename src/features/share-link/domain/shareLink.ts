@@ -2,6 +2,7 @@ import { deflateSync, Inflate, strToU8 } from 'fflate';
 import { err, isRecord, ok, parseJsonText, type Result } from '../../../utils/guards';
 import type { IdSource } from '../../../utils/runtime';
 import { LAB_LISTINGS } from '../../guided-labs/domain/catalog';
+import { topologyImportProblem } from '../../workspace/domain/importProblem';
 import { rebuildTopology } from '../../workspace/domain/topologyRebuild';
 import type { TopologyData } from '../../workspace/domain/workspaceModel';
 import { BAD, shapeTopology } from './linkShape';
@@ -34,15 +35,21 @@ export type ShareLinkError =
   | 'newer-version'
   | 'invalid-topology'
   | 'empty-topology'
-  | 'unknown-lab';
+  | 'unknown-lab'
+  | 'duplicate-id'
+  | 'missing-port'
+  | 'unknown-model';
 
 const MESSAGES: Record<ShareLinkError, string> = {
   'too-large': 'This network is too big for a link. Use "Export" and send the file instead.',
-  damaged: 'This link is damaged or incomplete. Ask for it again, or ask for the exported file.',
-  'newer-version': 'This link was made by a newer version of NetSim. Reload the page or update your copy.',
-  'invalid-topology': 'This link does not hold a valid network and was not used.',
+  damaged: 'This link is damaged, cut or incomplete. Ask for it again, or ask for the exported file. The network was not changed.',
+  'newer-version': 'This link was made by a newer version of NetSim. Reload the page or update your copy. The network was not changed.',
+  'invalid-topology': 'This link does not hold a valid network and was not used. The network was not changed.',
   'empty-topology': 'Add at least one device first.',
   'unknown-lab': 'This link points to a lab that this version of NetSim does not have.',
+  'duplicate-id': 'Two devices, ports or cables in this link share the same id. The network was not changed.',
+  'missing-port': 'A cable in this link points to a port that does not exist. The network was not changed.',
+  'unknown-model': 'A device in this link uses a model that this version of NetSim does not have. The network was not changed.',
 };
 
 export const describeShareError = (error: ShareLinkError): string => MESSAGES[error];
@@ -169,7 +176,9 @@ export function decodeTopology(payload: string, ids: IdSource): Result<TopologyD
   if (!json.ok) return err(json.error === 'too-large' ? 'too-large' : 'damaged');
   if (!isRecord(json.value)) return err('invalid-topology');
   const shaped = shapeTopology(json.value);
-  if (shaped === BAD) return err('invalid-topology');
+  if (shaped === BAD) return err(topologyImportProblem(json.value) ?? 'invalid-topology');
+  const problem = topologyImportProblem(shaped);
+  if (problem !== null) return err(problem);
   const rebuilt = rebuildTopology(shaped, { ids, resetSession: true, removeSensitive: true });
   if (!rebuilt.ok) return rebuilt;
   if (rebuilt.value.devices.length === 0) return err('invalid-topology');

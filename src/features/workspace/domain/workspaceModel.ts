@@ -40,20 +40,28 @@ export type WorkspaceError =
   | 'confirmation-required'
   | 'invalid-json'
   | 'unsupported-format'
-  | 'unreadable-file';
+  | 'unreadable-file'
+  | 'newer-version'
+  | 'duplicate-id'
+  | 'missing-port'
+  | 'unknown-model';
 
 const MESSAGES: Record<WorkspaceError, string> = {
   'empty-topology': 'Add at least one device first.',
-  'invalid-topology': 'The topology is not valid and was not used.',
-  'too-large': 'The data is too large.',
+  'invalid-topology': 'The topology is not valid and was not used. The network was not changed.',
+  'too-large': 'The file is too large. The network was not changed.',
   'limit-reached': `The snapshot list is full (${WORKSPACE_LIMITS.maxSnapshots}). Delete one first.`,
   'not-found': 'That snapshot no longer exists.',
   'storage-failed': 'Browser storage is full or unavailable.',
   'lab-in-progress': 'Finish or reset the running lab before replacing the topology.',
   'confirmation-required': 'Confirm to replace the current topology.',
-  'invalid-json': 'The file is not valid JSON.',
-  'unsupported-format': 'The file is not a NetSim topology file (version 1).',
-  'unreadable-file': 'The file could not be read.',
+  'invalid-json': 'The file is cut or is not valid JSON. The network was not changed.',
+  'unsupported-format': 'The file is not a NetSim topology file (version 1). The network was not changed.',
+  'unreadable-file': 'The file could not be read. The network was not changed.',
+  'newer-version': 'This file was made by a newer version of NetSim. The network was not changed.',
+  'duplicate-id': 'Two devices, ports or cables share the same id. The network was not changed.',
+  'missing-port': 'A cable points to a port that does not exist. The network was not changed.',
+  'unknown-model': 'A device uses a model that this version of NetSim does not have. The network was not changed.',
 };
 
 export function describeWorkspaceError(error: WorkspaceError): string {
