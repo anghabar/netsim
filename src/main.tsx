@@ -59,8 +59,10 @@ const RootHandlers = () => {
           }
         });
       })
-      .catch(() => {
-        // initWasm reports its own failure; the TypeScript CLI layer keeps working without the engine.
+      .catch((error: unknown) => {
+        // The TypeScript CLI layer keeps working without the engine; one line says that it is missing.
+        // eslint-disable-next-line no-console
+        console.error('The WASM engine did not load:', error);
       });
 
     return () => {

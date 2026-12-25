@@ -176,8 +176,10 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new NetconfCommand());
     globalCommandRegistry.register(new DisplayNetconfStatusCommand());
 
-  } catch {
-    // A command that fails to register must not stop the rest of the app.
+  } catch (error) {
+    // The app goes on, but the commands after the failing one are missing: say so once.
+    // eslint-disable-next-line no-console
+    console.error('A console command failed to register:', error);
   }
 }
 
