@@ -320,7 +320,7 @@ export function Inspector() {
       style={{ left, top: box.top, width: box.width, maxHeight: `min(${box.maxHeight}px, calc(100vh - ${box.top}px - var(--dock-h, 0px) - 8px))`, zIndex }}
       className={cn(
         'fixed w-[360px] max-w-[calc(100vw-16px)] flex flex-col overflow-hidden transition-shadow duration-500',
-        'border-4 border-line bg-panel text-fg',
+        'border border-line bg-panel text-fg',
         dragging && " ring-1 ring-[var(--focus)]"
       )}
     >
@@ -363,21 +363,21 @@ export function Inspector() {
         <div className="flex p-1 bg-raised border border-line">
           <button
             onClick={() => setActiveTab('status')}
-            className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'status' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
+            className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'status' ? "bg-select text-fg shadow-[inset_0_-2px_0_var(--accent)]" : "text-dim hover:text-fg")}
           >
             Status
           </button>
           {kind === 'port' && (
             <button
               onClick={() => setActiveTab('config')}
-              className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'config' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
+              className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'config' ? "bg-select text-fg shadow-[inset_0_-2px_0_var(--accent)]" : "text-dim hover:text-fg")}
             >
               Config
             </button>
           )}
           <button
             onClick={() => setActiveTab('system')}
-            className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'system' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
+            className={cn("flex-1 py-2 max-md:min-h-[44px] text-[13px] font-bold transition-all", activeTab === 'system' ? "bg-select text-fg shadow-[inset_0_-2px_0_var(--accent)]" : "text-dim hover:text-fg")}
           >
             Core
           </button>

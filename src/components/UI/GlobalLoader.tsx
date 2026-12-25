@@ -31,8 +31,8 @@ export const GlobalLoader = () => {
                 >
                     <h2 className="text-xl font-bold ">NetSim.dev</h2>
                     <div className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 bg-straw text-ink animate-bounce [animation-delay:-0.3s]" />
-                        <span className="w-1.5 h-1.5 bg-straw text-ink animate-bounce [animation-delay:-0.15s]" />
+                        <span className="w-1.5 h-1.5 bg-select text-fg animate-bounce [animation-delay:-0.3s]" />
+                        <span className="w-1.5 h-1.5 bg-select text-fg animate-bounce [animation-delay:-0.15s]" />
                         <span className="w-1.5 h-1.5 bg-pink-500 animate-bounce" />
                     </div>
                 </motion.div>

@@ -7,10 +7,10 @@ import { Tooltip } from './UI/Tooltip';
 import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { DeviceSprite } from './UI/DeviceSprite';
-import { PixelIcon } from './UI/PixelIcon';
+import { UiIcon } from './UI/Icon';
 import { cardWidth, PORTS_PER_STACK } from '../utils/cardSize';
 import { HEADER_FONT_MAX, HOST_NAME_ROOM, nameFontSize, showsAlarmBadge, SMALL_BUTTON_ZOOM, zoomTier } from '../utils/cardName';
-import { deviceKind, pcFace, socketState, type DeviceKind } from '../utils/deviceLook';
+import { deviceKind, pcFace, socketState } from '../utils/deviceLook';
 import { hasPortAlarm, portState } from '../utils/portState';
 
 type PortBlockProps = {
@@ -31,18 +31,9 @@ type PortItemProps = {
   isSfp?: boolean;
 };
 
-/** The colour of the top band of a card: ink text is read on each of them. */
-const HEADER: Record<DeviceKind, string> = {
-  router: 'bg-orange',
-  switch: 'bg-sky',
-  pc: 'bg-straw',
-  ap: 'bg-green',
-  phone: 'bg-green',
-};
-
 /**
  * NetworkNode: Custom React Flow node representing physical network hardware.
- * The colours are those of the palette, the same by day and by night.
+ * Drawn like the front panel of the equipment, in the colours of the theme.
  */
 export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   const { onPortClick, openConsole, removeDevice, selectedPort } = useNetworkStore();
@@ -99,8 +90,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   );
   const modelDetail = (
     <>
-      <span className="text-[9px] font-bold text-ink uppercase tracking-[0.2em]">{modelLabel}</span>
-      <Badge variant="default" className="text-[8px] h-4 px-1.5 font-bold uppercase bg-cream text-ink border-ink">
+      <span className="text-[9px] font-bold text-dim uppercase tracking-[0.2em]">{modelLabel}</span>
+      <Badge variant="default" className="text-[8px] h-4 px-1.5 font-bold uppercase bg-panel text-fg border-line-strong">
         {data.model}
       </Badge>
     </>
@@ -111,17 +102,17 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
       style={{ width: nodeWidth }}
       data-kind={kind}
       className={cn(
-        'net-card relative overflow-hidden border border-ink bg-cream text-ink',
+        'net-card relative overflow-hidden border border-line-strong bg-panel text-fg',
         hideDetail && 'node-zoomed-out',
         data.selected && 'net-card-selected'
       )}
     >
-      <div className="h-1 bg-ink" />
+      <div className="h-1 bg-panel" />
 
-      {/* Front Panel Header: a band in the colour of the kind of device */}
-      <div className={cn('drag-handle px-6 py-4 flex items-center justify-between border-b border-ink cursor-move', HEADER[kind])}>
+      {/* Front Panel Header: name and model, over one line */}
+      <div className={cn('drag-handle px-6 py-4 flex items-center justify-between border-b border-line-strong cursor-move')}>
         <div className={cn('flex items-center gap-6', !isPC && 'flex-1 mr-3')}>
-          <div className="w-12 h-10 flex items-center justify-center bg-cream border border-ink">
+          <div className="w-12 h-10 flex items-center justify-center">
             <DeviceSprite kind={kind} face={isPC ? pcFace(ports) : undefined} />
           </div>
 
@@ -150,8 +141,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
         <div className="flex items-center gap-3">
           {showAlarm && (
-            <div className="flex items-center gap-1 px-1.5 py-1 bg-red-dark text-cream border border-ink">
-              <PixelIcon name="warning" size={7} />
+            <div className="flex items-center gap-1 px-1.5 py-1 bg-red-dark text-cream border border-line-strong">
+              <UiIcon name="warning" size={14} />
               <span className="text-[8px] font-bold uppercase">Alarm</span>
             </div>
           )}
@@ -164,10 +155,10 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
                 variant="glass"
                 size="icon"
                 aria-label="Open console"
-                className={cn('w-8 h-8 bg-ink text-cream border-2 border-ink hover:bg-plum', smallButton && 'invisible')}
+                className={cn('w-8 h-8 bg-panel text-fg border border-line-strong hover:bg-hover', smallButton && 'invisible')}
                 onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
               >
-                <PixelIcon name="terminal" />
+                <UiIcon name="terminal" />
               </Button>
             </Tooltip>
             <Tooltip content="Delete device" side="left">
@@ -176,10 +167,10 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
                 size="icon"
                 aria-label="Delete device"
                 // Quiet until pointed at: a red button beside every name reads as an alarm.
-                className="w-8 h-8 bg-cream text-ink border-2 border-ink hover:bg-red-dark hover:text-cream"
+                className="w-8 h-8 bg-panel text-fg border border-line-strong hover:bg-red-dark hover:text-cream"
                 onClick={(e) => { e.stopPropagation(); removeDevice(data.id); }}
               >
-                <PixelIcon name="trash" />
+                <UiIcon name="trash" />
               </Button>
             </Tooltip>
           </div>
@@ -193,20 +184,20 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           aria-label={`Open console of ${data.hostname}`}
           title="Open console"
           onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
-          className="flex h-6 w-6 items-center justify-center border-2 border-cream bg-ink text-cream hover:bg-straw hover:text-ink"
+          className="flex h-6 w-6 items-center justify-center border border-line-strong bg-panel text-fg hover:bg-hover"
         >
-          <PixelIcon name="terminal" />
+          <UiIcon name="terminal" />
         </button>
       </NodeToolbar>
 
       {/* Internal Chassis Area */}
-      <div className={cn('p-6 flex bg-cream relative', isPC ? 'gap-4' : 'gap-10')}>
+      <div className={cn('p-6 flex bg-panel relative', isPC ? 'gap-4' : 'gap-10')}>
         {/* Hardware Status LEDs: a lit one is filled, a dark one is hollow */}
         <div className="flex w-5 shrink-0 flex-col gap-3 pt-3">
           {[['PWR', true], ['SYS', true], ['STAT', false], ['ALM', hasAlarm]].map(([led, active]) => (
             <div key={led as string} className="flex flex-col items-center gap-1">
               <div className="net-led" data-on={active ? (led === 'ALM' ? 'alarm' : 'yes') : 'no'} />
-              <span className="node-detail text-[7px] font-bold text-plum font-mono uppercase">{led}</span>
+              <span className="node-detail text-[7px] font-bold text-dim font-mono uppercase">{led}</span>
             </div>
           ))}
         </div>
@@ -234,8 +225,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         <div className="flex-1 relative">
           {isSwitch && !is24SfpOnly && (
             <div className="flex gap-6">
-              <div className="flex-1 p-5 border border-ink relative">
-                <span className="node-detail text-[10px] font-bold text-plum tracking-[0.2em] block mb-5 uppercase">Gigabit Access Fabric</span>
+              <div className="flex-1 p-5 border border-line relative">
+                <span className="node-detail text-[10px] font-bold text-dim tracking-[0.2em] block mb-5 uppercase">Gigabit Access Fabric</span>
                 <div className="grid grid-cols-2 gap-5">
                   {geBlocks.map((block) => (
                     <PortBlock
@@ -252,8 +243,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
               </div>
 
               {sfpPorts.length > 0 && (
-                <div className="w-44 p-5 bg-sky-light border border-ink relative">
-                  <span className="node-detail text-[10px] font-bold text-ink tracking-[0.2em] block mb-5 uppercase">10G Uplink</span>
+                <div className="w-44 p-5 bg-raised border border-line-strong relative">
+                  <span className="node-detail text-[10px] font-bold text-dim tracking-[0.2em] block mb-5 uppercase">10G Uplink</span>
                   <PortBlock
                     label="XGE Fibra"
                     columns={2}
@@ -269,8 +260,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           )}
 
           {is24SfpOnly && (
-            <div className="p-6 bg-sky-light border border-ink">
-              <span className="node-detail text-[11px] font-bold text-ink tracking-[0.3em] uppercase block mb-6">Core Fabric / 24x10G SFP+ Platinum</span>
+            <div className="p-6 bg-raised border border-line-strong">
+              <span className="node-detail text-[11px] font-bold text-dim tracking-[0.3em] uppercase block mb-6">Core Fabric / 24x10G SFP+ Platinum</span>
               <div className="flex flex-col gap-5">
                 {sfpBlocks.map(block => (
                   <PortBlock
@@ -289,13 +280,13 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           )}
 
           {isRouter && (
-            <div className="p-5 border border-ink">
-              <span className="node-detail text-[9px] font-bold text-plum tracking-[0.2em] block mb-3 uppercase">Interfaces</span>
-              <div className="flex flex-wrap gap-4 p-4 border border-ink">
+            <div className="p-5 border border-line-strong">
+              <span className="node-detail text-[9px] font-bold text-dim tracking-[0.2em] block mb-3 uppercase">Interfaces</span>
+              <div className="flex flex-wrap gap-4 p-4 border border-line-strong">
                 {ports.map((p: any) => (
                   <div key={p.id} className="flex flex-col items-center gap-1">
                     <PortItem p={p} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === p.id} isSfp={p.type === 'SFP'} />
-                    <span className="node-detail text-[8px] font-mono text-ink">{p.name}</span>
+                    <span className="node-detail text-[8px] font-mono text-fg">{p.name}</span>
                   </div>
                 ))}
               </div>
@@ -303,7 +294,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           )}
 
           {isPC && (
-            <div className="py-8 px-6 text-center border border-ink">
+            <div className="py-8 px-6 text-center border border-line-strong">
               <div className="flex justify-center scale-150 mb-6">
                 <PortItem p={rj45Ports[0]} deviceId={data.id} onPortClick={onPortClick} isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === rj45Ports[0]?.id} />
               </div>
@@ -317,17 +308,17 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
       </div>
 
       {/* Equipment Footer Bar */}
-      <div className="px-8 py-3 border-t border-ink flex justify-between items-center bg-ink text-cream relative">
+      <div className="px-8 py-3 border-t border-line flex justify-between items-center bg-raised text-fg relative">
         <div className="node-detail flex gap-8">
           <div className="flex flex-col">
-            <span className="text-[8px] font-bold text-straw uppercase tracking-widest">MAC Identity</span>
-            <span className="text-[10px] font-mono text-sky-light font-bold">{(data?.macAddress || '00:00:00:00:00:00').toUpperCase()}</span>
+            <span className="text-[8px] font-bold text-dim uppercase tracking-widest">MAC Identity</span>
+            <span className="text-[10px] font-mono text-fg font-bold">{(data?.macAddress || '00:00:00:00:00:00').toUpperCase()}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[8px] font-bold text-straw uppercase tracking-widest">Port Density</span>
+            <span className="text-[8px] font-bold text-dim uppercase tracking-widest">Port Density</span>
             <div className="flex items-center gap-2 mt-0.5">
-              <div className="w-1.5 h-1.5 bg-green" />
-              <span className="text-[10px] text-cream font-bold">{ports.filter((p: any) => p.status === 'up').length} <span className="text-straw">ACTIVE</span></span>
+              <div className="w-1.5 h-1.5 rounded-full bg-ok" />
+              <span className="text-[10px] text-fg font-bold">{ports.filter((p: any) => p.status === 'up').length} <span className="text-dim">ACTIVE</span></span>
             </div>
           </div>
         </div>
@@ -344,8 +335,8 @@ export default NetworkNode;
  */
 const PortBlock = memo(function PortBlock({ label, columns, ports, deviceId, onPortClick, selectedPort, isSfp = false }: PortBlockProps) {
   return (
-    <div className="p-2 bg-cream border border-ink">
-      <span className="node-detail text-[8px] text-plum font-bold block mb-1">{label}</span>
+    <div className="p-2 bg-raised border border-line">
+      <span className="node-detail text-[8px] text-dim font-bold block mb-1">{label}</span>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {ports.map((p: any) => (
           <PortItem
@@ -392,7 +383,7 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
         position={Position.Top}
         id={`${p.id}-s`}
         onClick={() => onPortClick(deviceId, p.id)}
-        className="hover:bg-straw/30 cursor-crosshair"
+        className="hover:bg-select cursor-crosshair"
         style={{ width: '50%', height: '100%', background: 'transparent', border: 'none', top: 0, left: 0, position: 'absolute', zIndex: 60 }}
       />
       <Handle
@@ -400,7 +391,7 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
         position={Position.Top}
         id={`${p.id}-t`}
         onClick={() => onPortClick(deviceId, p.id)}
-        className="hover:bg-straw/30 cursor-crosshair"
+        className="hover:bg-select cursor-crosshair"
         style={{ width: '50%', height: '100%', background: 'transparent', border: 'none', top: 0, right: 0, position: 'absolute', zIndex: 60 }}
       />
 

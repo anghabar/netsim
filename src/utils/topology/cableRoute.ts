@@ -34,6 +34,21 @@ export const PORT_SIZE = 24;
 /** The lowest a cable between cards side by side runs above them. */
 export const OVER_CARDS = 24;
 const STEPS = 48;
+/** The radius of the corners of a cable. */
+const CURVE = 6;
+
+/** A path through `corners`, each turn rounded. The points for the layout stay square. */
+function rounded(corners: Point[]): string {
+  const towards = (from: Point, to: Point): Point => {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const step = length === 0 ? 0 : Math.min(CURVE, length / 2) / length;
+    return { x: from.x + (to.x - from.x) * step, y: from.y + (to.y - from.y) * step };
+  };
+  const at = (p: Point) => `${p.x},${p.y}`;
+  const turns = corners.slice(1, -1).map((corner, i) =>
+    `L ${at(towards(corner, corners[i]))} Q ${at(corner)} ${at(towards(corner, corners[i + 2]))}`);
+  return [`M ${at(corners[0])}`, ...turns, `L ${at(corners[corners.length - 1])}`].join(' ');
+}
 
 const line = (a: Point, b: Point): Point[] =>
   Array.from({ length: STEPS + 1 }, (_, i) => ({
@@ -44,9 +59,9 @@ const line = (a: Point, b: Point): Point[] =>
 function overTheCards(from: CableEnd, to: CableEnd): CableRoute {
   // A longer cable runs higher, so that it goes around the shorter ones.
   const lane = Math.min(from.cardTop, to.cardTop) - OVER_CARDS - Math.min(32, Math.abs(to.x - from.x) / 24);
-  const path = `M ${from.x},${from.y} L ${from.x},${lane} L ${to.x},${lane} L ${to.x},${to.y}`;
   const up = { x: from.x, y: lane };
   const down = { x: to.x, y: lane };
+  const path = rounded([from, up, down, to]);
   return {
     path,
     label: { x: (from.x + to.x) / 2, y: lane },
@@ -68,7 +83,7 @@ function betweenRows(from: CableEnd, to: CableEnd): CableRoute {
   const a = { x: start.x, y: lane };
   const b = { x: end.x, y: lane };
   return {
-    path: `M ${start.x},${start.y} L ${a.x},${a.y} L ${b.x},${b.y} L ${end.x},${end.y}`,
+    path: rounded([start, a, b, end]),
     label: { x: (start.x + end.x) / 2, y: lane },
     points: [...line(start, a), ...line(a, b), ...line(b, end)],
   };

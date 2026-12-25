@@ -31,7 +31,7 @@ const edgeTypes = {
 const LoadingFallback = () => (
     <div className="h-full flex items-center justify-center bg-screen z-[100]">
         <div className="flex flex-col items-center gap-3">
-            <div className="w-8 h-8 border-4 border-straw border-t-transparent animate-spin" />
+            <div className="w-8 h-8 border border-accent border-t-transparent animate-spin" />
             <span className="text-[13px] font-bold text-screen-fg">Loading component...</span>
         </div>
     </div>
@@ -193,7 +193,7 @@ export default function SimulatorCanvas({
                 >
                     <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
                     {devices.length === 0 && <EmptyCanvasHint />}
-                    <Background variant={BackgroundVariant.Lines} gap={96} lineWidth={2} />
+                    <Background variant={BackgroundVariant.Dots} gap={24} size={2} />
 
                     <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} />
 
@@ -209,7 +209,7 @@ export default function SimulatorCanvas({
                     {showMiniMap && devices.length >= 100 && (
                         <div className="absolute bottom-6 right-6 z-10 animate-fade-in-up">
                             <div className={cn(
-                                'px-4 py-2 text-[13px] font-bold bg-panel text-fg border-4 border-line'
+                                'px-4 py-2 text-[13px] font-bold bg-panel text-fg border border-line'
                             )}>
                                 MiniMap disabled • High Density ({devices.length} Nodes)
                             </div>

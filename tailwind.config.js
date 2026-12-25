@@ -27,17 +27,17 @@ export default {
         display: ['"Pixelify Sans"', 'Consolas', 'monospace'],
       },
 
-      // ===== CORNERS: pixel drawings have square ones; `rounded-full` stays round =====
+      // ===== CORNERS: 4 px on buttons and fields, 6 px on dialogs; panels have none =====
       borderRadius: {
-        DEFAULT: '0px',
-        sm: '0px',
-        md: '0px',
-        lg: '0px',
-        xl: '0px',
-        '2xl': '0px',
-        '3xl': '0px',
-        '4xl': '0px',
-        premium: '0px',
+        DEFAULT: '4px',
+        sm: '2px',
+        md: '4px',
+        lg: '6px',
+        xl: '6px',
+        '2xl': '6px',
+        '3xl': '6px',
+        '4xl': '6px',
+        premium: '6px',
       },
 
       // ===== COLORS =====
@@ -48,7 +48,10 @@ export default {
         raised: 'var(--raised)',
         fg: 'var(--text)',
         dim: 'var(--muted)',
-        line: 'var(--line)',
+        line: { DEFAULT: 'var(--line)', strong: 'var(--line-strong)' },
+        hover: 'var(--hover)',
+        select: 'var(--select)',
+        'on-accent': 'var(--on-accent)',
         floor: 'var(--floor)',
         ok: 'var(--ok)',
         bad: 'var(--bad)',
@@ -73,19 +76,19 @@ export default {
 
         // shadcn/ui names, mapped onto the same colours.
         border: 'var(--line)',
-        input: 'var(--line)',
+        input: 'var(--line-strong)',
         ring: 'var(--focus)',
         background: 'var(--bg)',
         foreground: 'var(--text)',
-        primary: { DEFAULT: 'var(--straw)', foreground: 'var(--ink)' },
+        primary: { DEFAULT: 'var(--accent)', foreground: 'var(--on-accent)' },
         secondary: { DEFAULT: 'var(--panel)', foreground: 'var(--text)' },
         destructive: { DEFAULT: 'var(--red)', foreground: 'var(--cream)' },
         muted: { DEFAULT: 'var(--panel)', foreground: 'var(--muted)' },
         popover: { DEFAULT: 'var(--panel)', foreground: 'var(--text)' },
         card: { DEFAULT: 'var(--panel)', foreground: 'var(--text)' },
         accent: {
-          DEFAULT: 'var(--straw)',
-          foreground: 'var(--ink)',
+          DEFAULT: 'var(--accent)',
+          foreground: 'var(--on-accent)',
           400: 'var(--link)',
           500: 'var(--blue)',
         },
@@ -152,14 +155,14 @@ export default {
         'card-bg': 'rgba(20, 25, 40, 0.4)',
       },
 
-      // ===== BOX SHADOWS: a stepped pixel frame instead of glows =====
+      // ===== BOX SHADOWS: none but a small soft one for what floats =====
       boxShadow: {
-        'neon-blue': '0 0 0 2px var(--blue)',
-        'neon-purple': '0 0 0 2px var(--mauve)',
-        'neon-cyan': '0 0 0 2px var(--sky)',
-        'neon-green': '0 0 0 2px var(--green)',
-        frame: '0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line)',
-        lifted: '0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 8px 0 var(--line)',
+        'neon-blue': '0 0 0 1px var(--accent)',
+        'neon-purple': '0 0 0 1px var(--line-strong)',
+        'neon-cyan': '0 0 0 1px var(--accent)',
+        'neon-green': '0 0 0 1px var(--ok)',
+        frame: '0 0 0 1px var(--line-strong)',
+        lifted: '0 4px 16px color-mix(in srgb, var(--ink) 14%, transparent)',
       },
 
       // ===== KEYFRAMES =====

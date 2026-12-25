@@ -77,8 +77,8 @@ export function QuickTopologiesTab() {
                 aria-expanded={awaiting}
                 onClick={() => handleChoose(topology.id)}
                 className={cn(
-                  'card w-full text-left hover:bg-straw hover:text-ink',
-                  awaiting && 'bg-straw text-ink',
+                  'card w-full text-left hover:bg-hover hover:text-fg',
+                  awaiting && 'bg-select text-fg',
                   labRunning && 'cursor-not-allowed opacity-50',
                 )}
               >

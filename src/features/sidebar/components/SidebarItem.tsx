@@ -26,7 +26,7 @@ export function SidebarItem({ label, sub, icon, onClick, disabled }: SidebarItem
         <div className="text-[14px] font-bold text-fg  ">{label}</div>
         <div className="text-[13px] text-dim font-mono">{sub}</div>
       </div>
-      <div className="p-1.5 bg-panel group-hover:bg-straw group-hover:text-ink transition-colors flex items-center justify-center">
+      <div className="p-1.5 bg-panel group-hover:bg-hover group-hover:text-fg transition-colors flex items-center justify-center">
         {icon ?? <Plus size={14} />}
       </div>
     </button>

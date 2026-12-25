@@ -154,7 +154,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
         {/* Progress Bar */}
         <div className="h-1 bg-raised">
           <div
-            className="h-full bg-straw text-ink transition-all duration-300"
+            className="h-full bg-select text-fg transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -204,7 +204,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
                 className={cn(
                   'w-2 h-2 transition-all duration-200',
                   i === activeStep
-                    ? 'bg-straw text-ink w-4'
+                    ? 'bg-select text-fg w-4'
                     : 'bg-raised hover:bg-raised'
                 )}
               />

@@ -1,11 +1,16 @@
-/* The shapes of the pixel look: frames, buttons, fields and the shell of the app. */
+/*
+ * Frames, buttons, fields and the shell of the app: 1 px lines, one filled button on a screen.
+ * (The file keeps its name from the earlier look; the colours are in variables.css.)
+ */
 
 @layer components {
-  /* A stepped pixel frame. It needs 4 px of free room around it. */
+  /* A box that floats over the map. */
   .px {
     background: var(--panel);
     color: var(--text);
-    box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
   .btn {
@@ -14,42 +19,56 @@
     justify-content: center;
     gap: 8px;
     min-height: 36px;
-    margin: 4px 4px 8px;
+    margin: 2px;
     padding: 4px 14px;
-    border: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
     background: var(--panel);
     color: var(--text);
     font-weight: 700;
     line-height: 1.2;
     text-align: center;
     cursor: pointer;
-    box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line), 0 8px 0 var(--line);
+    transition: background-color 150ms;
   }
 
-  .btn:active {
-    transform: translateY(4px);
-    box-shadow: 0 -4px 0 var(--line), 0 4px 0 var(--line), -4px 0 0 var(--line), 4px 0 0 var(--line);
+  .btn:hover {
+    background: var(--hover);
   }
 
+  /* In the top bar: no frame. */
   .btn-bar {
     min-width: 36px;
-    min-height: 40px;
+    min-height: 36px;
     padding: 4px 10px;
+    border-color: transparent;
+    background: transparent;
+    font-weight: 400;
   }
 
-  .btn-go {
-    background: var(--straw);
-    color: var(--ink);
+  .btn-go,
+  .btn-go:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
-  .btn-danger {
+  .btn-go:hover {
+    filter: brightness(1.08);
+  }
+
+  .btn-danger,
+  .btn-danger:hover {
+    border-color: var(--red-dark);
     background: var(--red-dark);
     color: var(--cream);
   }
 
+  /* The chosen one of a group: a tint, and a line below so that it is not colour alone. */
   .btn[aria-pressed='true'] {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--select);
+    color: var(--text);
+    box-shadow: inset 0 -2px 0 var(--accent);
   }
 
   .btn:disabled {
@@ -66,14 +85,14 @@
     min-width: 36px;
     min-height: 36px;
     border: 0;
+    border-radius: 4px;
     background: transparent;
     color: inherit;
     cursor: pointer;
   }
 
   .btn-icon:hover {
-    background: var(--straw);
-    color: var(--ink);
+    background: color-mix(in srgb, currentColor 12%, transparent);
   }
 
   .btn-icon:disabled {
@@ -83,81 +102,64 @@
 
   .field {
     width: 100%;
-    min-height: 40px;
+    min-height: 36px;
     padding: 6px 10px;
-    border: 2px solid var(--line);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
     background: var(--raised);
     color: var(--text);
   }
 
   .field::placeholder {
     color: var(--muted);
-    opacity: 0.85;
   }
 
-  /* A card inside a panel. */
+  /* A block inside a panel, divided by one line. */
   .card {
-    border: 2px solid var(--line);
+    border: 1px solid var(--line);
+    border-radius: 4px;
     background: var(--raised);
     color: var(--text);
     padding: 12px;
   }
 
-  /* A yellow note: what to do now. Ink on straw by day and by night. */
+  /* What to do now: a tint and a rule on the left. */
   .note {
-    background: var(--straw);
-    color: var(--ink);
+    border-left: 2px solid var(--accent);
+    background: var(--select);
+    color: var(--text);
     padding: 12px;
-    box-shadow: 0 0 0 4px var(--ink);
-  }
-
-  .note .btn {
-    background: var(--cream);
-    color: var(--ink);
-    box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 0 8px 0 var(--ink);
   }
 
   .title {
-    font-family: 'Pixelify Sans', Consolas, monospace;
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.15;
   }
 
-  /* Class names of the earlier look, still used by some components: flat pixel versions. */
+  /* Class names of the earlier looks, still used by some components. */
   .glass-panel {
     background: var(--panel);
     color: var(--text);
-    border: 4px solid var(--line);
+    border: 1px solid var(--line-strong);
   }
 
-  /* The device cards and the console's holder on the map are dark by day and by night. */
   .glass-panel-dark {
     background: var(--screen);
     color: var(--screen-text);
-    border: 4px solid var(--line);
+    border: 1px solid var(--screen-line);
   }
 
-  .glass-card {
-    background: var(--raised);
-    color: var(--text);
-    border: 2px solid var(--line);
-  }
-
-  .glass-button {
-    background: var(--panel);
-    color: var(--text);
-    border: 2px solid var(--line);
-  }
-
+  .glass-card,
+  .glass-button,
   .glass-input {
     background: var(--raised);
     color: var(--text);
-    border: 2px solid var(--line);
+    border: 1px solid var(--line-strong);
   }
 
   .premium-button {
-    background: var(--straw);
-    color: var(--ink);
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   .custom-scrollbar,
@@ -179,7 +181,7 @@
   top: 0;
   width: auto;
   max-width: 100%;
-  border-width: 0 0 0 4px;
+  border-width: 0 0 0 1px;
   box-shadow: none;
 }
 
@@ -202,8 +204,8 @@
 
   /* Six buttons and the mark fit in 390 px. */
   .btn-bar {
-    min-width: 40px;
-    margin: 4px 3px 8px;
+    min-width: 44px;
+    margin: 2px 0;
     padding: 4px 8px;
   }
 
@@ -212,38 +214,34 @@
   }
 }
 
-/* ===== The canvas: the workshop floor, the device cards and their sockets ===== */
+/* ===== The canvas: paper with dots, devices as front panels, their sockets ===== */
 
-/* A card is a thing on the floor: the same by day and by night. Flat shadows only, so that many stay fast. */
+/* No shadows on the cards, so that many stay fast. */
 .net-card {
-  box-shadow:
-    0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink),
-    8px 8px 0 color-mix(in srgb, var(--ink) 40%, transparent);
-  --focus: var(--blue-dark);
+  border-radius: 4px;
+  outline: 1px solid transparent;
 }
 
 .net-card:hover {
-  box-shadow:
-    0 -5px 0 var(--ink), 0 5px 0 var(--ink), -5px 0 0 var(--ink), 5px 0 0 var(--ink),
-    8px 8px 0 color-mix(in srgb, var(--ink) 40%, transparent);
+  outline-color: var(--line-strong);
 }
 
 .net-card-selected,
 .net-card-selected:hover {
-  box-shadow: 0 0 0 4px var(--ink), 0 0 0 10px var(--straw), 0 0 0 14px var(--ink);
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
-/* The name of a device, on its own plate. The frame is a shadow, so it takes no room. */
 .net-plate {
-  background: var(--cream);
-  color: var(--ink);
-  box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px var(--ink);
+  color: var(--text);
 }
 
-/* A socket: an ink frame, and inside it a shape and a colour for each state. */
+/* A socket: a frame in the colour of its state, and inside it a shape for that state. */
 .net-port {
-  --face: var(--ink);
-  border: 4px solid var(--ink);
+  --face: var(--raised);
+  --edge: var(--line-strong);
+  border: 2px solid var(--edge);
+  border-radius: 2px;
   background: var(--face);
   cursor: pointer;
 }
@@ -257,51 +255,57 @@
 
 /* No cable: an empty hole with the contacts at its top. */
 .net-port[data-state='idle']::after {
-  inset: 2px 3px auto;
+  inset: 3px 4px auto;
   height: 3px;
-  background: var(--mauve);
+  background: var(--muted);
 }
 
-/* Link up: a green plug, seated, with its latch below. */
+/* Link up: a plug, seated, with its latch below. */
 .net-port[data-state='up'] {
   --face: var(--green);
+  --edge: var(--ok);
 }
 
 .net-port[data-state='up']::after {
-  inset: auto 4px 0;
-  height: 6px;
+  inset: auto 5px 0;
+  height: 7px;
 }
 
 /* A cable that does not work: a cross. */
 .net-port[data-state='down'] {
   --face: var(--red-light);
+  --edge: var(--bad);
 }
 
 .net-port[data-state='down']::after {
-  clip-path: polygon(0 0, 25% 0, 50% 25%, 75% 0, 100% 0, 100% 25%, 75% 50%, 100% 75%, 100% 100%, 75% 100%, 50% 75%, 25% 100%, 0 100%, 0 75%, 25% 50%, 0 25%);
+  inset: 2px;
+  clip-path: polygon(0 0, 20% 0, 50% 30%, 80% 0, 100% 0, 100% 20%, 70% 50%, 100% 80%, 100% 100%, 80% 100%, 50% 70%, 20% 100%, 0 100%, 0 80%, 30% 50%, 0 20%);
 }
 
 /* Shut down by a command: a bar. */
 .net-port[data-state='shut'] {
-  --face: var(--straw);
+  --face: var(--orange);
+  --edge: var(--warn);
 }
 
 .net-port[data-state='shut']::after {
-  inset: 6px 2px;
+  inset: 8px 3px;
 }
 
 /* No power over the cable: an exclamation sign. */
 .net-port[data-state='nopower'] {
   --face: var(--orange);
+  --edge: var(--warn);
 }
 
 .net-port[data-state='nopower']::after {
-  clip-path: polygon(37% 6%, 63% 6%, 63% 62%, 37% 62%, 37% 74%, 63% 74%, 63% 94%, 37% 94%);
+  inset: 1px;
+  clip-path: polygon(40% 8%, 60% 8%, 60% 60%, 40% 60%, 40% 74%, 60% 74%, 60% 92%, 40% 92%);
 }
 
 /* An SFP cage has a blue lining, so it is told apart from a copper socket. */
 .net-port[data-sfp] {
-  box-shadow: inset 0 0 0 3px var(--sky);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .net-port[data-sfp]::after {
@@ -310,12 +314,12 @@
 
 .net-port[data-sfp][data-state='down']::after {
   display: block;
-  inset: 3px;
+  inset: 4px;
 }
 
 .net-port[data-sfp][data-state='shut']::after {
   display: block;
-  inset: 6px 3px;
+  inset: 8px 4px;
 }
 
 .net-port[data-sfp='module'][data-state='idle'] {
@@ -328,62 +332,82 @@
 }
 
 .net-port:hover {
-  outline: 2px solid var(--ink);
+  outline: 1px solid var(--text);
   outline-offset: 2px;
 }
 
 .net-port[aria-pressed='true'] {
-  box-shadow: 0 0 0 3px var(--blue), 0 0 0 5px var(--ink);
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .net-port:focus-visible {
-  outline: 4px solid var(--focus);
-  outline-offset: 4px;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 /* The lights of a chassis: filled when lit, hollow when dark, a sign for the alarm. */
 .net-led {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--ink);
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
 }
 
 .net-led[data-on='yes'] {
-  background: var(--green);
+  border-color: var(--ok);
+  background: var(--ok);
 }
 
 .net-led[data-on='alarm'] {
-  background: linear-gradient(var(--cream), var(--cream)) center / 2px 4px no-repeat var(--red);
+  border-radius: 0;
+  border-color: var(--bad);
+  background: var(--bad);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-/* The floor has a quiet pattern of tiles. */
-.react-flow__background path {
-  stroke: color-mix(in srgb, var(--ink) 24%, transparent);
+/* The dots of the grid. */
+.react-flow__background circle {
+  fill: var(--line);
 }
 
-/* A cable: a dark casing and a core in its own colour, with square ends. */
+/* A cable: 2 px in its colour, on a casing of the paper so that two that cross stay two. */
 .net-cable-casing {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 12px;
+  stroke: var(--floor);
+  stroke-width: 6px;
 }
 
 .net-cable-halo {
   fill: none;
-  stroke: var(--straw);
-  stroke-width: 22px;
+  stroke: var(--select);
+  stroke-width: 10px;
+}
+
+.net-cable-cross {
+  stroke: var(--bad);
+  stroke-width: 2px;
+}
+
+.net-cable-name {
+  fill: var(--text);
+  stroke: var(--floor);
+  stroke-width: 4px;
+  paint-order: stroke;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 11px;
 }
 
 .react-flow__connection-path {
-  stroke: var(--straw);
-  stroke-width: 4px;
-  stroke-dasharray: 8 4;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
 }
 
 .react-flow__selection,
 .react-flow__nodesselection-rect {
-  border: 4px dashed var(--straw);
-  background: color-mix(in srgb, var(--straw) 16%, transparent);
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .react-flow__controls {
@@ -393,7 +417,7 @@
 .react-flow__controls-button {
   width: 36px;
   height: 36px;
-  border-bottom: 2px solid var(--line) !important;
+  border-bottom: 1px solid var(--line) !important;
 }
 
 .react-flow__controls-button:last-child {
@@ -407,12 +431,12 @@
 }
 
 .react-flow__controls-button:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -3px;
 }
 
 .react-flow__minimap-mask {
-  fill: color-mix(in srgb, var(--ink) 45%, transparent);
-  stroke: var(--straw);
+  fill: color-mix(in srgb, var(--mauve) 22%, transparent);
+  stroke: var(--accent);
 }
 
 @media (max-width: 767px) {

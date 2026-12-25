@@ -12,7 +12,7 @@
 /* ===== BASE STYLES ===== */
 @layer base {
   * {
-    border-color: color-mix(in srgb, var(--line) 30%, transparent);
+    border-color: var(--line);
   }
 
   html {
@@ -29,13 +29,13 @@
 
   /* Selection */
   ::selection {
-    background: var(--straw);
-    color: var(--ink);
+    background: var(--select);
+    color: var(--text);
   }
 
   /* Focus visible */
   :focus-visible {
-    outline: 4px solid var(--focus);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 }
@@ -79,12 +79,12 @@ body,
 
 .react-flow__minimap {
   background: var(--floor) !important;
-  border: 4px solid var(--line) !important;
+  border: 1px solid var(--line-strong) !important;
 }
 
 .react-flow__controls {
   background: var(--panel) !important;
-  border: 4px solid var(--line) !important;
+  border: 1px solid var(--line-strong) !important;
 }
 
 .react-flow__controls-button {
@@ -94,8 +94,8 @@ body,
 }
 
 .react-flow__controls-button:hover {
-  background: var(--straw) !important;
-  color: var(--ink) !important;
+  background: var(--hover) !important;
+  color: var(--text) !important;
 }
 
 /* Zoomed out: texts too small to read are hidden; they keep their place. */

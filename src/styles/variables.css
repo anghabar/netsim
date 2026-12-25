@@ -3,89 +3,109 @@
  * from them) and never a hex value of their own.
  */
 
-/* ===== The palette: the same by day and by night ===== */
+/* ===== Fixed values: the same by day and by night ===== */
 :root {
-  --ink: #2b2233;
-  --plum: #4a3b5c;
-  --mauve: #7a5c6b;
-  --brick: #c96f53;
-  --orange: #e9a15b;
-  --straw: #f4d58d;
-  --cream: #fbf1dc;
-  --pine: #3f6b5e;
-  --green: #7fae72;
-  --blue: #3b82f6;
-  --sky: #78b3c4;
-  --red: #c4485a;
+  /* Dark text and light text on filled surfaces. */
+  --ink: #1f2328;
+  --cream: #faf8f4;
 
-  /* Lighter or darker steps, for text that must be read on one surface. */
+  /* Pale fills that dark text is read on, and light text on the console. */
+  --straw: #cfe0fb;
+  --sky: #a9c8f8;
+  --sky-light: #c9ddff;
+  --orange: #e9b566;
+  --green: #9fd8b9;
+  --green-light: #b4e2c9;
+  --red-light: #f2aeb6;
+
+  --plum: #2e343d;
+  --mauve: #6b7380;
+  --brick: #c98a5a;
+  --pine: #2e7d5b;
+  --blue: #2f6fe0;
+  --red: #b93a4b;
   --blue-light: #6aa5ff;
-  --blue-dark: #1d4ed8;
-  --sky-light: #b4dbe8;
-  --green-light: #b5e0a8;
-  --red-light: #ffb3bd;
-  --red-dark: #9c2b3f;
-  --brown: #83461c;
+  --blue-dark: #2561c9;
+  --red-dark: #a32f3e;
+  --brown: #8a5610;
 
   /* The console is a dark screen by day and by night. */
-  --screen: var(--ink);
-  --screen-raised: var(--plum);
-  --screen-text: var(--cream);
+  --screen: #14171c;
+  --screen-raised: #232932;
+  --screen-text: #e8e6e1;
+  --screen-line: #2e343d;
 }
 
-/* ===== Names by use: day (cream) ===== */
+/* ===== Names by use: day (paper) ===== */
 :root {
-  --bg: var(--cream);
-  --panel: var(--cream);
-  --text: var(--ink);
-  --muted: var(--plum);
-  --line: var(--ink);
-  --floor: var(--pine);
+  --bg: #faf8f4;
+  --panel: #ffffff;
+  --text: #1f2328;
+  --muted: #57606a;
+  --line: #d8d3c8;
+  --line-strong: #8a857a;
+  --floor: #faf8f4;
 
-  --raised: #fffaf0;
+  --raised: #ffffff;
+  --hover: #f0ede6;
+  --select: #e3edfd;
+  --accent: var(--blue);
+  --on-accent: #ffffff;
   --logo: var(--blue);
   --focus: var(--blue);
   --ok: var(--pine);
-  --bad: var(--red-dark);
+  --bad: var(--red);
   --warn: var(--brown);
   --link: var(--blue-dark);
   color-scheme: light;
 }
 
-/* ===== Names by use: night (plum) ===== */
+/* ===== Names by use: night (graphite) ===== */
 :root[data-theme='dark'] {
-  --bg: var(--ink);
-  --panel: var(--plum);
-  --text: var(--cream);
-  --muted: var(--straw);
-  --line: var(--cream);
+  --bg: #14171c;
+  --panel: #1b1f26;
+  --text: #e8e6e1;
+  --muted: #a3a9b3;
+  --line: #2e343d;
+  --line-strong: #6b7380;
+  --floor: #14171c;
 
-  --raised: var(--ink);
+  --raised: #20252d;
+  --hover: #262c35;
+  --select: #1f2f4d;
+  --accent: var(--blue-light);
+  --on-accent: #10151d;
   --logo: var(--blue-light);
   --focus: var(--blue-light);
-  --ok: var(--green-light);
-  --bad: var(--red-light);
-  --warn: var(--straw);
-  --link: var(--sky-light);
+  --ok: #5fbb8f;
+  --bad: #f08794;
+  --warn: #e0a458;
+  --link: var(--blue-light);
   color-scheme: dark;
 }
 
 /* The first visit follows the system; a choice made with the button wins over it. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: var(--ink);
-    --panel: var(--plum);
-    --text: var(--cream);
-    --muted: var(--straw);
-    --line: var(--cream);
+    --bg: #14171c;
+    --panel: #1b1f26;
+    --text: #e8e6e1;
+    --muted: #a3a9b3;
+    --line: #2e343d;
+    --line-strong: #6b7380;
+    --floor: #14171c;
 
-    --raised: var(--ink);
+    --raised: #20252d;
+    --hover: #262c35;
+    --select: #1f2f4d;
+    --accent: var(--blue-light);
+    --on-accent: #10151d;
     --logo: var(--blue-light);
     --focus: var(--blue-light);
-    --ok: var(--green-light);
-    --bad: var(--red-light);
-    --warn: var(--straw);
-    --link: var(--sky-light);
+    --ok: #5fbb8f;
+    --bad: #f08794;
+    --warn: #e0a458;
+    --link: var(--blue-light);
     color-scheme: dark;
   }
 }

@@ -47,10 +47,10 @@ export const Avatar: React.FC<AvatarProps> = ({
 
     const statusSizes = {
         xs: 'w-1.5 h-1.5 border border-line',
-        sm: 'w-2 h-2 border-2 border-line',
-        md: 'w-2.5 h-2.5 border-2 border-line',
-        lg: 'w-3 h-3 border-2 border-line',
-        xl: 'w-4 h-4 border-2 border-line',
+        sm: 'w-2 h-2 border border-line',
+        md: 'w-2.5 h-2.5 border border-line',
+        lg: 'w-3 h-3 border border-line',
+        xl: 'w-4 h-4 border border-line',
     };
 
     return (

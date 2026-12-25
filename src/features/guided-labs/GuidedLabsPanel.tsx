@@ -7,7 +7,7 @@ import { describeLoadError, LAB_LISTINGS, loadGuidedLab, type LabFetcher } from 
 import { evaluateLab } from './domain/criteria';
 import { COMMAND_STYLE_LABEL, commandStylesOf, type CommandStyle } from './domain/commandStyle';
 import { ALL_LABS } from '../../data/labs/index';
-import { PixelIcon } from '../../components/UI/PixelIcon';
+import { UiIcon } from '../../components/UI/Icon';
 import { cn } from '../../utils/cn';
 import { LAB_TOPICS, topicOfLab } from './domain/labMap';
 import { metCount, nextStep } from './domain/nextStep';
@@ -28,36 +28,16 @@ function ResultMark({ met, failed }: { met: boolean; failed: boolean }) {
     <span
       className={cn(
         'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center',
-        met ? 'border-2 border-ink bg-green text-ink' : failed ? 'border-2 border-ink bg-bad text-page' : 'border-4 border-mauve',
+        met ? 'border border-line-strong bg-green text-ink' : failed ? 'border border-line-strong bg-bad text-page' : 'border border-line-strong',
       )}
       role="img"
       aria-label={met ? 'met' : failed ? 'not met' : 'not met yet'}
     >
-      {met && <PixelIcon name="check" />}
-      {!met && failed && <PixelIcon name="close" size={7} />}
+      {met && <UiIcon name="check" />}
+      {!met && failed && <UiIcon name="close" size={14} />}
     </span>
   );
 }
-
-/** The place of a lab on the map: a small house. */
-function House() {
-  return (
-    <svg width="48" height="48" viewBox="0 0 48 48" shapeRendering="crispEdges" aria-hidden="true" className="relative shrink-0">
-      <path fill="var(--ink)" d="M4 20h40v28h-40zM0 12h48v12h-48zM8 4h32v8h-32z" />
-      <path fill="var(--cream)" d="M8 24h32v20h-32z" />
-      <path fill="var(--red)" d="M4 16h40v4h-40zM12 8h24v8h-24z" />
-      <path fill="var(--plum)" d="M20 32h8v12h-8z" />
-    </svg>
-  );
-}
-
-const GROUND = {
-  green: 'bg-green',
-  straw: 'bg-straw',
-  sky: 'bg-sky',
-  orange: 'bg-orange',
-  brick: 'bg-brick',
-} as const;
 
 export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const [progress, setProgress] = useState<GuidedProgress>(() => loadProgress(useNetworkStore.getState().runtime.storage));
@@ -180,7 +160,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
       <div data-lab-map className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 max-w-[62ch]">
-            <p className="title text-[28px]">{LAB_LISTINGS.length} guided labs, one map</p>
+            <p className="title text-[22px]">{LAB_LISTINGS.length} guided labs, one map</p>
             <p className="text-[15px] leading-snug text-dim">
               Short hands-on labs. Each one loads a topology onto the canvas; you configure it in the consoles and press
               Check. Progress is kept only in this browser. One star is beginner, two intermediate, three advanced.
@@ -210,8 +190,8 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
           const inTopic = shownLabs.filter((item) => topicOfLab(item.id) === topic.id);
           if (inTopic.length === 0) return null;
           return (
-            <section key={topic.id} aria-label={topic.title} className={cn('border-4 border-ink p-3', GROUND[topic.ground])}>
-              <h3 className="mb-3 inline-block bg-ink px-3 py-1 font-bold text-cream">{topic.title}</h3>
+            <section key={topic.id} aria-label={topic.title} className="border-t border-line pt-3">
+              <h3 className="mb-2 font-bold">{topic.title}</h3>
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
                 {inTopic.map((item) => {
                   const entry = Object.prototype.hasOwnProperty.call(progress, item.id) ? progress[item.id] : undefined;
@@ -219,18 +199,12 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
                   const labStyles = styles[item.id] ?? [];
                   return (
                     <li key={item.id} className="flex min-w-0 flex-col items-center">
-                      {/* The dashed path runs behind the houses. */}
-                      <div className="flex w-full items-center">
-                        <span className="h-1 flex-1 border-t-4 border-dashed border-ink" />
-                        <House />
-                        <span className="h-1 flex-1 border-t-4 border-dashed border-ink" />
-                      </div>
-                      <div className="flex w-full flex-1 flex-col gap-1 border-4 border-ink bg-cream p-3 text-ink [--line:var(--ink)]">
+                      <div className="flex w-full flex-1 flex-col gap-1 rounded border border-line bg-panel p-3 text-fg">
                         <p className="break-words text-[16px] font-bold leading-tight">{item.title}</p>
                         <p className="flex flex-wrap items-center gap-x-2 text-[14px]">
-                          <span className="flex gap-0.5 text-red" role="img" aria-label={LEVEL_LABEL[item.level]}>
+                          <span className="flex gap-0.5 text-warn" role="img" aria-label={LEVEL_LABEL[item.level]}>
                             {Array.from({ length: LEVEL_STARS[item.level] }, (_, i) => (
-                              <PixelIcon key={i} name="star" />
+                              <UiIcon key={i} name="star" size={14} />
                             ))}
                           </span>
                           <span>
@@ -239,7 +213,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
                         </p>
                         {entry?.completed === true && (
                           <p className="flex items-center gap-1 text-[14px] font-bold">
-                            <PixelIcon name="check" /> Completed
+                            <UiIcon name="check" /> Completed
                           </p>
                         )}
                         <p className="break-words text-[14px] leading-snug">{item.summary}</p>
@@ -266,8 +240,8 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
         })}
 
         {ALL_LABS.length > 0 && (
-          <section aria-labelledby="scenario-labs-heading" className="space-y-3 border-t-4 border-line pt-3">
-            <h3 id="scenario-labs-heading" className="title text-2xl">
+          <section aria-labelledby="scenario-labs-heading" className="space-y-3 border-t border-line pt-3">
+            <h3 id="scenario-labs-heading" className="title text-xl">
               Scenario labs
             </h3>
             <p className="text-[15px] leading-snug text-dim">
@@ -300,7 +274,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   return (
     <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="title min-w-0 break-words text-[22px]">{lab.title}</h3>
+        <h3 className="title min-w-0 break-words text-lg">{lab.title}</h3>
         <button type="button" onClick={leave} className="btn">
           All labs
         </button>
@@ -368,7 +342,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
           const open = opened[`${lab.id}:${task.id}`] ?? (current || (taskResult !== undefined && !taskResult.pass));
           const shown = hints[task.id] ?? 0;
           return (
-            <li key={task.id} className="min-w-0 border-t-4 border-dotted border-mauve py-2">
+            <li key={task.id} className="min-w-0 border-t border-line-strong py-2">
               <button
                 type="button"
                 aria-expanded={open}
@@ -376,7 +350,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
                 className="flex min-h-[32px] w-full items-start justify-between gap-2 text-left font-bold leading-snug max-md:min-h-[44px]"
               >
                 <span className="flex min-w-0 items-start gap-2">
-                  <PixelIcon name={open ? 'down' : 'right'} className="mt-1" />
+                  <UiIcon name={open ? 'down' : 'right'} className="mt-1" />
                   <span className="break-words">
                     {index + 1}. {task.title}
                   </span>
@@ -384,7 +358,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
                 <span className="flex shrink-0 items-center gap-1 text-[14px] font-normal">
                   {done ? (
                     <>
-                      <PixelIcon name="star" /> done
+                      <UiIcon name="star" /> done
                     </>
                   ) : (
                     `${met} of ${task.criteria.length}`

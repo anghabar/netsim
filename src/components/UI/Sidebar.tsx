@@ -4,7 +4,7 @@ import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { cn } from '../../utils/cn';
 import { foldsToBottom, isActivationKey, openCategory, SIDEBAR_FRAME, SIDEBAR_FRAME_PHONE, startsCollapsed } from '../../utils/sidebarRules';
 import { DeviceSprite, type SpriteKind } from './DeviceSprite';
-import { PixelIcon } from './PixelIcon';
+import { UiIcon } from './Icon';
 import { FEW_COMMANDS_LABEL, hasFewCommands } from '../../utils/fewCommands';
 import type { SwitchModel } from '../../types/NetworkTypes';
 
@@ -165,7 +165,7 @@ const sidebarViews: Array<{ id: SidebarView; label: string }> = [
 
 const sfpModuleModels: readonly string[] = ['10G-SR', '10G-LR'];
 
-const TILE = 'flex min-h-[88px] w-[104px] shrink-0 flex-col items-center justify-start gap-1 border-2 border-transparent px-1 py-1 text-center text-[13px] leading-tight text-fg hover:border-line hover:bg-raised';
+const TILE = 'flex min-h-[88px] w-[104px] shrink-0 flex-col items-center justify-start gap-1 border border-transparent px-1 py-1 text-center text-[13px] leading-tight text-fg hover:border-line hover:bg-raised';
 
 export default function Sidebar(props: SidebarProps) {
   const { sidebarTab, setSidebarTab, handleAddDevice } = props;
@@ -226,12 +226,12 @@ export default function Sidebar(props: SidebarProps) {
 
   const expandButton = (
     <button type="button" aria-label="Expand sidebar" title="Show the tool dock" onClick={() => setIsCollapsed(false)} className="btn-icon">
-      <PixelIcon name="up" />
+      <UiIcon name="up" />
     </button>
   );
   const labsButton = (
     <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="Labs: open guided labs" className="btn btn-go shrink-0">
-      <PixelIcon name="cap" />
+      <UiIcon name="cap" />
       <span>Labs</span>
     </button>
   );
@@ -241,7 +241,7 @@ export default function Sidebar(props: SidebarProps) {
       ref={dock}
       aria-label="Tool dock"
       className={cn(
-        `${phone ? SIDEBAR_FRAME_PHONE : SIDEBAR_FRAME} z-50 flex flex-col border-t-4 border-line bg-panel text-fg`,
+        `${phone ? SIDEBAR_FRAME_PHONE : SIDEBAR_FRAME} z-50 flex flex-col border-t border-line bg-panel text-fg`,
         phone && !isCollapsed && 'h-[50vh]',
       )}
     >
@@ -255,7 +255,7 @@ export default function Sidebar(props: SidebarProps) {
             onClick={() => { setIsCollapsed(false); selectView('quick'); }}
             className="btn-icon"
           >
-            <PixelIcon name="zap" />
+            <UiIcon name="zap" />
           </button>
           {categories.map((cat) => (
             <button
@@ -270,13 +270,13 @@ export default function Sidebar(props: SidebarProps) {
             </button>
           ))}
           <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="Labs: open guided labs" title="Guided labs" className="btn-icon">
-            <PixelIcon name="cap" />
+            <UiIcon name="cap" />
           </button>
         </div>
       ) : (
         <div className={cn('flex min-h-0', phone ? 'h-full flex-col' : 'items-stretch')}>
           {/* Tabs, filter and the labs button */}
-          <div className={cn('flex shrink-0 gap-2 p-2', phone ? 'flex-wrap items-center' : 'w-56 flex-col justify-center border-r-2 border-line')}>
+          <div className={cn('flex shrink-0 gap-2 p-2', phone ? 'flex-wrap items-center' : 'w-56 flex-col justify-center border-r border-line')}>
             <div role="tablist" aria-label="Sidebar sections" className="flex gap-1">
               {sidebarViews.map(({ id, label }) => (
                 <button
@@ -288,8 +288,8 @@ export default function Sidebar(props: SidebarProps) {
                   aria-controls={`sidebar-panel-${id}`}
                   onClick={() => selectView(id)}
                   className={cn(
-                    'min-h-[36px] flex-1 border-2 border-line px-3 font-bold max-md:min-h-[44px]',
-                    view === id ? 'bg-fg text-page' : 'bg-panel text-fg',
+                    'min-h-[36px] flex-1 border-b-[2px] px-3 max-md:min-h-[44px]',
+                    view === id ? 'border-blue font-bold text-fg' : 'border-transparent text-dim hover:text-fg',
                   )}
                 >
                   {label}
@@ -309,7 +309,7 @@ export default function Sidebar(props: SidebarProps) {
             <div className="flex items-center gap-1">
               {labsButton}
               <button type="button" aria-label="Collapse sidebar" title="Hide the tool dock" onClick={() => setIsCollapsed(true)} className="btn-icon">
-                <PixelIcon name="down" />
+                <UiIcon name="down" />
               </button>
             </div>
           </div>
@@ -343,7 +343,7 @@ export default function Sidebar(props: SidebarProps) {
                       onClick={() => toggleCategory(cat.id)}
                       className="flex min-h-[24px] items-center gap-2 self-start px-1 text-[13px] font-bold text-dim hover:underline max-md:min-h-[44px]"
                     >
-                      <PixelIcon name={openCategories[cat.id] ? 'down' : 'right'} />
+                      <UiIcon name={openCategories[cat.id] ? 'down' : 'right'} />
                       {cat.label}
                     </button>
                     {openCategories[cat.id] && (
@@ -355,7 +355,7 @@ export default function Sidebar(props: SidebarProps) {
                                 type="button"
                                 aria-pressed={pendingSfpModule === mod}
                                 onClick={() => selectSfpModule(mod)}
-                                className={cn(TILE, pendingSfpModule === mod && 'border-line bg-straw text-ink hover:bg-straw')}
+                                className={cn(TILE, pendingSfpModule === mod && 'border-line bg-select text-fg hover:bg-select')}
                               >
                                 <DeviceSprite kind="module" />
                                 <span>{mod}</span>

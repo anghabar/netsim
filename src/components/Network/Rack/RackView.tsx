@@ -11,18 +11,18 @@ export const RackView = () => {
     // being cut on both sides.
     return (
         <div className="absolute inset-0 bg-floor flex items-start px-4 md:px-8 pt-12 pb-16 overflow-auto">
-            <div className="w-[800px] mx-auto bg-plum border-x-[12px] border-ink relative shrink-0 min-h-[1680px] flex flex-col pt-4 shadow-[0_0_0_4px_var(--straw)]">
+            <div className="w-[800px] mx-auto bg-panel border-x-[12px] border-line relative shrink-0 min-h-[1680px] flex flex-col pt-4 outline outline-1 outline-line-strong">
                 {/* Rack Top Header */}
-                <div className="absolute -top-7 -left-4 -right-4 h-7 bg-ink flex items-center justify-center">
-                    <span className="text-[12px] text-straw font-mono font-bold tracking-widest">NETSIM RACK UNIT 01</span>
+                <div className="absolute -top-7 -left-4 -right-4 h-7 bg-panel border border-line-strong flex items-center justify-center">
+                    <span className="text-[12px] text-fg font-mono font-bold tracking-widest">NETSIM RACK UNIT 01</span>
                 </div>
 
                 {/* Empty U markers background */}
                 <div className="absolute inset-0 pointer-events-none flex flex-col" style={{ backgroundSize: '100% 40px' }}>
                     {Array.from({ length: 42 }).map((_, i) => (
-                        <div key={i} className="h-[40px] border-b-2 border-ink w-full flex items-center px-2">
-                            <span className="text-cream text-xs font-mono">{42 - i}U</span>
-                            <span className="ml-auto text-cream text-xs font-mono">{42 - i}U</span>
+                        <div key={i} className="h-[40px] border-b border-line w-full flex items-center px-2">
+                            <span className="text-dim text-xs font-mono">{42 - i}U</span>
+                            <span className="ml-auto text-dim text-xs font-mono">{42 - i}U</span>
                         </div>
                     ))}
                 </div>

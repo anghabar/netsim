@@ -46,7 +46,7 @@ export function EmptyState({
               onClick={action.onClick}
               className={`flex items-center gap-2 px-4 py-2  font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${action.variant === 'secondary'
                   ? 'bg-panel hover:bg-mauve text-fg border border-line'
-                  : 'bg-straw text-ink hover:bg-straw hover:text-ink text-fg'
+                  : 'bg-select text-fg hover:bg-hover hover:text-fg text-fg'
                 }`}
             >
               {action.label}

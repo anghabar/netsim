@@ -154,7 +154,7 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
               </div>
               <div className="h-1 bg-raised overflow-hidden">
                 <div
-                  className={cn('h-full transition-all', storageStats.usagePercent > 80 ? 'bg-red' : 'bg-straw text-ink')}
+                  className={cn('h-full transition-all', storageStats.usagePercent > 80 ? 'bg-red' : 'bg-select text-fg')}
                   style={{ width: `${Math.min(storageStats.usagePercent, 100)}%` }}
                 />
               </div>

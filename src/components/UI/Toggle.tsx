@@ -52,7 +52,7 @@ export const Toggle: React.FC<ToggleProps> = ({
                 onClick={() => !disabled && onChange(!checked)}
             >
                 <div className={cn(
-                    'transition-all duration-300 border-2 border-line',
+                    'transition-all duration-300 border border-line',
                     sizes[size].track,
                     checked ? variants[variant] : 'bg-raised group-hover:bg-raised'
                 )} />

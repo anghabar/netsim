@@ -4,7 +4,7 @@ import { listFeatureUi } from '../../features/featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { FLOATING_LAYER_ID } from '../../utils/inspectorLayout';
 import { menuLeft } from '../../utils/menuPlace';
-import { PixelIcon } from '../UI/PixelIcon';
+import { UiIcon } from '../UI/Icon';
 
 /** One "Tools" button for the control hub; lists every registered feature panel. */
 export function ToolsMenu() {
@@ -40,7 +40,7 @@ export function ToolsMenu() {
         title="Tools"
         className="btn btn-bar"
       >
-        <PixelIcon name="wrench" />
+        <UiIcon name="wrench" />
         <span className="hidden lg:inline">Tools</span>
       </button>
       {open && createPortal(
@@ -48,7 +48,7 @@ export function ToolsMenu() {
           ref={menu}
           role="menu"
           style={place}
-          className="fixed z-[4000] mt-2 min-w-[13rem] border-4 border-line bg-panel p-1 text-fg"
+          className="fixed z-[4000] mt-2 min-w-[13rem] rounded-md border border-line-strong bg-panel p-1 text-fg shadow-lifted"
         >
           {features.map(({ id, title, Icon }) => (
             <li key={id} role="none">
@@ -59,7 +59,7 @@ export function ToolsMenu() {
                   setOpen(false);
                   openToolPanel(id);
                 }}
-                className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left font-bold text-fg hover:bg-straw hover:text-ink"
+                className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left text-fg hover:bg-hover hover:text-fg"
               >
                 {Icon ? <Icon size={13} /> : null}
                 {title}

@@ -53,7 +53,7 @@ function ToastItem({ id, message, type, onClose }: ToastItemProps) {
       role="alert"
       className={cn(
         'flex items-center gap-3 px-4 py-3',
-        'border-4 text-fg',
+        'border text-fg',
         'animate-slide-in-right',
         styles.bg,
         styles.shadow

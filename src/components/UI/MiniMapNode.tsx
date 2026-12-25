@@ -16,19 +16,13 @@ type MiniMapNodeProps = {
  */
 export default function MiniMapNode({ x, y, width, height, id, data }: MiniMapNodeProps) {
   const label = String(data?.hostname || id);
-  const anyUp = data?.ports?.some((p: any) => p.status === 'up');
-  const fill = data?.isActive
-    ? 'var(--orange)'
-    : data?.ospfEnabled
-      ? 'var(--green)'
-      : anyUp
-        ? 'var(--sky-light)'
-        : 'var(--cream)';
+  const linked = data?.ports?.some((port: { status?: string }) => port.status === 'up');
+  const fill = data?.isActive ? 'var(--select)' : 'var(--panel)';
+  const stroke = data?.isActive || data?.ospfEnabled ? 'var(--accent)' : linked ? 'var(--ok)' : 'var(--line-strong)';
   const fontSize = Math.min(height * 0.4, width / (label.length * 0.66 + 0.6));
-
   return (
     <g transform={`translate(${x},${y})`} shapeRendering="crispEdges">
-      <rect width={width} height={height} fill={fill} stroke="var(--ink)" strokeWidth={14} />
+      <rect width={width} height={height} fill={fill} stroke={stroke} strokeWidth={14} />
       <text
         x={width / 2}
         y={height / 2}
@@ -36,7 +30,7 @@ export default function MiniMapNode({ x, y, width, height, id, data }: MiniMapNo
         dominantBaseline="central"
         fontSize={fontSize}
         fontWeight={700}
-        fill="var(--ink)"
+        fill="var(--text)"
         style={{ pointerEvents: 'none' }}
       >
         {label}

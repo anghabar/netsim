@@ -1,7 +1,7 @@
-import { PixelIcon, type PixelIconName } from '../../../components/UI/PixelIcon';
+import { UiIcon, type IconName } from '../../../components/UI/Icon';
 import { ACHIEVEMENTS, type AchievementId } from '../domain/achievements';
 
-const ICONS: Record<AchievementId, PixelIconName> = {
+const ICONS: Record<AchievementId, IconName> = {
   'first-lab': 'star',
   'three-stars': 'trophy',
   'fast-finish': 'zap',
@@ -26,9 +26,9 @@ export function AchievementsBoard({ unlockedIds, totalStars }: AchievementsBoard
           return (
             <li
               key={achievement.id}
-              className={`flex items-center gap-3 p-3 ${unlocked ? 'border-4 border-line bg-raised' : 'border-2 border-dashed border-mauve'}`}
+              className={`flex items-center gap-3 p-3 ${unlocked ? 'border border-line bg-raised' : 'border border-line-strong'}`}
             >
-              <PixelIcon name={ICONS[achievement.id]} size={21} className={unlocked ? 'text-orange' : 'text-mauve'} />
+              <UiIcon name={ICONS[achievement.id]} size={21} className={unlocked ? 'text-warn' : 'text-dim'} />
               <div className="min-w-0">
                 <h3 className="text-sm font-bold">
                   {achievement.title}
@@ -36,7 +36,7 @@ export function AchievementsBoard({ unlockedIds, totalStars }: AchievementsBoard
                 <p className="text-sm text-dim">{achievement.description}</p>
               </div>
               {unlocked && (
-                <PixelIcon name="check" label="Unlocked" className="ml-auto text-ok" />
+                <UiIcon name="check" label="Unlocked" className="ml-auto text-ok" />
               )}
             </li>
           );

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { PixelIcon } from '../../../components/UI/PixelIcon';
+import { UiIcon } from '../../../components/UI/Icon';
 import { useNetworkStore } from '../../../store/useNetworkStore';
 import { unlockedAchievementIds } from '../domain/achievements';
 import { bestAttempt, summarizeHistory } from '../domain/labHistory';
@@ -65,12 +65,12 @@ export function LabsPanelEnhanced({ isOpen, onClose }: LabsPanelEnhancedProps) {
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="flex h-[85vh] w-full max-w-5xl flex-col overflow-hidden border-4 border-line bg-panel text-fg"
+            className="flex h-[85vh] w-full max-w-5xl flex-col overflow-hidden border border-line bg-panel text-fg"
           >
-            <header className="flex flex-wrap items-start justify-between gap-3 border-b-4 border-line p-4">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-4">
               <div>
-                <h1 id="labs-panel-title" className="title flex items-center gap-2 text-3xl">
-                  <PixelIcon name="cap" size={28} />
+                <h1 id="labs-panel-title" className="title flex items-center gap-2 text-2xl">
+                  <UiIcon name="cap" size={28} />
                   Labs
                 </h1>
                 <p className="mt-1 text-sm text-dim">
@@ -84,7 +84,7 @@ export function LabsPanelEnhanced({ isOpen, onClose }: LabsPanelEnhancedProps) {
                   aria-pressed={showAchievements}
                   className="btn"
                 >
-                  <PixelIcon name="trophy" />
+                  <UiIcon name="trophy" />
                   Achievements ({unlockedIds.length})
                 </button>
                 <button
@@ -93,7 +93,7 @@ export function LabsPanelEnhanced({ isOpen, onClose }: LabsPanelEnhancedProps) {
                   aria-label="Close labs"
                   className="btn-icon"
                 >
-                  <PixelIcon name="close" />
+                  <UiIcon name="close" />
                 </button>
               </div>
             </header>

@@ -6,6 +6,7 @@ import { cableRoute } from '../../utils/topology/cableRoute';
 const SmartEdge = memo(function SmartEdge({
     id,
     source, target,
+    sourceHandleId, targetHandleId,
     sourceX, sourceY, targetX, targetY,
     style = {},
     markerEnd,
@@ -22,6 +23,14 @@ const SmartEdge = memo(function SmartEdge({
     const { deleteElements } = useReactFlow();
     const removeCable = useNetworkStore(state => state.removeCable);
     const [isHovered, setIsHovered] = useState(false);
+    // A cable whose port is down does not work: it is drawn dashed, with a cross.
+    const cut = useNetworkStore((state) => {
+        const down = (deviceId: string, handle: string | null | undefined) =>
+            state.devices.find((device) => device.id === deviceId)?.ports.some(
+                (port) => handle?.slice(0, -2) === port.id && port.status === 'down',
+            ) ?? false;
+        return down(source, sourceHandleId) || down(target, targetHandleId);
+    });
 
     const onEdgeDelete = (evt: React.MouseEvent) => {
         evt.stopPropagation();
@@ -33,7 +42,7 @@ const SmartEdge = memo(function SmartEdge({
 
     const isFiber = data?.type === 'fiber';
     const lit = selected || isHovered;
-    const cableColor = lit ? 'var(--straw)' : (isFiber ? 'var(--orange)' : 'var(--cream)');
+    const cableColor = lit ? 'var(--accent)' : cut ? 'var(--bad)' : isFiber ? 'var(--warn)' : 'var(--muted)';
 
     return (
         <>
@@ -45,12 +54,24 @@ const SmartEdge = memo(function SmartEdge({
                 markerEnd={markerEnd}
                 style={{
                     ...style,
-                    strokeWidth: 6,
+                    strokeWidth: 2,
+                    strokeDasharray: cut ? '6 5' : undefined,
                     stroke: cableColor,
                     cursor: 'pointer',
                 }}
                 interactionWidth={20}
             />
+
+            {cut && (
+                <path d={`M ${labelX - 5},${labelY - 5} l 10,10 M ${labelX + 5},${labelY - 5} l -10,10`} className="net-cable-cross" />
+            )}
+            {/* The name of the interface at each end. */}
+            {lit && (
+                <>
+                    <text x={sourceX + 6} y={sourceY - 8} className="net-cable-name">{data?.sourcePortName}</text>
+                    <text x={targetX + 6} y={targetY - 8} className="net-cable-name">{data?.targetPortName}</text>
+                </>
+            )}
 
             {/* Invisible Hover Area Handler */}
             <path
@@ -73,7 +94,7 @@ const SmartEdge = memo(function SmartEdge({
                             pointerEvents: 'none',
                             zIndex: 1000,
                         }}
-                        className="nodrag nopan animate-scale-in border-4 border-straw bg-ink px-3 py-1.5 font-mono text-[12px] font-bold text-straw"
+                        className="nodrag nopan animate-scale-in rounded border border-line-strong bg-panel px-3 py-1.5 font-mono text-[12px] text-fg"
                     >
                         {data?.sourcePortName} ↔ {data?.targetPortName}
                     </div>

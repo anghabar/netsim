@@ -3,7 +3,7 @@ import { FEW_COMMANDS_LABEL, hasFewCommands } from '../utils/fewCommands';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { getVendorBaseSuggestions, getVendorProfile } from '../utils/cliProfiles';
-import { PixelIcon } from './UI/PixelIcon';
+import { UiIcon } from './UI/Icon';
 import { consoleWidth } from '../utils/consoleWidth';
 import { cn } from '../utils/cn';
 import { enterTakesSuggestion, recallHistory } from '../utils/consoleKeys';
@@ -299,18 +299,18 @@ export default function Console() {
 
   return (
     <div
-      className="relative flex h-full min-w-0 max-w-full flex-col gap-0 bg-mauve p-2 pt-1 font-mono text-[13px]"
+      className="relative flex h-full min-w-0 max-w-full flex-col gap-0 bg-screen font-mono text-screen-fg text-[13px]"
       style={{ width: isFullHeight ? '100vw' : panelWidth, maxWidth: '100%' }}
     >
       {/* Resize handle */}
       <div
-        className={cn('absolute bottom-0 left-0 top-0 z-50 w-2 cursor-ew-resize hover:bg-straw', isResizing && 'bg-straw')}
+        className={cn('absolute bottom-0 left-0 top-0 z-50 w-2 cursor-ew-resize hover:bg-blue', isResizing && 'bg-blue')}
         onMouseDown={handleResizeStart}
         title="Drag to change the width"
       />
 
       {/* One tab for each open console */}
-      <div ref={tabStripRef} className="no-scrollbar flex shrink-0 items-end gap-1 overflow-x-auto pl-1 font-sans">
+      <div ref={tabStripRef} className="no-scrollbar flex shrink-0 items-end gap-1 overflow-x-auto border-b border-screen-raised pl-2 font-sans">
         {openConsoleIds.map(id => {
           const dev = devices.find(d => d.id === id);
           if (!dev) return null;
@@ -323,7 +323,7 @@ export default function Console() {
               onClick={() => openConsole(id)}
               className={cn(
                 'flex min-h-[40px] max-w-[200px] shrink-0 cursor-pointer items-center gap-1 pl-3 pr-1 max-md:min-h-[44px]',
-                isActive ? 'bg-screen text-straw shadow-[inset_0_4px_0_var(--straw)]' : 'bg-screen-raised text-cream',
+                isActive ? 'text-screen-fg shadow-[inset_0_-2px_0_var(--blue-light)]' : 'text-screen-fg hover:bg-screen-raised',
               )}
             >
               <button type="button" className="min-w-0 self-stretch truncate font-bold" aria-current={isActive || undefined}>
@@ -335,7 +335,7 @@ export default function Console() {
                 aria-label={`Close console of ${dev.hostname}`}
                 className="btn-icon !min-h-[32px] !min-w-[32px] max-md:!min-h-[44px] max-md:!min-w-[44px]"
               >
-                <PixelIcon name="close" size={7} />
+                <UiIcon name="close" size={14} />
               </button>
             </div>
           );
@@ -345,7 +345,7 @@ export default function Console() {
       <div className="flex min-h-0 flex-1 flex-col bg-screen text-screen-fg">
         {/* Where the console is, and what can be done with it */}
         {activeDevice && (
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b-2 border-screen-raised px-3 py-1 font-sans text-[13px]">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-screen-raised px-3 py-1 font-sans text-[13px]">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2">
               <span className="font-bold">{activeDevice.hostname}</span>
               <span className="text-sky" aria-hidden="true">/</span>
@@ -356,19 +356,19 @@ export default function Console() {
                   <span className="text-sky">{interfaceName}</span>
                 </>
               )}
-              <span className="ml-1 border-2 border-screen-raised px-1.5 text-[12px]">
+              <span className="ml-1 border border-screen-raised px-1.5 text-[12px]">
                 {activeDevice.vendor === 'PC' ? 'PC terminal' : (vendorProfile?.label ?? 'Console')}
               </span>
             </div>
             <div className="ml-auto flex items-center">
               <button type="button" onClick={clearLogs} className="btn-icon" title="Clear session" aria-label="Clear session">
-                <PixelIcon name="trash" />
+                <UiIcon name="trash" />
               </button>
               <button type="button" onClick={() => setIsFullHeight(!isFullHeight)} className="btn-icon max-md:hidden" title="Full screen" aria-label="Full screen" aria-pressed={isFullHeight}>
-                <PixelIcon name={isFullHeight ? 'square' : 'grow'} />
+                <UiIcon name={isFullHeight ? 'square' : 'grow'} />
               </button>
               <button type="button" onClick={downloadConfig} className="btn-icon" title="Export logs" aria-label="Export logs">
-                <PixelIcon name="download" />
+                <UiIcon name="download" />
               </button>
             </div>
           </div>
@@ -378,13 +378,13 @@ export default function Console() {
         <div ref={scrollRef} className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 py-2">
           {!activeDevice ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center font-sans">
-              <PixelIcon name="terminal" size={42} />
-              <p className="title text-xl">No console open</p>
+              <UiIcon name="terminal" size={42} />
+              <p className="title text-lg">No console open</p>
               <p className="text-[14px]">Press the terminal button of a device to open its console</p>
             </div>
           ) : (
             <div>
-              <div className="mb-3 border-2 border-screen-raised p-2 text-[12px] leading-relaxed">
+              <div className="mb-3 border border-screen-raised p-2 text-[12px] leading-relaxed">
                 <p className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-straw">NETSIM CONSOLE</span>
                   <span>{activeDevice.vendor.toUpperCase()} PLATFORM</span>
@@ -408,9 +408,9 @@ export default function Console() {
                     }}
                     className="absolute right-0 top-0 flex items-center justify-center bg-screen-raised p-1.5 text-screen-fg opacity-0 max-md:h-11 max-md:w-11 focus-visible:opacity-100 group-hover:opacity-100"
                   >
-                    <PixelIcon name={copiedIndex === i ? 'check' : 'copy'} />
+                    <UiIcon name={copiedIndex === i ? 'check' : 'copy'} />
                   </button>
-                  <div className={cn('border-l-4 py-0.5 pl-2', log.toLowerCase().includes('error') ? 'border-red' : 'border-transparent')}>
+                  <div className={cn('border-l py-0.5 pl-2', log.toLowerCase().includes('error') ? 'border-red' : 'border-transparent')}>
                     {highlightSyntax(log)}
                   </div>
                 </div>
@@ -443,13 +443,13 @@ export default function Console() {
                 <div aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 whitespace-pre px-2 text-[14px] text-sky">
                   <span className="invisible">{input}</span>
                   <span>{ghostSuggestion}</span>
-                  <span className="ml-3 border border-mauve px-1 text-[11px]">TAB</span>
+                  <span className="ml-3 border border-line-strong px-1 text-[11px]">TAB</span>
                 </div>
               )}
             </div>
 
             {showDropdown && (
-              <div className="absolute bottom-full left-2 right-2 z-50 border-4 border-screen-raised bg-screen">
+              <div className="absolute bottom-full left-2 right-2 z-50 border border-screen-raised bg-screen">
                 <div className="flex flex-wrap justify-between gap-x-3 bg-screen-raised px-3 py-1 text-[11px]">
                   <span className="font-medium text-straw">Command Matches</span>
                   <span>Arrows to select, then Enter • Tab completes</span>
@@ -460,7 +460,7 @@ export default function Console() {
                       key={idx}
                       className={cn(
                         'flex min-h-[40px] cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-1',
-                        idx === matchIndex ? 'bg-straw text-ink' : 'text-screen-fg hover:bg-screen-raised',
+                        idx === matchIndex ? 'bg-select text-fg' : 'text-screen-fg hover:bg-screen-raised',
                       )}
                       onClick={() => {
                         setInput(m.command);
@@ -469,7 +469,7 @@ export default function Console() {
                       }}
                     >
                       <span className="flex items-center gap-2">
-                        {idx === matchIndex && <PixelIcon name="right" />}
+                        {idx === matchIndex && <UiIcon name="right" />}
                         <span className="font-medium">{m.command}</span>
                       </span>
                       <span className="font-sans text-[12px]">{m.description || 'Native'}</span>
@@ -482,7 +482,7 @@ export default function Console() {
         )}
 
         {/* Status line */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t-2 border-screen-raised px-3 py-1 text-[11px]">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-screen-raised px-3 py-1 text-[11px]">
           <span>Session in this browser</span>
           <span>Buffer: {activeDevice?.consoleLogs.length || 0} / 1000</span>
           <span className="hidden md:inline">Ctrl+L Clear</span>

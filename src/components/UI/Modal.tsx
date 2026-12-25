@@ -74,16 +74,16 @@ export function Modal({
                 className={cn(
                     'relative w-full',
                     sizeStyles[size],
-                    'border-4 border-line bg-panel text-fg overflow-hidden',
+                    'rounded-lg border border-line-strong bg-panel text-fg shadow-lifted overflow-hidden',
                     'animate-scale-in',
                     className
                 )}
             >
 
                 {(title || showCloseButton) && (
-                    <div className="flex items-center justify-between px-6 py-5 gap-3 border-b-4 border-line">
+                    <div className="flex items-center justify-between px-6 py-5 gap-3 border-b border-line">
                         {title && (
-                            <h2 className="title text-2xl">
+                            <h2 className="title text-xl">
                                 {title}
                             </h2>
                         )}

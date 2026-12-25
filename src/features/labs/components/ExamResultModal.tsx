@@ -1,4 +1,4 @@
-import { PixelIcon } from '../../../components/UI/PixelIcon';
+import { UiIcon } from '../../../components/UI/Icon';
 import type { LabSession } from '../../../types/NetworkTypes';
 import {
   EXAM_PASS_RATIO,
@@ -42,13 +42,13 @@ export function ExamResultModal({ session, onClose, onRetry }: ExamResultModalPr
       aria-labelledby="exam-result-title"
       className="fixed inset-0 z-[6000] flex items-center justify-center bg-ink/80 p-4 text-center"
     >
-      <div className="max-h-full w-full max-w-md overflow-y-auto border-4 border-line bg-panel p-6 text-fg">
+      <div className="max-h-full w-full max-w-md overflow-y-auto border border-line bg-panel p-6 text-fg">
         <div
-          className={`mb-4 inline-flex border-4 border-ink p-4 ${outcome.passed ? 'bg-green text-ink' : 'bg-straw text-ink'}`}
+          className={`mb-4 inline-flex border border-line-strong p-4 ${outcome.passed ? 'bg-green text-ink' : 'bg-select text-fg'}`}
         >
-          <PixelIcon name={outcome.passed ? 'trophy' : 'close'} size={42} />
+          <UiIcon name={outcome.passed ? 'trophy' : 'close'} size={42} />
         </div>
-        <h2 id="exam-result-title" className="title mb-3 text-3xl">
+        <h2 id="exam-result-title" className="title mb-3 text-2xl">
           {outcome.passed ? 'Exam passed' : 'Exam not passed'}
         </h2>
 
@@ -62,7 +62,7 @@ export function ExamResultModal({ session, onClose, onRetry }: ExamResultModalPr
 
         <dl className="mb-6 grid grid-cols-3 gap-3">
           {stats.map((stat) => (
-            <div key={stat.label} className="border-2 border-line bg-raised p-2">
+            <div key={stat.label} className="border border-line bg-raised p-2">
               <dt className="text-[13px] text-dim">{stat.label}</dt>
               <dd className="text-lg font-bold">{stat.value}</dd>
               <dd className="text-[12px] text-dim">{stat.detail}</dd>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { PixelIcon } from '../../../components/UI/PixelIcon';
+import { UiIcon } from '../../../components/UI/Icon';
 import type { Lab, LabProgress, LabSession, LabStep } from '../../../types/NetworkTypes';
 import { useNetworkStore } from '../../../store/useNetworkStore';
 import {
@@ -36,7 +36,7 @@ function StepView({ step, stepNumber, completed, hintsShown, onRevealHint }: Ste
   return (
     <section className="space-y-3">
       <div className="flex items-start gap-2">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center border-2 border-ink bg-straw text-[13px] font-bold text-ink">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-line-strong bg-select text-[13px] font-bold text-fg">
           {stepNumber}
         </span>
         <div className="min-w-0">
@@ -44,24 +44,24 @@ function StepView({ step, stepNumber, completed, hintsShown, onRevealHint }: Ste
           <p className="mt-1 text-[14px] leading-snug">{step.description}</p>
         </div>
         {completed && (
-          <PixelIcon name="check" label="Step completed" className="ml-auto text-ok" />
+          <UiIcon name="check" label="Step completed" className="ml-auto text-ok" />
         )}
       </div>
 
       <ul className="space-y-2">
         {step.instructions.map((instruction, index) => (
-          <li key={index} className="flex items-start gap-2 border-2 border-line bg-raised p-2 text-[14px] leading-snug">
-            <PixelIcon name="right" className="mt-1" />
+          <li key={index} className="flex items-start gap-2 border border-line bg-raised p-2 text-[14px] leading-snug">
+            <UiIcon name="right" className="mt-1" />
             <span>{instruction}</span>
           </li>
         ))}
       </ul>
 
       {errors.length > 0 && (
-        <ul role="alert" className="space-y-1 border-4 border-bad p-2 text-[14px] text-bad">
+        <ul role="alert" className="space-y-1 border border-bad p-2 text-[14px] text-bad">
           {errors.map((error, index) => (
             <li key={index} className="flex items-start gap-2">
-              <PixelIcon name="warning" className="mt-1" />
+              <UiIcon name="warning" className="mt-1" />
               <span>{error}</span>
             </li>
           ))}
@@ -101,7 +101,7 @@ function StepView({ step, stepNumber, completed, hintsShown, onRevealHint }: Ste
 function CompletionCard({ progress, onClose }: { progress: LabProgress; onClose: () => void }) {
   return (
     <section className="space-y-3 text-center" aria-live="polite">
-      <h4 className="title text-xl">Lab completed</h4>
+      <h4 className="title text-lg">Lab completed</h4>
       <StarRow count={progress.stars} size={20} />
       <p className="text-sm text-dim">
         {scorePercent(progress.score, progress.maxScore)}% · {formatDuration(progress.timeSpent)} ·{' '}
@@ -158,9 +158,9 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
       role="region"
       aria-label={`Active lab: ${lab.title}`}
       data-map-panel
-      className="fixed right-6 top-24 z-[70] flex w-96 max-w-[calc(100vw-48px)] flex-col overflow-hidden border-4 border-line bg-panel text-fg"
+      className="fixed right-6 top-24 z-[70] flex w-96 max-w-[calc(100vw-48px)] flex-col overflow-hidden border border-line bg-panel text-fg"
     >
-      <header className="flex cursor-move items-center justify-between gap-2 border-b-4 border-line p-2 pl-3">
+      <header className="flex cursor-move items-center justify-between gap-2 border-b border-line p-2 pl-3">
         <div className="min-w-0">
           <h3 className="truncate text-[15px] font-bold">{lab.title}</h3>
           <p className="text-[13px] text-dim">
@@ -170,7 +170,7 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
         <div className="flex items-center gap-1">
           {remaining !== null && (
             <span className="mr-1 inline-flex items-center gap-1 text-sm font-bold text-bad" aria-label="Time remaining">
-              <PixelIcon name="clock" />
+              <UiIcon name="clock" />
               {formatClock(remaining)}
             </span>
           )}
@@ -180,10 +180,10 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
             aria-label={minimized ? 'Expand lab panel' : 'Minimize lab panel'}
             className={iconButton}
           >
-            <PixelIcon name={minimized ? 'grow' : 'minus'} />
+            <UiIcon name={minimized ? 'grow' : 'minus'} />
           </button>
           <button type="button" onClick={resetLab} aria-label="Exit lab" className={iconButton}>
-            <PixelIcon name="close" />
+            <UiIcon name="close" />
           </button>
         </div>
       </header>
@@ -211,7 +211,7 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
                 hintsShown={hintsShown.get(step.id) ?? 0}
                 onRevealHint={isExam ? undefined : () => revealHint(step.id)}
               />
-              <nav className="flex items-center justify-between border-t-4 border-dotted border-mauve pt-2" aria-label="Lab steps">
+              <nav className="flex items-center justify-between border-t border-line-strong pt-2" aria-label="Lab steps">
                 <button
                   type="button"
                   onClick={() => goToLabStep(currentStep - 1)}
@@ -219,7 +219,7 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
                   aria-label="Previous step"
                   className={iconButton}
                 >
-                  <PixelIcon name="left" />
+                  <UiIcon name="left" />
                 </button>
                 <div className="flex items-center gap-1">
                   {lab.steps.map((item, index) => (
@@ -230,8 +230,8 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
                       disabled={!canGoToStep(session, lab, index)}
                       aria-label={`Go to step ${index + 1}`}
                       aria-current={index === currentStep ? 'step' : undefined}
-                      className={`h-3 border-2 border-line ${
-                        index === currentStep ? 'w-6 bg-straw' : completedSteps.includes(item.id) ? 'w-3 bg-green' : 'w-3'
+                      className={`h-3 border border-line ${
+                        index === currentStep ? 'w-6 bg-accent' : completedSteps.includes(item.id) ? 'w-3 bg-ok' : 'w-3'
                       }`}
                     />
                   ))}
@@ -243,7 +243,7 @@ export function ActiveLabHud({ session, lab }: ActiveLabHudProps) {
                   aria-label="Next step"
                   className={iconButton}
                 >
-                  <PixelIcon name="right" />
+                  <UiIcon name="right" />
                 </button>
               </nav>
             </>

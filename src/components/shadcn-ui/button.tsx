@@ -9,14 +9,14 @@ const buttonVariants = cva(
     {
         variants: {
             variant: {
-                default: "bg-straw text-ink border-2 border-ink hover:bg-orange",
+                default: "bg-select text-fg border border-line-strong hover:bg-orange",
                 destructive:
-                    "bg-raised text-bad border-2 border-bad hover:bg-bad hover:text-page",
+                    "bg-raised text-bad border border-bad hover:bg-bad hover:text-page",
                 outline:
-                    "border-2 border-line bg-raised hover:bg-straw hover:text-ink",
+                    "border border-line bg-raised hover:bg-hover hover:text-fg",
                 secondary:
-                    "bg-panel text-fg border-2 border-line hover:bg-straw hover:text-ink",
-                ghost: "hover:bg-straw hover:text-ink",
+                    "bg-panel text-fg border border-line hover:bg-hover hover:text-fg",
+                ghost: "hover:bg-hover hover:text-fg",
                 link: "text-link underline-offset-4 hover:underline",
                 // NetSim Premium Variants
                 premium: "premium-button text-ink border border-line",

@@ -21,15 +21,15 @@ const variantStyles = {
 };
 
 const dotColors = {
-    default: 'bg-mauve',
+    default: 'bg-straw',
     success: 'bg-green ',
     warning: 'bg-orange ',
     danger: 'bg-red ',
-    info: 'bg-straw text-ink ',
-    accent: 'bg-straw text-ink ',
-    cyan: 'bg-straw text-ink ',
-    purple: 'bg-straw text-ink ',
-    pink: 'bg-straw text-ink ',
+    info: 'bg-select text-fg ',
+    accent: 'bg-select text-fg ',
+    cyan: 'bg-select text-fg ',
+    purple: 'bg-select text-fg ',
+    pink: 'bg-select text-fg ',
 };
 
 const sizeStyles = {

@@ -1,109 +1,73 @@
-/** The small drawings of the devices in the tool dock: rectangles on a 4 px grid, one silhouette for each kind. */
+/** Line drawings of the devices, 1.5 px: one silhouette for each kind, in the colour of the text around it. */
 export type SpriteKind = 'router' | 'switch' | 'pc' | 'ap' | 'phone' | 'module';
-
-const Rect = ({ x, y, w, h, c }: { x: number; y: number; w: number; h: number; c: string }) => (
-  <rect x={x} y={y} width={w} height={h} fill={`var(--${c})`} />
-);
 
 const DRAWINGS: Record<SpriteKind, React.ReactNode> = {
   router: (
     <>
-      <Rect x={8} y={0} w={4} h={16} c="ink" />
-      <Rect x={36} y={0} w={4} h={16} c="ink" />
-      <Rect x={4} y={0} w={12} h={4} c="red" />
-      <Rect x={32} y={0} w={12} h={4} c="red" />
-      <Rect x={0} y={16} w={48} h={20} c="ink" />
-      <Rect x={4} y={20} w={40} h={12} c="orange" />
-      <Rect x={8} y={24} w={4} h={4} c="ink" />
-      <Rect x={16} y={24} w={4} h={4} c="ink" />
-      <Rect x={28} y={24} w={12} h={4} c="ink" />
+      <circle cx="24" cy="18" r="15" />
+      <path d="M13 18h8M18 15l3 3-3 3M35 18h-8M30 15l-3 3 3 3M24 7v7M21 10l3-3 3 3M24 29v-7M21 26l3 3 3-3" />
     </>
   ),
   switch: (
     <>
-      <Rect x={0} y={8} w={48} h={24} c="ink" />
-      <Rect x={4} y={12} w={40} h={16} c="sky" />
-      <Rect x={8} y={20} w={8} h={4} c="ink" />
-      <Rect x={20} y={20} w={8} h={4} c="ink" />
-      <Rect x={32} y={20} w={8} h={4} c="ink" />
+      <rect x="3" y="10" width="42" height="16" rx="2" />
+      <path d="M8 16h4v4H8zM16 16h4v4h-4zM24 16h4v4h-4zM32 16h4v4h-4z" />
+      <path d="M40 16v4" />
     </>
   ),
   pc: (
     <>
-      <Rect x={8} y={0} w={32} h={28} c="ink" />
-      <Rect x={12} y={4} w={24} h={20} c="plum" />
-      <Rect x={16} y={8} w={4} h={4} c="cream" />
-      <Rect x={28} y={8} w={4} h={4} c="cream" />
-      <Rect x={20} y={16} w={8} h={4} c="cream" />
-      <Rect x={20} y={28} w={8} h={4} c="ink" />
-      <Rect x={12} y={32} w={24} h={4} c="ink" />
+      <rect x="8" y="3" width="32" height="23" rx="2" />
+      <path d="M24 26v6M15 33h18" />
     </>
   ),
   ap: (
     <>
-      <Rect x={8} y={4} w={32} h={4} c="ink" />
-      <Rect x={4} y={8} w={4} h={4} c="ink" />
-      <Rect x={40} y={8} w={4} h={4} c="ink" />
-      <Rect x={16} y={12} w={16} h={4} c="ink" />
-      <Rect x={12} y={16} w={4} h={4} c="ink" />
-      <Rect x={32} y={16} w={4} h={4} c="ink" />
-      <Rect x={8} y={24} w={32} h={12} c="ink" />
-      <Rect x={12} y={28} w={24} h={4} c="green" />
+      <rect x="8" y="24" width="32" height="8" rx="4" />
+      <path d="M16 18a11 11 0 0 1 16 0M11 12a18 18 0 0 1 26 0" />
+      <path d="M22 28h4" />
     </>
   ),
   phone: (
     <>
-      <Rect x={4} y={4} w={16} h={32} c="ink" />
-      <Rect x={8} y={8} w={8} h={24} c="mauve" />
-      <Rect x={16} y={12} w={28} h={24} c="ink" />
-      <Rect x={24} y={16} w={16} h={8} c="sky" />
-      <Rect x={24} y={28} w={4} h={4} c="cream" />
-      <Rect x={32} y={28} w={4} h={4} c="cream" />
+      <rect x="6" y="4" width="10" height="28" rx="4" />
+      <rect x="20" y="8" width="22" height="24" rx="2" />
+      <path d="M24 12h14v7H24zM25 24h2M30 24h2M35 24h2M25 28h2M30 28h2M35 28h2" />
     </>
   ),
   module: (
     <>
-      <Rect x={4} y={12} w={40} h={16} c="ink" />
-      <Rect x={8} y={16} w={24} h={8} c="mauve" />
-      <Rect x={36} y={16} w={4} h={8} c="straw" />
+      <rect x="6" y="12" width="34" height="12" rx="1" />
+      <path d="M40 15h4v6h-4M11 18h18" />
     </>
   ),
 };
 
-/** A PC can show how its link is: the screen colour and the face change together. */
-const FACES = {
-  up: (
-    <>
-      <Rect x={12} y={4} w={24} h={20} c="green" />
-      <Rect x={16} y={8} w={4} h={4} c="ink" />
-      <Rect x={28} y={8} w={4} h={4} c="ink" />
-      <Rect x={20} y={16} w={8} h={4} c="ink" />
-    </>
-  ),
-  down: (
-    <>
-      <Rect x={12} y={4} w={24} h={20} c="orange" />
-      <Rect x={16} y={8} w={4} h={4} c="ink" />
-      <Rect x={28} y={8} w={4} h={4} c="ink" />
-      <Rect x={20} y={16} w={8} h={4} c="ink" />
-      <Rect x={16} y={20} w={4} h={4} c="ink" />
-      <Rect x={28} y={20} w={4} h={4} c="ink" />
-    </>
-  ),
-  off: (
-    <>
-      <Rect x={12} y={4} w={24} h={20} c="plum" />
-      <Rect x={12} y={8} w={8} h={4} c="cream" />
-      <Rect x={28} y={8} w={8} h={4} c="cream" />
-    </>
-  ),
+/** A PC shows how its link is on its screen: a filled dot when it works, a cross when it does not. */
+const MARKS = {
+  up: <circle cx="24" cy="14.5" r="4" fill="var(--ok)" stroke="none" />,
+  down: <path d="M20 10.5l8 8M28 10.5l-8 8" stroke="var(--bad)" strokeWidth="2" />,
+  off: null,
 };
 
-export function DeviceSprite({ kind, face, className }: { kind: SpriteKind; face?: keyof typeof FACES; className?: string }) {
+export function DeviceSprite({ kind, face, className }: { kind: SpriteKind; face?: keyof typeof MARKS; className?: string }) {
   return (
-    <svg width="48" height="36" viewBox="0 0 48 36" shapeRendering="crispEdges" aria-hidden="true" data-face={face} className={className} style={{ flex: 'none' }}>
+    <svg
+      width="48"
+      height="36"
+      viewBox="0 0 48 36"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-face={face}
+      className={className}
+      style={{ flex: 'none' }}
+    >
       {DRAWINGS[kind]}
-      {kind === 'pc' && face ? FACES[face] : null}
+      {kind === 'pc' && face ? MARKS[face] : null}
     </svg>
   );
 }

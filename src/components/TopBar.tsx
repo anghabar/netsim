@@ -6,7 +6,7 @@ import { useLabKey } from '../features/guided-labs/useLabKey';
 import { applyTheme, currentTheme, keepTheme, otherTheme, storedTheme, type Theme } from '../utils/theme';
 import { cn } from '../utils/cn';
 import { Logo } from './UI/Logo';
-import { PixelIcon, type PixelIconName } from './UI/PixelIcon';
+import { UiIcon, type IconName } from './UI/Icon';
 import { ToolsMenu } from './tools/ToolsMenu';
 
 /** The title of the lab whose devices are on the map; `null` outside labs. */
@@ -35,7 +35,7 @@ function ThemeButton() {
   };
   return (
     <button type="button" onClick={toggle} aria-label="Switch between day and night" title="Day / night" className="btn btn-bar">
-      <PixelIcon name="sun" />
+      <UiIcon name="sun" />
       <span className="hidden xl:inline">Day / night</span>
     </button>
   );
@@ -51,20 +51,20 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
   const openToolPanel = useNetworkStore((state) => state.openToolPanel);
   const title = useLabTitle();
 
-  const view = (id: 'logical' | 'physical', label: string, icon: PixelIconName) => (
+  const view = (id: 'logical' | 'physical', label: string, icon: IconName) => (
     <button type="button" onClick={() => setViewMode(id)} aria-pressed={viewMode === id} aria-label={label} title={label} className="btn btn-bar">
-      <PixelIcon name={icon} />
+      <UiIcon name={icon} />
       <span className="hidden lg:inline">{label}</span>
     </button>
   );
 
   return (
-    <header className="relative z-[4000] flex h-16 shrink-0 items-center gap-1 border-b-4 border-line bg-page px-2 text-fg md:gap-3 md:px-4">
-      <span className="title flex items-center gap-2 text-[28px]">
+    <header className="relative z-[4000] flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 text-fg md:gap-3 md:px-4">
+      <span className="title flex items-center gap-2 text-[22px]">
         <Logo />
-        <span className="hidden sm:inline">NetSim</span>
+        <span className="hidden font-display text-[24px] sm:inline">NetSim</span>
       </span>
-      <h1 className={cn('title min-w-0 truncate text-[22px]', title === null ? 'sr-only' : 'hidden md:block')}>
+      <h1 className={cn('title min-w-0 truncate text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
         {title ?? 'NetSim network simulator'}
       </h1>
       <span className="ml-auto" />
@@ -72,12 +72,12 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
         {view('logical', 'Map', 'map')}
         {view('physical', 'Rack', 'rack')}
         <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="World map of labs" title="World map of labs" className="btn btn-bar">
-          <PixelIcon name="cap" />
+          <UiIcon name="cap" />
           <span className="hidden xl:inline">World map</span>
         </button>
         <ToolsMenu />
         <button type="button" onClick={onOpenKeys} aria-label="Keyboard shortcuts" title="Keyboard shortcuts" className="btn btn-bar">
-          <PixelIcon name="keys" />
+          <UiIcon name="keys" />
           <span className="hidden xl:inline">Keys</span>
         </button>
         <ThemeButton />

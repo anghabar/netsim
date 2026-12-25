@@ -8,7 +8,7 @@ export function EmptyCanvasHint() {
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-6">
       <div className="px max-w-sm p-4 text-[15px] leading-snug">
-        <p className="title mb-2 text-2xl">Start here</p>
+        <p className="title mb-2 text-xl">Start here</p>
         <ol className="list-decimal space-y-1 pl-4">
           <li>Add two PCs and a switch from the dock under the map.</li>
           <li>Click a port on one device, then a port on the other, to cable them.</li>
