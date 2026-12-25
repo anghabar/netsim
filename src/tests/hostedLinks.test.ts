@@ -35,5 +35,6 @@ describe('the links of a hosted copy', () => {
 
   it('leave the zoom buttons off an empty map', () => {
     expect(read('components/UI/SimulatorCanvas.tsx')).toContain('{devices.length > 0 && <Controls');
+    expect(read('components/UI/SimulatorCanvas.tsx')).toContain('{shouldRenderMiniMap && devices.length > 0 && (');
   });
 });

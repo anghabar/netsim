@@ -380,7 +380,7 @@ export function Inspector() {
       <div
         onMouseDown={startDrag}
         className={cn(
-          'flex items-center justify-between p-6 select-none bg-raised border-b border-line',
+          'flex items-center justify-between p-6 [@media(max-height:500px)]:py-2 select-none bg-raised border-b border-line',
           dragging ? 'cursor-grabbing' : 'cursor-grab'
         )}
       >

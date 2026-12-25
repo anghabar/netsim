@@ -214,12 +214,13 @@ export default function SimulatorCanvas({
                     {devices.length === 0 && <EmptyCanvasHint />}
                     <Background variant={BackgroundVariant.Dots} gap={24} size={2} />
 
-                    {/* An empty map has nothing to zoom, and the start card needs the room. */}
-                    {devices.length > 0 && <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} />}
+                    {/* An empty map has nothing to zoom or to overview, and the start card needs the room. On a short screen
+                        the buttons lie in a row, so that none is cut off, and there is no room for the overview. */}
+                    {devices.length > 0 && <Controls className="[@media(max-height:500px)]:!flex-row" onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} />}
 
-                    {shouldRenderMiniMap && (
+                    {shouldRenderMiniMap && devices.length > 0 && (
                         <CanvasMiniMap
-                            className="minimap-custom"
+                            className="minimap-custom [@media(max-height:500px)]:!hidden"
                             nodeComponent={MiniMapNode}
                             pannable
                             zoomable
