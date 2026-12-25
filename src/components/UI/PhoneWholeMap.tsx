@@ -1,5 +1,6 @@
 import { useReactFlow, useStore, useStoreApi } from 'reactflow';
 import { CONTROLS_WIDTH, PHONE_MIN_ZOOM, showsMiniMap, viewportInArea } from '../../utils/canvasFit';
+import { clearHeaders } from '../../utils/mapFit';
 import { markMapMoved, requestMapFit } from '../../utils/mapView';
 import { nodeBounds } from '../../utils/nodeBounds';
 
@@ -23,7 +24,7 @@ export function PhoneWholeMap() {
   if (width === 0 || showsMiniMap(width) || wholeZoom === 0 || wholeZoom >= PHONE_MIN_ZOOM) return null;
 
   // The close view is centred on the device nearest the middle, so it never opens on empty floor.
-  const zoomToDevices = () => {
+  const zoomToDevices = (event: React.MouseEvent<HTMLButtonElement>) => {
     const nodes = getNodes();
     const bounds = nodeBounds(nodes);
     if (bounds === null) return;
@@ -34,13 +35,20 @@ export function PhoneWholeMap() {
     }));
     const distance = (point: { x: number; y: number }) => Math.hypot(point.x - middle.x, point.y - middle.y);
     const centre = centres.reduce((best, point) => (distance(point) < distance(best) ? point : best));
-    const { height } = store.getState();
+    const { height, domNode } = store.getState();
+    const canvas = domNode?.getBoundingClientRect();
+    const button = event.currentTarget.getBoundingClientRect();
     markMapMoved();
-    setViewport({
+    const view = {
       x: (width + CONTROLS_WIDTH) / 2 - centre.x * PHONE_MIN_ZOOM,
       y: height / 2 - centre.y * PHONE_MIN_ZOOM,
       zoom: PHONE_MIN_ZOOM,
-    });
+    };
+    const cards = nodes.map((node) => ({ ...node.position, width: node.width ?? 0, height: node.height ?? 0 }));
+    // This button stays over the map: no device name opens under it.
+    setViewport(canvas
+      ? clearHeaders(view, cards, { x: button.x - canvas.x, y: button.y - canvas.y, width: button.width, height: button.height })
+      : view);
   };
 
   return (

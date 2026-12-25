@@ -3,6 +3,7 @@ import { SettleZoom } from '../canvasZoom';
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
 import { PhoneWholeMap } from './PhoneWholeMap';
+import { useTabSkipsCovered } from '../../hooks/useTabSkipsCovered';
 import { deleteCables } from '../../store/undoableDelete';
 import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { markMapMoved, requestMapFit, setMapDragging } from '../../utils/mapView';
@@ -145,6 +146,8 @@ export default function SimulatorCanvas({
         },
         [reactFlowInstance, handleAddDevice]
     );
+
+    useTabSkipsCovered();
 
     const onEdgesDelete = useCallback((deletedEdges: any[]) => {
         deleteCables(deletedEdges.map(edge => edge.id));

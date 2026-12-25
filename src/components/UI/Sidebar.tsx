@@ -1,3 +1,4 @@
+import { NOTICE_SLOT_ID } from '../../utils/noticeSlot';
 import { useEffect, useRef, useState, type DragEvent, useSyncExternalStore } from 'react';
 import { getActiveLab, subscribeActiveLab } from '../../features/guided-labs/domain/activeLab';
 import { useNetworkStore } from '../../store/useNetworkStore';
@@ -263,6 +264,8 @@ export default function Sidebar(props: SidebarProps) {
         phone && !isCollapsed && 'h-[50vh]',
       )}
     >
+      {/* On a phone notices sit here, in their own room above the bar, so they cover nothing. */}
+      <div id={NOTICE_SLOT_ID} className="shrink-0" />
       {isCollapsed ? (
         <div className="flex h-11 items-center gap-1 px-2 max-md:h-12 max-md:justify-center">
           {sidebarViews.map(({ id, label }) => (

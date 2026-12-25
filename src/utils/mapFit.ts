@@ -38,3 +38,24 @@ export function clearView(
   const clearance = height - Math.min(...covered.map((float) => float.y)) + 8;
   return viewportInArea(bounds, width, height, free, true, clearance) ?? view;
 }
+
+/** The height of the name row of a card, in map units. */
+export const HEADER_HEIGHT = 44;
+
+/** Moves the view down until no name row lies under the floating button. */
+export function clearHeaders(view: View, cards: readonly Box[], button: Box): View {
+  let moved = view;
+  for (let turn = 0; turn <= cards.length; turn += 1) {
+    const covered = cards
+      .map((card) => ({
+        x: card.x * moved.zoom + moved.x,
+        y: card.y * moved.zoom + moved.y,
+        width: card.width * moved.zoom,
+        height: HEADER_HEIGHT * moved.zoom,
+      }))
+      .find((header) => overlaps(header, button));
+    if (!covered) break;
+    moved = { ...moved, y: moved.y + button.y + button.height + 8 - covered.y };
+  }
+  return moved;
+}

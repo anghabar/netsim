@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { noticeSlot } from '../utils/noticeSlot';
 import { toastMs, useUiStore, type ToastAction } from '../store/useUiStore';
 import { X, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { cn } from '../utils/cn';
@@ -93,11 +94,12 @@ export function Toasts() {
 
   if (toasts.length === 0) return null;
 
+  const slot = noticeSlot();
+
   return createPortal(
     <div
       className={cn(
-        'fixed top-[72px] right-3 z-[7000]',
-        'w-[calc(100%-48px)] sm:w-80',
+        slot ? 'w-full p-2' : 'fixed top-[72px] right-3 z-[7000] w-[calc(100%-48px)] sm:w-80',
         'flex flex-col gap-3',
         'pointer-events-none'
       )}
@@ -116,6 +118,6 @@ export function Toasts() {
         </div>
       ))}
     </div>,
-    document.body
+    slot ?? document.body
   );
 }
