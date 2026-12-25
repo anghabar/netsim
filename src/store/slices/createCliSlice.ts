@@ -173,6 +173,14 @@ export const createCliSlice: StateCreator<any, [], [], CliSlice> = (set, get) =>
               });
             }
 
+            // Commands change ports in place, and a card draws a port again only when
+            // it is a new object: without this a shut down port stayed lit.
+            newDevices = newDevices.map((d) =>
+              d.id === newDev.id || result.deviceUpdates?.has(d.id)
+                ? { ...d, ports: d.ports.map((port) => ({ ...port })) }
+                : d,
+            );
+
             // Apply global network logic
             newDevices = cleanDhcpLeases(newDevices);
             const recomputed = recomputeOspf(newDevices, state.cables);

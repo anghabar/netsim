@@ -310,7 +310,7 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
   });
   for (const vlanif of dev.vlanifs ?? []) {
     lines.push('');
-    lines.push(`interface ${vlanif.id}`);
+    lines.push(`interface Vlan${vlanif.vlanId}`);
     if (vlanif.description) lines.push(` description ${vlanif.description}`);
     if (vlanif.ipAddress) lines.push(` ip address ${vlanif.ipAddress} ${mask(vlanif.subnetMask)}`);
     lines.push(vlanif.enabled === false ? ' shutdown' : ' no shutdown');

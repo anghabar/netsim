@@ -32,7 +32,7 @@ export interface CableRoute {
 export const SAME_ROW = 150;
 export const PORT_SIZE = 24;
 /** The lowest a cable between cards side by side runs above them. */
-export const OVER_CARDS = 36;
+export const OVER_CARDS = 24;
 const CORNER = 18;
 const STEPS = 48;
 
@@ -44,7 +44,7 @@ const line = (a: Point, b: Point): Point[] =>
 
 function overTheCards(from: CableEnd, to: CableEnd): CableRoute {
   // A longer cable runs higher, so that it goes around the shorter ones.
-  const lane = Math.min(from.cardTop, to.cardTop) - OVER_CARDS - Math.min(60, Math.abs(to.x - from.x) / 16);
+  const lane = Math.min(from.cardTop, to.cardTop) - OVER_CARDS - Math.min(32, Math.abs(to.x - from.x) / 24);
   const side = to.x >= from.x ? 1 : -1;
   const r = Math.min(CORNER, Math.abs(to.x - from.x) / 2);
   const path = [

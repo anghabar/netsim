@@ -5,6 +5,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { canonicalPortName } from '../../../../../utils/ipv4';
+import { isIosStyle } from '../../../../../utils/viewText';
 
 /** "GigabitEthernet 0/0/1", "gi0/0/1", "g0/0/1" and "GE0/0/1" name the same port. */
 const portKey = (name: string): string => canonicalPortName(name).replace(/^(gi|g)(?=\d)/, 'ge');
@@ -32,7 +33,8 @@ export class InterfaceCommand extends Command {
 
     // Need at least an interface argument
     if (!context.args[1]) {
-      return { valid: false, error: 'Error: Incomplete command. Usage: interface <name|vlanif<id>|eth-trunk <id>|range>' };
+      const names = isIosStyle(context.device) ? 'name|vlan <id>|range' : 'name|vlanif<id>|eth-trunk <id>|range';
+      return { valid: false, error: `Error: Incomplete command. Usage: interface <${names}>` };
     }
 
     return { valid: true };

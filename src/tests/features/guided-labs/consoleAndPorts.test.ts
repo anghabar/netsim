@@ -44,6 +44,15 @@ describe('Cisco style wording', () => {
     }
   });
 
+  it('calls a VLAN interface Vlan in the running configuration and in the usage line', async () => {
+    const built = lab('cli-routing-between-vlans');
+    await solve(built, 'cli-routing-between-vlans');
+    const config = (await typeCommands(built, 'SW1', ['show running-config'])).join('\n');
+    expect(config).toContain('interface Vlan10');
+    expect(config).not.toMatch(/vlanif/i);
+    expect((await typeCommands(built, 'SW1', ['configure terminal', 'interface'])).join('\n')).not.toMatch(/vlanif/i);
+  });
+
   it('names no Huawei mode when a DHCP pool is opened', async () => {
     const built = lab('cli-first-config');
     const lines = await typeCommands(built, 'R1', ['configure terminal', 'ip dhcp pool A']);
