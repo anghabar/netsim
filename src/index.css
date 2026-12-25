@@ -5,6 +5,8 @@
 @import "./styles/pixel.css";
 /* The theme lives in the config file; Tailwind 4 only reads it through this line. */
 @config "../tailwind.config.js";
+/* The grey shades keep readable rules even where no component writes them now. */
+@source inline("text-zinc-{500,600,700,800}");
 @import "./styles/animations.css";
 
 /* ===== BASE STYLES ===== */

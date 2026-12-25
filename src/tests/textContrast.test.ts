@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { preprocessCSS, resolveConfig } from 'vite';
@@ -18,36 +18,27 @@ const luminance = (hex: string): number => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-const contrast = (a: string, b: string): number => {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
-};
-
-function sources(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === 'tests' || name === 'pkg' ? [] : sources(path);
-    return /\.tsx?$/.test(name) ? [readFileSync(path, 'utf8')] : [];
-  });
-}
-
 describe('grey text', () => {
-  // The pixel look replaced most grey classes, so only the shades still written in a component have a rule.
   it('has at least 4.5 to 1 contrast on the dark surfaces', async () => {
     const from = resolve(root, 'src/index.css');
     const css = (await postcss([tailwind()]).process(readFileSync(from, 'utf8'), { from })).css;
-    const written = sources(resolve(root, 'src')).join('\n');
-    for (const shade of [500, 600, 700, 800].filter((s) => written.includes(`text-zinc-${s}`))) {
+    for (const shade of [500, 600, 700, 800]) {
       const rule = new RegExp(`\\.text-zinc-${shade}\\s*\\{\\s*color:\\s*([^;}]+)`).exec(css);
       expect(rule, `text-zinc-${shade}`).not.toBeNull();
       let value = rule![1].trim();
       const variable = /var\((--[\w-]+)/.exec(value);
       if (variable) value = new RegExp(`${variable[1]}:\\s*([^;}]+)`).exec(css)![1].trim();
       expect(value, `text-zinc-${shade}`).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(contrast(value, SURFACE), `text-zinc-${shade}`).toBeGreaterThanOrEqual(4.5);
+      const [light, dark] = [luminance(value), luminance(SURFACE)];
+      expect((light + 0.05) / (dark + 0.05), `text-zinc-${shade}`).toBeGreaterThanOrEqual(4.5);
     }
   }, 30_000);
 });
+
+const contrast = (a: string, b: string): number => {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+};
 
 /** The variables of one theme, with every `var(--x)` followed to its colour. */
 function theme(night: boolean): (name: string) => string {

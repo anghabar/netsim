@@ -326,7 +326,7 @@ export default function Console() {
                 isActive ? 'bg-screen text-straw shadow-[inset_0_4px_0_var(--straw)]' : 'bg-screen-raised text-cream',
               )}
             >
-              <button type="button" className="min-w-0 truncate font-bold" aria-current={isActive || undefined}>
+              <button type="button" className="min-w-0 self-stretch truncate font-bold" aria-current={isActive || undefined}>
                 {dev.hostname}
               </button>
               <button
@@ -406,7 +406,7 @@ export default function Console() {
                       setCopiedIndex(i);
                       setTimeout(() => setCopiedIndex(null), 2000);
                     }}
-                    className="absolute right-0 top-0 bg-screen-raised p-1.5 text-screen-fg opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                    className="absolute right-0 top-0 flex items-center justify-center bg-screen-raised p-1.5 text-screen-fg opacity-0 max-md:h-11 max-md:w-11 focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     <PixelIcon name={copiedIndex === i ? 'check' : 'copy'} />
                   </button>

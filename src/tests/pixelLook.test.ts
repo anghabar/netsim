@@ -83,6 +83,6 @@ describe('the next step of a lab', () => {
 
 describe('the console window', () => {
   it('takes about a third of the screen, between 420 and 600 pixels', () => {
-    expect([390, 1440, 1920, 2560].map(consoleWidth)).toEqual([420, 461, 600, 600]);
+    expect([390, 768, 1440, 1920, 2560].map(consoleWidth)).toEqual([420, 388, 461, 600, 600]);
   });
 });

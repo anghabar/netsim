@@ -74,7 +74,7 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="full" showCloseButton={false}>
       {/* Header */}
-      <div className="flex items-center justify-between -mx-6 -mt-4 px-6 py-4 bg-raised border-b border-line">
+      <div className="flex items-center justify-between -mx-6 -mt-6 px-6 py-4 bg-raised border-b border-line">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-raised border border-line">
             <Keyboard className="w-6 h-6 text-link" aria-hidden="true" />
