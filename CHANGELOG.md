@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
 ### Added
 
 - **A new look**, with a light and a dark theme: flat panels with thin lines, devices drawn as front panels with their sockets, and a map of the guided labs by topic.

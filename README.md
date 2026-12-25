@@ -1,7 +1,7 @@
 # NetSim Community Edition
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0)
-[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg?style=flat-square)](https://github.com/anghabar/netsim/releases)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg?style=flat-square)](https://github.com/anghabar/netsim/releases)
 
 NetSim is an open-source network simulator that runs in your browser: you place
 switches, routers and PCs, type device commands in a console, and follow guided
