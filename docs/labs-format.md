@@ -54,7 +54,7 @@ at the commands the learner typed, so any correct way to reach the goal passes.
 | `level` | `beginner`, `intermediate` or `advanced`. |
 | `setup.devices` | Up to 12; `name` is the host name on the canvas and is unique; `model` is a catalog model (`PC` for hosts). |
 | `setup.links` | Up to 24 cables, `"<device>:<port>"` on both ends. Port names match as written in the console (`GE0/0/1`, `GigabitEthernet 0/0/1`). |
-| `setup.ports` | Initial settings: `ip` with `prefix`, an access `vlan`, a `gateway` (hosts), a port `mode` (`access` or `trunk`) and, for a trunk, `allowedVlans`. |
+| `setup.ports` | Initial settings: `ip` with `prefix`, an access `vlan`, a `gateway` (hosts), a port `mode` (`access` or `trunk`), for a trunk `allowedVlans`, and `enabled`. `enabled` is a boolean; `false` starts the port shut, the same state as `shutdown` on the interface. The default is up. |
 | `setup.vlans` | Optional. VLANs that already exist on a switch: `{ "device", "vlans": [10, 20] }`. For labs that start from a prebuilt (broken) network. |
 | `setup.routes` | Optional. Static routes that already exist: `{ "device", "prefix": "203.0.113.0/24", "nextHop" }`. |
 | `tasks` | Up to 12, in order. Each has up to 6 `hints` (gentle first) and 1 to 16 `criteria`. A task passes when all its criteria pass. |

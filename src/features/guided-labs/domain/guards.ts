@@ -1,4 +1,4 @@
-import { err, isRecord, ok, readArray, readEnum, readNumber, readString, type Result } from '../../../utils/guards';
+import { err, isRecord, ok, readArray, readBoolean, readEnum, readNumber, readString, type Result } from '../../../utils/guards';
 import { parseIpv4 } from '../../../utils/ipv4';
 import { parseIpv6, parsePrefix } from '../../ipv6/domain/address';
 import {
@@ -269,6 +269,11 @@ function parsePortInit(value: unknown): LabPortInit | null {
     const list = vlanList(value, 'allowedVlans');
     if (list === undefined) return null;
     init.allowedVlans = list;
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'enabled')) {
+    const enabled = readBoolean(value, 'enabled');
+    if (enabled === undefined) return null;
+    init.enabled = enabled;
   }
   return init;
 }
