@@ -33,8 +33,14 @@ const SmartEdge = memo(function SmartEdge({
     );
     const { path: edgePath, label } = cableRoute(from, to);
     // Where the name of each interface is written: just outside its card.
-    const nameY = (end: { y: number; cardTop: number }) => (end.y === end.cardTop ? end.y - 7 : end.y + 40);
-    const roomForNames = useStore((state) => state.transform[2] >= 0.75);
+    // Ports side by side are half a step apart: the names of the even ones stand a line further out.
+    const nameY = (end: { y: number; cardTop: number }, port: unknown) => {
+        const out = /[02468]$/.test(String(port)) ? nameSize + 2 : 0;
+        return end.y === end.cardTop ? end.y - 7 - out : end.y + 24 + nameSize + out;
+    };
+    const roomForNames = useStore((state) => state.transform[2] >= 0.6);
+    // In steps, so that a cable is drawn again only when the zoom crosses one.
+    const nameSize = useStore((state) => Math.min(26, Math.max(12, Math.ceil(5.5 / state.transform[2]) * 2)));
     const { x: labelX, y: labelY } = label;
     const { deleteElements } = useReactFlow();
     const removeCable = useNetworkStore(state => state.removeCable);
@@ -78,12 +84,12 @@ const SmartEdge = memo(function SmartEdge({
                 <path d={`M ${labelX - 6},${labelY - 6} l 12,12 M ${labelX + 6},${labelY - 6} l -12,12`} className="net-cable-cross" />
             )}
             {state === 'blocked' && (
-                <text x={labelX} y={labelY - 8} textAnchor="middle" className="net-cable-name">VLAN blocked</text>
+                <text x={labelX} y={labelY - 8} textAnchor="middle" style={{ fontSize: nameSize }} className="net-cable-name">VLAN blocked</text>
             )}
             {(lit || roomForNames) && (
                 <>
-                    <text x={from.x + 5} y={nameY(from)} className="net-cable-name">{data?.sourcePortName}</text>
-                    <text x={to.x + 5} y={nameY(to)} className="net-cable-name">{data?.targetPortName}</text>
+                    <text x={from.x + 5} y={nameY(from, data?.sourcePortName)} style={{ fontSize: nameSize }} className="net-cable-name">{data?.sourcePortName}</text>
+                    <text x={to.x + 5} y={nameY(to, data?.targetPortName)} style={{ fontSize: nameSize }} className="net-cable-name">{data?.targetPortName}</text>
                 </>
             )}
 

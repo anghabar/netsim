@@ -266,7 +266,8 @@ export default function Sidebar(props: SidebarProps) {
         <div className={cn('flex min-h-0', phone ? 'h-full flex-col' : 'items-stretch')}>
           {/* Tabs, filter and the labs button */}
           <div className={cn('flex shrink-0 gap-2 p-2', phone ? 'flex-wrap items-center' : 'w-56 flex-col justify-center border-r border-line')}>
-            <div role="tablist" aria-label="Sidebar sections" className="flex gap-1">
+            <div className="flex min-w-0 items-center gap-1">
+            <div role="tablist" aria-label="Sidebar sections" className="flex flex-1 gap-1">
               {sidebarViews.map(({ id, label }) => (
                 <button
                   key={id}
@@ -285,6 +286,10 @@ export default function Sidebar(props: SidebarProps) {
                 </button>
               ))}
             </div>
+              <button type="button" aria-label="Collapse sidebar" title="Hide the tool dock" onClick={() => setIsCollapsed(true)} className="btn-icon">
+                <UiIcon name="down" />
+              </button>
+            </div>
             {view === 'devices' && (
               <input
                 type="search"
@@ -295,11 +300,6 @@ export default function Sidebar(props: SidebarProps) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             )}
-            <div className="flex items-center gap-1">
-              <button type="button" aria-label="Collapse sidebar" title="Hide the tool dock" onClick={() => setIsCollapsed(true)} className="btn-icon">
-                <UiIcon name="down" />
-              </button>
-            </div>
           </div>
 
           {view === 'quick' ? (

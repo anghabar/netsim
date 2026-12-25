@@ -95,13 +95,13 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   );
 
   const floatingButton = (
-    <NodeToolbar isVisible={smallButton} position={Position.Top} align="end" offset={-1}>
+    <NodeToolbar isVisible={smallButton} position={Position.Right} align={isPC ? 'center' : 'start'} offset={-1}>
       <button
         type="button"
         aria-label={`Open console of ${data.hostname}`}
         title="Open console"
         onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
-        className="flex h-6 w-6 items-center justify-center rounded-t border border-line-strong bg-panel text-fg hover:bg-hover"
+        className="flex h-6 w-6 items-center justify-center rounded-r border border-line-strong bg-panel text-fg hover:bg-hover"
       >
         <UiIcon name="terminal" size={16} />
       </button>
@@ -157,7 +157,9 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         )}
         {poeBadge}
         {data.ospfEnabled && <OspfBadge />}
-        <span className="ml-auto min-w-0 truncate font-mono text-[12px] text-dim">{tier !== 'farthest' && data.model}</span>
+        <span className="ml-auto min-w-0 truncate font-mono text-dim" style={{ fontSize: tier === 'near' ? 13 : tier === 'mid' ? 17 : 24 }}>
+          {tier !== 'farthest' && String(data.model).replace(/^(Huawei|Cisco|MikroTik|Aruba)-/, '')}
+        </span>
         {consoleButton}
         {deleteButton}
       </div>

@@ -17,7 +17,7 @@ type MiniMapNodeProps = {
 export default function MiniMapNode({ x, y, width, height, id, data }: MiniMapNodeProps) {
   const label = String(data?.hostname || id);
   const linked = data?.ports?.some((port: { status?: string }) => port.status === 'up');
-  const fill = data?.isActive ? 'var(--select)' : 'var(--panel)';
+  const fill = data?.isActive ? 'var(--select)' : 'var(--line)';
   const stroke = data?.isActive || data?.ospfEnabled ? 'var(--accent)' : linked ? 'var(--ok)' : 'var(--line-strong)';
   const fontSize = Math.min(height * 0.4, width / (label.length * 0.66 + 0.6));
   return (
