@@ -538,5 +538,5 @@ body:has([data-inspector]) [data-whole-map] {
 /* A phone held sideways, with the device dock open, leaves the map about 170px: four 40px buttons fit. */
 @media (max-height: 500px) {
   .react-flow__panel.react-flow__controls { margin: 1px 8px; }
-  .react-flow .react-flow__controls-button { width: 40px; height: 40px; }
+  .react-flow .react-flow__controls-button { box-sizing: border-box; width: 40px; height: 40px; }
 }
