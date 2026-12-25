@@ -58,7 +58,6 @@ const CISCO_SPELLINGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^spanning-tree\s+mode\s+pvst$/i, 'stp mode stp'],
   [/^spanning-tree\s+mode\s+mst$/i, 'stp mode mstp'],
   [/^no\s+shutdown$/i, 'undo shutdown'],
-  [/^no\s+ip\s+route\s+(?=\d)/i, 'undo ip route-static '],
 ];
 
 /** Short words of the Cisco console, written in full before the lookups below. */

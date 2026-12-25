@@ -68,3 +68,50 @@ export class IosIpRouteCommand extends Command {
     return this.createOutput([], device);
   }
 }
+
+const NO_USAGE = 'Error: Usage: no ip route <network> <mask> <next-hop>';
+
+/** no ip route <network> <mask> <next-hop>: removes one static route. */
+export class IosNoIpRouteCommand extends Command {
+  readonly name = 'no ip route';
+  readonly description = 'Remove static route (IOS syntax)';
+  readonly purpose = 'remove-static-route';
+  readonly vendor = 'cisco';
+  readonly requiredView = ['system-view'];
+
+  canHandle(context: CommandContext): boolean {
+    const { args } = context;
+    return (
+      context.profile.id === 'cisco' &&
+      args[0]?.toLowerCase() === 'no' &&
+      args[1]?.toLowerCase() === 'ip' &&
+      args[2]?.toLowerCase() === 'route'
+    );
+  }
+
+  validate(context: CommandContext): { valid: boolean; error?: string } {
+    const viewCheck = super.validate(context);
+    if (!viewCheck.valid) return viewCheck;
+    const { args } = context;
+    if (args.length !== 6) return { valid: false, error: NO_USAGE };
+    const [, , , net, mask, hop] = args;
+    if (parseIpv4(net) === null || parseIpv4(hop) === null || prefixOf(mask) === null) {
+      return { valid: false, error: NO_USAGE };
+    }
+    return { valid: true };
+  }
+
+  execute(context: CommandContext): CommandResult {
+    const { device, args } = context;
+    const [, , , net, mask, hop] = args;
+    const prefix = prefixOf(mask);
+    const before = device.routingTable ?? [];
+    const after = before.filter(
+      (route) =>
+        !(route.proto === 'Static' && route.destination === net && route.mask === prefix && route.nextHop === hop),
+    );
+    if (after.length === before.length) return this.createError('The route does not exist.');
+    device.routingTable = after;
+    return this.createOutput(['Info: Succeeded.'], device);
+  }
+}

@@ -7,6 +7,7 @@ import { getVendorProfileById, type CliVendorProfileId } from '../../../utils/cl
 import { normalizeCommand } from './formatters.js';
 import type { CommandContext, ICommand } from './commands/base/Command.js';
 import { globalCommandRegistry } from './commands/base/CommandRegistry.js';
+import { typedCommandName } from './typedCommandName.js';
 
 const HELP_VENDORS: readonly CliVendorProfileId[] = ['huawei', 'cisco', 'aruba', 'mikrotik'];
 
@@ -33,18 +34,18 @@ const commandOnVendor = (raw: string, context: CommandContext, vendor: CliVendor
 const equivalentOnDevice = (foreign: ICommand, localVendor: string): Verdict => {
   const local = globalCommandRegistry.getCommandsForVendor(localVendor);
   const sameName = local.filter((command) => command.name === foreign.name);
-  if (sameName.length === 1) return { kind: 'same', name: sameName[0].name };
+  if (sameName.length === 1) return { kind: 'same', name: typedCommandName(sameName[0].name) };
   if (sameName.length > 1) return { kind: 'unsure' };
 
   if (foreign.purpose) {
     const byPurpose = local.filter((command) => command.purpose === foreign.purpose);
-    if (byPurpose.length === 1) return { kind: 'same', name: byPurpose[0].name };
+    if (byPurpose.length === 1) return { kind: 'same', name: typedCommandName(byPurpose[0].name) };
     if (byPurpose.length === 0) return { kind: 'none' };
     return { kind: 'unsure' };
   }
 
   const byDescription = local.filter((command) => command.description === foreign.description);
-  if (byDescription.length === 1) return { kind: 'same', name: byDescription[0].name };
+  if (byDescription.length === 1) return { kind: 'same', name: typedCommandName(byDescription[0].name) };
   return { kind: 'unsure' };
 };
 
