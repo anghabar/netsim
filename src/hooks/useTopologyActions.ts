@@ -82,7 +82,10 @@ export function useTopologyActions() {
 
         addDevice(model.model, position ?? freePosition(devices.map((d) => d.position)));
 
-        addToast(`${model.displayName} added to the topology`, 'success');
+        addToast(`${model.displayName} added to the topology`, 'success', {
+            key: 'device-added',
+            many: (count) => `${count} devices added`,
+        });
     }, [models, devices, role, addDevice, addToast]);
 
     const handleOpenDeviceConsole = useCallback((deviceId: string) => {

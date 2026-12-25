@@ -65,7 +65,7 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
         <Logo />
         <span className="hidden font-display text-[24px] sm:inline">NetSim</span>
       </span>
-      <h1 className={cn('title min-w-0 truncate text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
+      <h1 className={cn('title min-w-0 text-base leading-tight lg:text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
         {title ?? 'NetSim network simulator'}
       </h1>
       <span className="ml-auto" />

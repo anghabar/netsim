@@ -6,6 +6,14 @@ export interface Toast {
   id: string;
   message: string;
   type: ToastType;
+  group?: ToastGroup;
+  count?: number;
+}
+
+/** Notices of one group that follow each other become one that counts them. */
+export interface ToastGroup {
+  key: string;
+  many: (count: number) => string;
 }
 
 interface ActivityEntry {
@@ -19,7 +27,7 @@ interface UiState {
   zCounter: number;
   windowZ: Record<string, number>;
   activityFeed: ActivityEntry[];
-  addToast: (message: string, type?: ToastType) => void;
+  addToast: (message: string, type?: ToastType, group?: ToastGroup) => void;
   removeToast: (id: string) => void;
   bringToFront: (id: string) => number;
   logActivity: (message: string) => void;
@@ -33,9 +41,18 @@ export const useUiStore = create<UiState>((set) => ({
   zCounter: 2000,
   windowZ: {},
   activityFeed: [],
-  addToast: (message, type = 'info') => {
+  // One notice on the screen at a time. An error is not replaced by anything milder.
+  addToast: (message, type = 'info', group) => {
     const id = uuid();
-    set(s => ({ toasts: [...s.toasts, { id, message, type }] }));
+    set(s => {
+      const shown = s.toasts[0];
+      if (shown?.type === 'error' && type !== 'error') return {};
+      if (group && shown?.group?.key === group.key) {
+        const count = (shown.count ?? 1) + 1;
+        return { toasts: [{ id, message: group.many(count), type, group, count }] };
+      }
+      return { toasts: [{ id, message, type, group }] };
+    });
     setTimeout(() => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })), 4000);
   },
   removeToast: (id) => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })),
