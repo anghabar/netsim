@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
+import { preprocessCSS, resolveConfig } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(__dirname, '../..');
@@ -94,4 +95,14 @@ describe('the two themes', () => {
     expect(blocks).toHaveLength(2);
     expect(blocks[0]).toBe(blocks[1]);
   });
+});
+
+describe('the style sheet of the build', () => {
+  // Vite inlines the imports itself and drops one that follows another statement, so Tailwind alone does not show it.
+  it('has the colours, the letters and the shared classes', async () => {
+    const from = resolve(root, 'src/index.css');
+    const config = await resolveConfig({}, 'build', 'production');
+    const { code } = await preprocessCSS(readFileSync(from, 'utf8'), from, config);
+    for (const part of ['--straw:', '@font-face', '.btn-go', '.field']) expect(code, part).toContain(part);
+  }, 30_000);
 });

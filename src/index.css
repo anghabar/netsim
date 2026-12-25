@@ -1,10 +1,11 @@
 @import "tailwindcss";
-/* The theme lives in the config file; Tailwind 4 only reads it through this line. */
-@config "../tailwind.config.js";
-@import "./styles/animations.css";
+/* These stay above @config: the build drops an @import that follows another statement. */
 @import "./styles/fonts.css";
 @import "./styles/variables.css";
 @import "./styles/pixel.css";
+/* The theme lives in the config file; Tailwind 4 only reads it through this line. */
+@config "../tailwind.config.js";
+@import "./styles/animations.css";
 
 /* ===== BASE STYLES ===== */
 @layer base {
