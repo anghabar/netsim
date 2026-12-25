@@ -22,6 +22,19 @@ describe('guided lab search', () => {
     }
   });
 
+  it('holds what the lab files say now', () => {
+    for (const name of labFiles()) {
+      const lab = JSON.parse(readFileSync(join(labsDir, name), 'utf8')) as {
+        id: string; title: string; summary: string; level: string; objectives: string[];
+        tasks: Array<{ title: string; description: string; hints: string[] }>;
+      };
+      const text = [lab.title, lab.summary, lab.level, ...lab.objectives,
+        ...lab.tasks.flatMap((task) => [task.title, task.description, ...task.hints])].join(' ');
+      // A lab file was edited: copy the same change into labSearchIndex.ts.
+      expect(LAB_SEARCH_TEXT[lab.id], name).toBe(text);
+    }
+  });
+
   it('finds every lab by its title, its level and a command from its hints', () => {
     for (const listing of LAB_LISTINGS) {
       expect(labMatchesSearch(listing, listing.title), listing.id).toBe(true);

@@ -57,6 +57,8 @@ interface SimulatorCanvasProps {
     skipOnboarding: () => void;
     handleAddDevice: (id: string, position?: { x: number; y: number }) => void;
     onNodeDoubleClick: (e: any, node: any) => void;
+    /** A click or Enter on a device, also on one already selected. */
+    onPickDevice: (id: string) => void;
 }
 
 export default function SimulatorCanvas({
@@ -64,7 +66,7 @@ export default function SimulatorCanvas({
     shouldRenderMiniMap, showMiniMap, devices,
     /* activeConsoleId, */
     showOnboarding, completeOnboarding, skipOnboarding,
-    handleAddDevice, onNodeDoubleClick
+    handleAddDevice, onNodeDoubleClick, onPickDevice
 }: SimulatorCanvasProps) {
     const { openConsoleIds, activeConsoleId, closeConsole, addCable, devices: storeDevices } = useNetworkStore();
     // Removed automation/replay/flashcards state
@@ -156,6 +158,10 @@ export default function SimulatorCanvas({
     return (
         <div
             className="h-full w-full relative overflow-hidden bg-floor"
+            onKeyDown={(e) => {
+                const target = e.target as HTMLElement;
+                if ((e.key === 'Enter' || e.key === ' ') && target.classList.contains('react-flow__node')) onPickDevice(target.dataset.id as string);
+            }}
             // The minimap moves the map without saying who did it.
             onPointerDownCapture={(e) => { if ((e.target as Element).closest('.react-flow__minimap')) markMapMoved(); }}
             onWheelCapture={(e) => { if ((e.target as Element).closest('.react-flow__minimap')) markMapMoved(); }}
@@ -176,6 +182,7 @@ export default function SimulatorCanvas({
                         setMapDragging(false);
                     }}
                     onEdgeDoubleClick={onEdgeDoubleClick}
+                    onNodeClick={(_event, node) => onPickDevice(node.id)}
                     onNodeDoubleClick={onNodeDoubleClick}
                     onConnect={onConnect}
                     isValidConnection={isValidConnection}

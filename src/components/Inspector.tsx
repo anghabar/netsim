@@ -680,7 +680,7 @@ export function Inspector() {
       <div className="p-3 bg-raised border-t border-line flex justify-end">
         <button type="button" className="btn max-md:min-h-[44px]" onClick={() => deleteDevice(dev.id)}>
           <Trash2 size={16} />
-          Delete device
+          <span className="max-w-[220px] truncate">Delete {dev.hostname}</span>
         </button>
       </div>
     </div>,

@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VRRP is typed and shown as on Huawei VRP: `vrrp vrid 1 virtual-ip` and `vrrp vrid 1 priority`. Saved networks keep their VRRP.
 - The key `I` opens the Inspector of the selected device.
 - On a touch screen, a tap on a line of console output selects it and one button copies it.
-- A device is deleted with "Delete device" in the Inspector; a deleted device or cable can be brought back with "Undo".
+- A device is deleted in the Inspector with a button that names it, such as "Delete SW1"; a deleted device or cable can be brought back with "Undo".
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
 - A command reference in `docs/command-reference.md`, generated from the command registry.

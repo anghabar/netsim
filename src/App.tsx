@@ -1,5 +1,4 @@
 import { applySelection } from './utils/selection';
-import { useUiStore } from './store/useUiStore';
 import { lazy, useEffect, useMemo, Suspense, useCallback, useState } from 'react';
 import 'reactflow/dist/style.css';
 
@@ -23,6 +22,7 @@ import { HotkeysModal } from './components/HotkeysModal';
 import { useSimulatorState } from './hooks/useSimulatorState';
 import { FLOATING_LAYER_ID } from './utils/inspectorLayout';
 import { useTopologyActions } from './hooks/useTopologyActions';
+import { pickDevice } from './utils/pickDevice';
 
 import { Routes, Route, Navigate } from 'react-router-dom';
 
@@ -84,10 +84,7 @@ function Simulator() {
     setSelected((current) => applySelection(current, changes));
     const pick = changes.find((change) => change.type === 'select' && change.selected);
     if (pick && 'id' in pick) {
-      useUiStore.setState({ picked: { id: pick.id as string } });
-      // A port chosen on another device no longer holds the Inspector.
-      const port = useNetworkStore.getState().selectedPort;
-      if (port && port.deviceId !== pick.id) useNetworkStore.setState({ selectedPort: null });
+      pickDevice(pick.id as string);
     }
   }, [moveNodes]);
 
@@ -138,6 +135,7 @@ function Simulator() {
               edges={topologyActions.edges}
               onNodesChange={onNodesChange}
               onEdgeDoubleClick={topologyActions.onEdgeDoubleClick}
+              onPickDevice={pickDevice}
               onNodeDoubleClick={(_event: unknown, node: { id: string }) => topologyActions.handleOpenDeviceConsole(node.id)}
               shouldRenderMiniMap={shouldRenderMiniMap}
               showMiniMap={uiState.showMiniMap}
