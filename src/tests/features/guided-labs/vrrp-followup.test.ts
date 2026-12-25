@@ -66,13 +66,13 @@ describe('VRRP election and VLAN reach', () => {
       'quit',
       'interface vlanif10',
       'ip address 192.0.2.2 24',
-      'vrrp 1 virtual-ip 192.0.2.1',
-      'vrrp 1 priority 120',
+      'vrrp vrid 1 virtual-ip 192.0.2.1',
+      'vrrp vrid 1 priority 120',
       'quit',
       'interface vlanif20',
       'ip address 198.51.100.2 24',
-      'vrrp 1 virtual-ip 198.51.100.1',
-      'vrrp 1 priority 120',
+      'vrrp vrid 1 virtual-ip 198.51.100.1',
+      'vrrp vrid 1 priority 120',
       'return',
     ]);
     await typeCommands(built, 'SW2', [
@@ -84,11 +84,11 @@ describe('VRRP election and VLAN reach', () => {
       'quit',
       'interface vlanif10',
       'ip address 192.0.2.3 24',
-      'vrrp 1 virtual-ip 192.0.2.1',
+      'vrrp vrid 1 virtual-ip 192.0.2.1',
       'quit',
       'interface vlanif20',
       'ip address 198.51.100.3 24',
-      'vrrp 1 virtual-ip 198.51.100.1',
+      'vrrp vrid 1 virtual-ip 198.51.100.1',
       'return',
     ]);
     await typeCommands(built, 'PC1', ['ip set 192.0.2.10 24 192.0.2.1']);
@@ -114,8 +114,8 @@ describe('VRRP election and VLAN reach', () => {
       'quit',
       'interface vlanif10',
       'ip address 192.0.2.4 24',
-      'vrrp 1 virtual-ip 192.0.2.1',
-      'vrrp 1 priority 130',
+      'vrrp vrid 1 virtual-ip 192.0.2.1',
+      'vrrp vrid 1 priority 130',
       'return',
     ]);
     await typeCommands(built, 'SW5', [

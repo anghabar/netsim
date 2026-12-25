@@ -78,7 +78,7 @@
       "description": "The hosts already use 192.0.2.1 and 198.51.100.1 as their gateways. On both switches, put those addresses on VRRP group 1 of the matching VLAN interface. Give SW1 priority 120 and leave SW2 at the default priority, so SW1 is preferred.",
       "hints": [
         "The virtual address is the gateway. It is not the address of either switch. Both switches need the group.",
-        "Example: system-view, then interface vlanif10, then vrrp 1 virtual-ip 192.0.2.1, then vrrp 1 priority 120"
+        "Example: system-view, then interface vlanif10, then vrrp vrid 1 virtual-ip 192.0.2.1, then vrrp vrid 1 priority 120"
       ],
       "criteria": [
         { "type": "vrrp-virtual-ip", "device": "SW1", "vlan": 10, "group": 1, "address": "192.0.2.1", "priority": 120, "label": "SW1 VLAN 10 has VRRP group 1 with 192.0.2.1 and priority 120" },

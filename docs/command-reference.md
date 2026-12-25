@@ -76,7 +76,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `portfast` — Configure PortFast on port Labs: edge-port-protection.
 - `shutdown` — Disable interface Labs: cli-first-config, cli-routing-between-vlans, vrrp-gateway.
 - `switchport trunk allowed vlan` — Set the VLANs a trunk carries Vendor: cisco. Labs: cli-vlans-trunk.
-- `vrrp` — Configure VRRP on VLANIF interface Labs: vrrp-gateway.
+- `vrrp` — Configure VRRP on VLANIF interface: vrrp vrid <id> Labs: vrrp-gateway.
 
 ## bridge-domain
 

@@ -243,7 +243,7 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
   'vrrp-gateway': {
     'carry-vlans': [null, on('SW3', [sys, 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10'])],
     'vlan-interfaces': [null, on('SW1', [sys, 'interface vlanif10', 'ip address 192.0.2.2 24'])],
-    'shared-gateway': [null, on('SW1', [sys, 'interface vlanif10', 'vrrp 1 virtual-ip 192.0.2.1', 'vrrp 1 priority 120'])],
+    'shared-gateway': [null, on('SW1', [sys, 'interface vlanif10', 'vrrp vrid 1 virtual-ip 192.0.2.1', 'vrrp vrid 1 priority 120'])],
     'backup-answers': [null, on('SW3', [sys, 'interface GE0/0/23', 'shutdown'])],
   },
   'cli-access-list': {

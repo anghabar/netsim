@@ -42,13 +42,13 @@ const shareGateway = async (built: ReturnType<typeof buildLab>): Promise<void> =
     'quit',
     'interface vlanif10',
     'ip address 192.0.2.2 24',
-    'vrrp 1 virtual-ip 192.0.2.1',
-    'vrrp 1 priority 120',
+    'vrrp vrid 1 virtual-ip 192.0.2.1',
+    'vrrp vrid 1 priority 120',
     'quit',
     'interface vlanif20',
     'ip address 198.51.100.2 24',
-    'vrrp 1 virtual-ip 198.51.100.1',
-    'vrrp 1 priority 120',
+    'vrrp vrid 1 virtual-ip 198.51.100.1',
+    'vrrp vrid 1 priority 120',
     'return',
   ]);
   await typeCommands(built, 'SW2', [
@@ -60,11 +60,11 @@ const shareGateway = async (built: ReturnType<typeof buildLab>): Promise<void> =
     'quit',
     'interface vlanif10',
     'ip address 192.0.2.3 24',
-    'vrrp 1 virtual-ip 192.0.2.1',
+    'vrrp vrid 1 virtual-ip 192.0.2.1',
     'quit',
     'interface vlanif20',
     'ip address 198.51.100.3 24',
-    'vrrp 1 virtual-ip 198.51.100.1',
+    'vrrp vrid 1 virtual-ip 198.51.100.1',
     'return',
   ]);
 };
@@ -124,12 +124,12 @@ describe('lab: vrrp-gateway', () => {
   it('lets each switch own only the virtual address of the group it masters', async () => {
     const built = buildLab(lab);
     await shareGateway(built);
-    await typeCommands(built, 'SW1', ['system-view', 'interface vlanif10', 'vrrp 2 virtual-ip 192.0.2.254', 'return']);
+    await typeCommands(built, 'SW1', ['system-view', 'interface vlanif10', 'vrrp vrid 2 virtual-ip 192.0.2.254', 'return']);
     await typeCommands(built, 'SW2', [
       'system-view',
       'interface vlanif10',
-      'vrrp 2 virtual-ip 192.0.2.254',
-      'vrrp 2 priority 120',
+      'vrrp vrid 2 virtual-ip 192.0.2.254',
+      'vrrp vrid 2 priority 120',
       'return',
     ]);
     const view = buildNetworkView(built.devices, built.cables);

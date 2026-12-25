@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A button on the empty canvas that opens the first lab.
 - A console command typed in the style of another vendor answers with the matching command.
 - On a phone every network opens as the whole map, with simple cards that show name and kind; "Zoom to devices" goes to the close view.
+- VRRP is typed and shown as on Huawei VRP: `vrrp vrid 1 virtual-ip` and `vrrp vrid 1 priority`. Saved networks keep their VRRP.
 - A device is deleted with "Delete device" in the Inspector; a deleted device or cable can be brought back with "Undo".
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.

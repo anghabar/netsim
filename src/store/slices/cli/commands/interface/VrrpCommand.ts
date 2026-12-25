@@ -1,16 +1,26 @@
 /**
  * VRRP Command - Configure Virtual Router Redundancy Protocol on VLANIF
- * Handles: vrrp <id> virtual-ip <ip>, vrrp <id> priority <prio>,
- *          vrrp <id> timer advertise <sec>, vrrp <id> preempt-mode [timer delay <sec>|disable]
+ * Handles the VRP forms: vrrp vrid <id> virtual-ip <ip>, vrrp vrid <id> priority <prio>,
+ *          vrrp vrid <id> timer advertise <sec>, vrrp vrid <id> preempt-mode [timer delay <sec>|disable]
+ * A Cisco console keeps the form without "vrid", which VRP does not have.
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { VrrpGroup } from '../../../../../types/NetworkTypes.js';
 import { validateIpAddress } from '../../validators/commandValidator.js';
 
+const USAGE = 'vrrp vrid <id>';
+
+/** The words as `vrrp <id> ...`, or null when a VRP console is given no "vrid". */
+function groupWords(context: CommandContext): string[] | null {
+  const { args, device } = context;
+  if (device.vendor === 'Cisco') return args;
+  return args[1]?.toLowerCase() === 'vrid' ? [args[0], ...args.slice(2)] : null;
+}
+
 export class VrrpCommand extends Command {
   readonly name = 'vrrp';
-  readonly description = 'Configure VRRP on VLANIF interface';
+  readonly description = 'Configure VRRP on VLANIF interface: vrrp vrid <id>';
   readonly requiredView = ['interface-view'];
 
   canHandle(context: CommandContext): boolean {
@@ -28,11 +38,12 @@ export class VrrpCommand extends Command {
       return { valid: false, error: 'Error: VRRP can only be configured on VLANIF interfaces.' };
     }
 
-    if (!context.args[1]) {
-      return { valid: false, error: 'Error: vrrp <group-id> <command>' };
+    const args = groupWords(context);
+    if (!args?.[1]) {
+      return { valid: false, error: `Error: ${USAGE} <command>` };
     }
 
-    const groupId = Number.parseInt(context.args[1], 10);
+    const groupId = Number.parseInt(args[1], 10);
     if (Number.isNaN(groupId) || groupId < 1 || groupId > 255) {
       return { valid: false, error: 'Error: Invalid VRRP group ID.' };
     }
@@ -41,7 +52,8 @@ export class VrrpCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const { device, args } = context;
+    const { device } = context;
+    const args = groupWords(context) ?? [];
     const output: string[] = [];
     const ifaceId = device.cliState.currentInterfaceId;
     const groupId = Number.parseInt(args[1], 10);
@@ -71,7 +83,7 @@ export class VrrpCommand extends Command {
         return this.handlePreemptMode(device, idx, groupId, args, output);
 
       default:
-        return this.createError('vrrp <id> virtual-ip <ip> | priority <n> | timer advertise <sec> | preempt-mode [timer delay <sec>|disable]');
+        return this.createError(`${USAGE} virtual-ip <ip> | priority <n> | timer advertise <sec> | preempt-mode [timer delay <sec>|disable]`);
     }
   }
 
@@ -101,11 +113,11 @@ export class VrrpCommand extends Command {
     output: string[]
   ): CommandResult {
     if (!args[3]) {
-      return this.createError('vrrp <id> virtual-ip <ip>');
+      return this.createError(`${USAGE} virtual-ip <ip>`);
     }
     const ipCheck = validateIpAddress(args[3]);
     if (!ipCheck.valid) {
-      return this.createError(ipCheck.error || 'vrrp <id> virtual-ip <ip>');
+      return this.createError(ipCheck.error || `${USAGE} virtual-ip <ip>`);
     }
 
     const grp = this.getOrCreateGroup(device, idx, groupId);
@@ -146,12 +158,12 @@ export class VrrpCommand extends Command {
     output: string[]
   ): CommandResult {
     if (args[3]?.toLowerCase() !== 'advertise' || !args[4]) {
-      return this.createError('vrrp <id> timer advertise <sec>');
+      return this.createError(`${USAGE} timer advertise <sec>`);
     }
 
     const interval = Number.parseInt(args[4], 10);
     if (Number.isNaN(interval) || interval <= 0) {
-      return this.createError('vrrp <id> timer advertise <sec>');
+      return this.createError(`${USAGE} timer advertise <sec>`);
     }
 
     const grp = this.getOrCreateGroup(device, idx, groupId);
@@ -182,7 +194,7 @@ export class VrrpCommand extends Command {
     if (args[3]?.toLowerCase() === 'timer' && args[4]?.toLowerCase() === 'delay' && args[5]) {
       const delay = Number.parseInt(args[5], 10);
       if (Number.isNaN(delay) || delay < 0) {
-        return this.createError('vrrp <id> preempt-mode timer delay <sec>');
+        return this.createError(`${USAGE} preempt-mode timer delay <sec>`);
       }
       grp.preemptDelay = delay;
       if (grp.preemptMode === false) grp.preemptMode = true;

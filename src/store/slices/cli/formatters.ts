@@ -427,8 +427,12 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     if (vlanif.description) out.push(` description ${vlanif.description}`);
     if (vlanif.ipAddress) out.push(address(vlanif.ipAddress, vlanif.subnetMask));
     for (const group of vlanif.vrrp ?? []) {
-      if (group.virtualIp) out.push(` vrrp ${group.id} virtual-ip ${group.virtualIp}`);
-      if (group.priority !== 100) out.push(` vrrp ${group.id} priority ${group.priority}`);
+      const vrid = ` vrrp vrid ${group.id}`;
+      if (group.virtualIp) out.push(`${vrid} virtual-ip ${group.virtualIp}`);
+      if (group.priority !== 100) out.push(`${vrid} priority ${group.priority}`);
+      if (group.preemptMode === false) out.push(`${vrid} preempt-mode disable`);
+      else if (group.preemptDelay) out.push(`${vrid} preempt-mode timer delay ${group.preemptDelay}`);
+      if (group.advertiseInterval && group.advertiseInterval !== 1) out.push(`${vrid} timer advertise ${group.advertiseInterval}`);
     }
     if (vlanif.enabled === false) out.push(' shutdown');
   }
