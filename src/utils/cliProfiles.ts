@@ -447,6 +447,8 @@ export const getVendorProfile = (vendor?: Vendor, model?: SwitchModel): CliVendo
   return rule ? vendorProfiles[rule.id] : vendorProfiles.huawei;
 };
 
+export const getVendorProfileById = (id: CliVendorProfileId): CliVendorProfile => vendorProfiles[id];
+
 export const getVendorHelpLines = (profile: CliVendorProfile, view: CliView): string[] => {
   return profile.help[view] ?? profile.help['user-view'] ?? [];
 };

@@ -7,6 +7,7 @@ import { Command, CommandContext, CommandResult } from '../base/Command.js';
 export class DisplayAclCommand extends Command {
   readonly name = 'display acl';
   readonly description = 'Display ACL rules';
+  readonly purpose = 'acl-list';
   readonly aliases = ['dis acl'];
   readonly vendor = 'huawei';
 

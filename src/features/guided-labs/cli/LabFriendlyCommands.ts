@@ -77,7 +77,8 @@ export class AclRuleAddByPortName extends AclRuleAddCommand {
 export class UndoIpRouteStatic extends Command {
   readonly name = 'undo ip route-static';
   readonly description = 'Delete a static route';
-  readonly vendor = null;
+  readonly purpose = 'remove-static-route';
+  readonly vendor = 'huawei';
   readonly requiredView = ['system-view'];
 
   canHandle(context: CommandContext): boolean {

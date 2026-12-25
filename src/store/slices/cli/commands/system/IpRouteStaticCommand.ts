@@ -18,6 +18,7 @@ const typedPreference = (args: string[]): number | null => {
 export class IpRouteStaticCommand extends Command {
   readonly name = 'ip route-static';
   readonly description = 'Configure static route';
+  readonly purpose = 'static-route';
   readonly requiredView = ['system-view'];
 
   canHandle(context: CommandContext): boolean {

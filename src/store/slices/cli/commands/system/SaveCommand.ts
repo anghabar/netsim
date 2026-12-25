@@ -9,6 +9,7 @@ import { Command, CommandContext, CommandResult } from '../base/Command.js';
 export class SaveCommand extends Command {
   readonly name = 'save';
   readonly description = 'Save device configuration';
+  readonly purpose = 'save-config';
 
   canHandle(context: CommandContext): boolean {
     return context.normalizedCommand.toLowerCase() === 'save';
@@ -83,6 +84,7 @@ export class MotdCommand extends Command {
 export class CopyRunningConfigCommand extends Command {
   readonly name = 'copy running-config startup-config';
   readonly description = 'Copy running configuration to startup (Cisco)';
+  readonly purpose = 'save-config';
   readonly vendor = 'cisco';
 
   canHandle(context: CommandContext): boolean {

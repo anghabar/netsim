@@ -7,6 +7,7 @@ import { Command, CommandContext, CommandResult } from '../base/Command.js';
 export class DisplayVlanCommand extends Command {
   readonly name = 'display vlan';
   readonly description = 'Display VLAN information';
+  readonly purpose = 'vlan-table';
   readonly aliases = ['dis vlan'];
   readonly vendor = 'huawei';
 

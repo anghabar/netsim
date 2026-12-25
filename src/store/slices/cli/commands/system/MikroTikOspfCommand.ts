@@ -239,6 +239,7 @@ export class MikroTikOspfInstancePrintCommand extends Command {
 export class MikroTikOspfNeighborPrintCommand extends Command {
   readonly name = '/routing ospf neighbor print';
   readonly description = 'Display OSPF neighbors (MikroTik RouterOS)';
+  readonly purpose = 'ospf-neighbor-table';
   readonly vendor = 'mikrotik';
 
   canHandle(context: CommandContext): boolean {

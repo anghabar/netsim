@@ -6,6 +6,7 @@ import { NetworkDevice, NetworkCable } from '../../../types/NetworkTypes.js';
 import { getVendorProfile } from '../../../utils/cliProfiles.js';
 import { CommandContext, CommandResult, globalCommandRegistry } from './commands/index.js';
 import { normalizeCommand, getPrompt } from './formatters.js';
+import { vendorCommandHelp } from './vendorCommandHelp.js';
 import { generateUUID } from '../../../utils/common';
 import {
   getNetworkAddress,
@@ -61,7 +62,7 @@ import { LacpModeCommand } from './commands/interface/LacpModeCommand';
 import { VrrpCommand } from './commands/interface/VrrpCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
 import { ArubaIpRouteCommand, ArubaNoIpRouteCommand } from './commands/system/ArubaIpRouteCommand';
-import { IosIpRouteCommand } from './commands/system/IosIpRouteCommand';
+import { IosIpRouteCommand, IosNoIpRouteCommand } from './commands/system/IosIpRouteCommand';
 import { ArubaRouterOspfCommand, ArubaOspfNetworkCommand, ArubaOspfRouterIdCommand } from './commands/system/ArubaOspfCommand';
 import { MikroTikIpRouteAddCommand, MikroTikIpRoutePrintCommand, MikroTikIpRouteRemoveCommand } from './commands/system/MikroTikIpRouteCommand';
 import { MikroTikOspfInstanceAddCommand, MikroTikOspfNetworkAddCommand, MikroTikOspfInstancePrintCommand, MikroTikOspfNeighborPrintCommand, MikroTikOspfInterfaceAddCommand } from './commands/system/MikroTikOspfCommand';
@@ -122,6 +123,7 @@ export function initializeCommandRegistry(): void {
 
     // Register Aruba CX commands
     globalCommandRegistry.register(new IosIpRouteCommand());
+    globalCommandRegistry.register(new IosNoIpRouteCommand());
     globalCommandRegistry.register(new ArubaIpRouteCommand());
     globalCommandRegistry.register(new ArubaNoIpRouteCommand());
     globalCommandRegistry.register(new ArubaRouterOspfCommand());
@@ -253,10 +255,12 @@ export async function executeCliCommand(
   const command = globalCommandRegistry.findCommand(context);
 
   if (!command) {
+    const help = vendorCommandHelp(baseCmdRaw, context);
     return {
       output: [
         `${getPrompt(device)} ${cmdInput}`,
-        `Error: Unrecognized command. Type '?' for help.`
+        `Error: Unrecognized command. Type '?' for help.`,
+        ...(help ? [help] : []),
       ]
     };
   }
