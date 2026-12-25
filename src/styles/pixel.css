@@ -416,6 +416,11 @@
   stroke-width: 6px !important;
 }
 
+/* On a phone the inspector covers the map: its button must not peek out behind it. */
+body:has([data-inspector]) [data-whole-map] {
+  display: none;
+}
+
 /* The dots of the grid. */
 .react-flow__background circle {
   fill: color-mix(in srgb, var(--line-strong) 60%, var(--floor));

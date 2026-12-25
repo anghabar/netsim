@@ -315,6 +315,7 @@ export function Inspector() {
 
   return createPortal(
     <div
+      data-inspector
       data-map-panel
       onMouseDown={focusFront}
       style={{ left, top: box.top, width: box.width, maxHeight: `min(${box.maxHeight}px, calc(100vh - ${box.top}px - var(--dock-h, 0px) - 8px))`, zIndex }}

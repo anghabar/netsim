@@ -42,7 +42,7 @@ export function PhoneWholeMap({ whole, onChange }: PhoneWholeMapProps) {
   };
 
   return (
-    <button type="button" className="btn absolute right-2 top-2 z-[6]" onClick={whole ? showClose : showWhole}>
+    <button type="button" data-whole-map className="btn absolute right-2 top-2 z-[6]" onClick={whole ? showClose : showWhole}>
       {whole ? 'Close view' : 'See whole map'}
     </button>
   );
