@@ -183,6 +183,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
               Check. Progress is kept only in this browser. One star is beginner, two intermediate, three advanced.
             </p>
           </div>
+          <div className="flex min-w-0 flex-wrap items-end gap-3 max-md:w-full">
           <label className="flex min-w-0 flex-col gap-1 font-bold max-md:w-full">
             Search labs
             <input
@@ -206,6 +207,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
               <option value="vrp">{COMMAND_STYLE_LABEL.vrp} only</option>
             </select>
           </label>
+          </div>
         </div>
         {labRunning && <p className="note">A lab is in progress. Finish or reset it to start a guided lab.</p>}
         {notice !== null && (
