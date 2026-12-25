@@ -23,6 +23,7 @@ const addressesOf = (device: NetworkDevice, cables: readonly NetworkCable[], dev
   }
   for (const vlanif of device.vlanifs ?? []) {
     if (!vlanif.ipAddress || vlanif.enabled === false) continue;
+    if (vlanif.vlanId !== 1 && !device.vlans.includes(vlanif.vlanId)) continue;
     addresses.push(vlanif.ipAddress);
   }
   return addresses;
@@ -46,14 +47,16 @@ export function bgpPeerState(
 
   const remote = ownerOf(neighbor.ip, devices, cables);
   if (!remote || remote.id === device.id) return 'Idle';
-  if (!remote.bgpConfig?.enabled) return 'Active';
 
   const view = buildNetworkView(devices, cables);
   if (!view.ipReachable(device, neighbor.ip)) return 'Connect';
 
+  if (!remote.bgpConfig?.enabled) return 'Active';
+
   const localAddresses = addressesOf(device, cables, devices);
   const remotePeer = remote.bgpConfig.neighbors.find((peer) => localAddresses.includes(peer.ip));
   if (!remotePeer) return 'Active';
+  if (!view.ipReachable(remote, remotePeer.ip)) return 'Connect';
   if (remotePeer.remoteAs !== device.bgpConfig.asNumber) return 'Idle';
   if (neighbor.remoteAs !== remote.bgpConfig.asNumber) return 'Idle';
   return 'Established';

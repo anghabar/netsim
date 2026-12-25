@@ -107,4 +107,60 @@ describe('BGP sessions', () => {
     expect(out).toContain('Idle');
     expect(out).not.toContain('Established');
   });
+
+  it('stays Connect when the peer cannot be reached, even if the remote router has no BGP', async () => {
+    const built = await twoRouters();
+    built.cables = [];
+    await typeCommands(built, 'R1', ['bgp 65001', 'peer 192.0.2.2 as-number 65002', 'return']);
+
+    const out = (await typeCommands(built, 'R1', ['display bgp peer'])).join('\n');
+    expect(out).toContain('Connect');
+    expect(out).not.toContain('Active');
+    expect(out).not.toContain('Established');
+  });
+
+  it('does not establish when the remote router peers with a local address it cannot reach', async () => {
+    const built = await twoRouters();
+    const r3 = deviceFactory('Huawei-AR617', { x: 2, y: 0 });
+    r3.hostname = 'R3';
+    const r1 = built.devices.find((device) => device.hostname === 'R1');
+    if (!r1) throw new Error('no R1');
+    built.devices.push(r3);
+    built.cables.push(link(r1, 'GE0/0/1', r3, 'GE0/0/0', 'c2'));
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/1',
+      'ip address 198.51.100.1 255.255.255.0',
+      'quit',
+    ]);
+    await typeCommands(built, 'R1', ['bgp 65001', 'peer 192.0.2.2 as-number 65002', 'return']);
+    await typeCommands(built, 'R2', ['bgp 65002', 'peer 198.51.100.1 as-number 65001', 'return']);
+
+    const out = (await typeCommands(built, 'R1', ['display bgp peer'])).join('\n');
+    expect(out).not.toContain('Established');
+    expect(out).toContain('Peers established : 0');
+  });
+
+  it('does not use a VLAN interface address whose VLAN does not exist', async () => {
+    const sw1 = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const r1 = deviceFactory('Huawei-AR617', { x: 1, y: 0 });
+    sw1.hostname = 'SW1';
+    r1.hostname = 'R1';
+    sw1.vlans = [1];
+    sw1.vlanifs = [{ id: 'vlanif10', vlanId: 10, enabled: true, ipAddress: '192.0.2.2', subnetMask: 24 }];
+    const built = { devices: [sw1, r1], cables: [link(sw1, 'GE0/0/1', r1, 'GE0/0/0', 'c1')] };
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 192.0.2.1 255.255.255.0',
+      'quit',
+      'bgp 65001',
+      'peer 192.0.2.2 as-number 65001',
+      'return',
+    ]);
+
+    const out = (await typeCommands(built, 'R1', ['display bgp peer'])).join('\n');
+    expect(out).toContain('Idle');
+    expect(out).not.toContain('Established');
+  });
 });
