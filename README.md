@@ -83,7 +83,8 @@ There are two today, for the IPv6 lines of its running configuration.
   configuration. It does not run the protocols the way real equipment does. The
   rules are in [docs/labs-format.md](docs/labs-format.md).
 - **The console** accepts a subset of Huawei VRP and Cisco IOS style commands.
-  Each guided lab shows which of the two it uses.
+  Each guided lab shows which of the two it uses. MikroTik and Aruba
+  devices can be placed too, but their consoles accept few commands.
 
 ## Privacy
 

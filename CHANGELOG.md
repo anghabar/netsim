@@ -10,24 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The colours of the interface are back.** Theme colours were not built into the app, so the active tab showed black text on a dark background.
-- Quick topologies: cards no longer overlap, cables keep off the device names, and names stay readable when you zoom out.
-- The node inspector stays on screen, also on a phone, and the rack view keeps all 42 units and their ports inside the frame.
-- The OSPF labs check the area of every advertised network, LANs included, so a LAN that is missing or in the wrong area no longer passes.
-- A wrong OSPF network statement can be removed: `undo network` in Huawei style, `no network ... area` in Cisco style.
-- `display version` and `show version` answer with the NetSim version and the device model, without the software or copyright notice of another company.
-- Routes learned through OSPF are listed by `show ip route` and `display ip routing-table` and counted in the node inspector, which showed 0 routes.
-- The rack view lights a port only when a cable ends on that port.
-- The console banner no longer suggests `display this`, which most devices reject.
-- `show ip route` and `display ip routing-table` list the connected networks of the interfaces that are up, and the Cisco style table uses the usual `[preference/cost] via` form.
-- A shut down port is dark in the rack at both ends of its cable and is reported as down by the interface list.
-- Lab hints work when typed from the prompt the lab opens in.
-- A command typed in the wrong mode answers with what to type first, in the words of that console.
-- MikroTik and Aruba devices are marked "Few commands" in the device list and in their console.
-- Lab texts: VLAN names are kept, IPv6 hints name global configuration mode, and the page description promises only Huawei VRP and Cisco IOS style commands.
 - Lab maps follow the cables: routers on top, switches under them, each PC under the device it is cabled to.
-- The map is fitted into the free space beside the lab panel and the console, and the inspector no longer opens by itself in a lab or covers the console.
+- In a lab, the map is fitted into the space left by the lab panel and the console, and the inspector no longer opens by itself.
 - A port without a cable is shown as unused and no longer raises an alarm.
 - Device names fit their cards, the console button stays large enough when you zoom out, grey text is easier to read, the Tools menu fits a phone and the console no longer breaks words in the middle.
+- Quick topologies: cards no longer overlap, cables keep off the device names, and names stay readable when you zoom out.
+- The node inspector stays on screen, also on a phone, and the rack view keeps all 42 units and their ports inside the frame.
+- In the rack view, a port is lit only when a cable ends on it and both ends of that cable are on.
+- A port that is shut down, or cabled to a shut down port, counts as down. Both interface lists show this and include VLAN interfaces.
+- `show ip route` and `display ip routing-table` list the connected networks of the interfaces that are up and the routes learned through OSPF. The inspector counts them.
+- The OSPF labs check the area of every advertised network, LANs included, so a LAN that is missing or in the wrong area no longer passes.
+- A wrong OSPF network statement can be removed: `undo network` in Huawei style, `no network ... area` in Cisco style.
+- Lab hints work when typed from the prompt the lab opens in.
+- A command typed in the wrong mode answers with what to type first. Cisco style consoles no longer mention Huawei commands or modes.
+- MikroTik and Aruba devices are marked "Few commands" in the device list and in their console.
+- `display version` and `show version` answer with the NetSim version and the device model, without the software or copyright notice of another company.
+- The console banner no longer suggests `display this`, which most devices reject.
+- Lab texts keep VLAN names and name the right mode for IPv6, and the page description promises only Huawei VRP and Cisco IOS style commands.
 
 ## [1.2.0] - 2026-12-24
 
