@@ -15,7 +15,7 @@ version may not be the same as this repository's `main` branch; run it locally
 
 ## What you can practice today
 
-There are 27 guided labs in [`public/labs/`](public/labs/): 19 use Huawei VRP
+There are 28 guided labs in [`public/labs/`](public/labs/): 20 use Huawei VRP
 style commands and 8 use Cisco IOS style commands. A guided lab checks the state
 of the simulated network, not the commands you typed, so any correct way of
 reaching the goal passes. Press Check to see which requirements are met; the lab
@@ -23,7 +23,7 @@ you are working on survives a page reload.
 
 | Topic | Guided labs |
 | :--- | :--- |
-| First steps | First router configuration; hosts in the same and in another network; a switch management address. |
+| First steps | Two PCs and a switch; first router configuration; hosts in the same and in another network; a switch management address. |
 | VLANs and trunks | VLANs on two switches over one trunk; routing between VLANs on a layer 3 switch. |
 | Spanning tree and ports | Root bridge and blocked port; protecting the ports that face users; link aggregation with LACP. |
 | Routing | Static and default routes; a backup static route; OSPF with one area and with two areas. |
