@@ -212,7 +212,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
               Scenario labs
             </h3>
             <p className="text-xs leading-snug text-zinc-400">
-              Older labs that you finish by typing commands in the consoles. Each one loads its topology and shows its steps.
+              Optional older labs. Start with a guided lab above. Each one loads its topology and shows its steps.
             </p>
             <ul className="space-y-2">
               {ALL_LABS.map((scenario) => (

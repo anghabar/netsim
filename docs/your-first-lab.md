@@ -24,7 +24,7 @@ npm install
 npx vitest run src/tests/features/guided-labs
 ```
 
-Expected result: `Test Files 4 passed (4)` and `Tests 115 passed (115)`.
+Expected result: `Test Files 28 passed (28)` and `Tests 387 passed (387)`.
 
 The labs test file plays each lab's solution through the simulated consoles and
 checks that every task passes. Look at it for the first lab:
@@ -41,7 +41,7 @@ solved through the consoles" is the proof that the lab can be solved.
 Open the lab file. It is plain JSON, about 40 KB at most.
 
 ```bash
-cat public/labs/vlans-and-trunks.json
+cat public/labs/two-pcs-one-switch.json
 ```
 
 Each lab has:
@@ -60,14 +60,14 @@ npm run dev
 ```
 
 Open the address it prints (by default `http://localhost:5173`), then open
-**Tools > Guided labs** and start **VLANs and trunking**. The panel shows each
-task with its checks. The console commands that solve it are listed in
+**Tools > Guided labs**, or **Labs** in the side bar, and start **Two PCs and a switch**,
+the first lab of the list. The panel shows each task with its checks. The console commands that solve it are listed in
 `src/tests/features/guided-labs/fixtures.ts` (the `SOLUTIONS` table), so you can
 compare your own answer with them after you have tried.
 
 ## 6. Make your first change
 
-Change a hint in `public/labs/vlans-and-trunks.json`, for example by making the
+Change a hint in `public/labs/two-pcs-one-switch.json`, for example by making the
 first hint of the first task more specific. Then run the format tests, which
 check the lab files, the vendor-neutral wording and the address ranges:
 
@@ -75,9 +75,9 @@ check the lab files, the vendor-neutral wording and the address ranges:
 npx vitest run src/tests/features/guided-labs/format.test.ts
 ```
 
-Expected result: `Tests 51 passed (51)`.
+Expected result: `Tests 106 passed (106)`.
 
-Keep the change, or revert it with `git checkout -- public/labs/vlans-and-trunks.json`.
+Keep the change, or revert it with `git checkout -- public/labs/two-pcs-one-switch.json`.
 
 ## 7. Where to go next
 

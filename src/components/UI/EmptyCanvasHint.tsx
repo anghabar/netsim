@@ -25,6 +25,10 @@ export function EmptyCanvasHint() {
           <li>Open a console with the terminal button on each PC and type ip set 192.0.2.10 24</li>
           <li>Give the second PC ip set 192.0.2.20 24, then type ping 192.0.2.10</li>
         </ol>
+        <p className="mt-3 text-xs leading-snug text-zinc-400">
+          Map shows the canvas. Rack shows the devices in a rack. Tools opens the panels, including Labs. Keys lists
+          the shortcuts. Quick, in the side bar, places a ready-made topology.
+        </p>
         <button
           type="button"
           data-lab={FIRST_GUIDED_LAB_ID}

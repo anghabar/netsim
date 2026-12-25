@@ -17,6 +17,7 @@ const huaweiHelp: VendorHelpMap = {
     'display eth-trunk',
     'display mac-address',
     'ping <ip>',
+    'system-view',
     'return',
     'sysname <name>'
   ],
