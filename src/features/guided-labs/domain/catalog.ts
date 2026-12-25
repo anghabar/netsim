@@ -161,7 +161,7 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     title: 'Troubleshooting: two devices with the same address',
     level: 'beginner',
     minutes: 15,
-    summary: 'Two PCs on one switch cannot talk. Both use the same address. Find the clash and give one PC a free address.',
+    summary: 'Two PCs on one switch cannot talk. Both use the same address. Find the clash and give PC2 the address 192.0.2.12.',
   },
   {
     id: 'same-subnet-hosts',
