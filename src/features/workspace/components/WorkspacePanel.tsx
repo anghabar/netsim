@@ -10,10 +10,8 @@ import type { TopologyFileSource, WorkspaceExportSource } from '../feature.slice
 type Status = { tone: 'ok' | 'error'; text: string } | null;
 type Pending = { kind: 'restore' | 'delete'; id: string } | null;
 
-const BUTTON =
-  'inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[11px] text-zinc-200 hover:bg-white/10 disabled:opacity-40';
-const INPUT =
-  'min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-xs text-white placeholder:text-zinc-600';
+const BUTTON = 'btn';
+const INPUT = 'field min-w-0 flex-1';
 const REVOKE_DELAY_MS = 10000;
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -157,8 +155,8 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4 text-white">
-      <p className="text-[11px] text-zinc-400">
+    <div className="flex flex-col gap-4 text-fg">
+      <p className="text-[13px] text-dim">
         Snapshots are stored only in this browser ({snapshots.length}/{WORKSPACE_LIMITS.maxSnapshots}). Topology files
         can be shared; they do not include console output.
       </p>
@@ -220,7 +218,7 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
         />
       </div>
 
-      <label className="flex items-start gap-2 text-[11px] text-zinc-400">
+      <label className="flex items-start gap-2 text-[13px] text-dim">
         <input
           type="checkbox"
           checked={includeSensitive}
@@ -230,7 +228,7 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
         <span>
           Include secrets in exported files.{' '}
           {includeSensitive ? (
-            <strong className="text-amber-300">
+            <strong className="text-warn">
               Configured passwords (for example BGP neighbour passwords) will be written in clear text.
             </strong>
           ) : (
@@ -242,7 +240,7 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
       <p
         role="status"
         aria-live="polite"
-        className={status?.tone === 'error' ? 'min-h-[1rem] text-xs text-rose-300' : 'min-h-[1rem] text-xs text-emerald-300'}
+        className={status?.tone === 'error' ? 'min-h-[1rem] text-[14px] text-bad' : 'min-h-[1rem] text-[14px] text-ok'}
       >
         {status?.text}
       </p>
@@ -256,23 +254,23 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
         />
       )}
       {skipped > 0 ? (
-        <p className="text-[11px] text-amber-300">
+        <p className="text-[13px] text-warn">
           {plural(skipped, 'stored entry')} failed validation and {skipped === 1 ? 'was' : 'were'} ignored.
         </p>
       ) : null}
 
       <ul className="flex flex-col gap-2">
-        {snapshots.length === 0 ? <li className="text-xs text-zinc-500">No snapshots yet.</li> : null}
+        {snapshots.length === 0 ? <li className="text-[14px] text-dim">No snapshots yet.</li> : null}
         {snapshots.map((snapshot) => (
-          <li key={snapshot.id} className="flex flex-col gap-1 rounded-xl border border-white/10 bg-black/30 p-3">
-            <span className="break-words text-xs font-semibold">{snapshot.name}</span>
-            <span className="text-[10px] text-zinc-500">
+          <li key={snapshot.id} className="flex flex-col gap-1 rounded-xl border border-line bg-raised p-3">
+            <span className="break-words text-[14px] font-semibold">{snapshot.name}</span>
+            <span className="text-[13px] text-dim">
               {formatDate(snapshot.createdAt)} · {plural(snapshot.topology.devices.length, 'device')} ·{' '}
               {plural(snapshot.topology.cables.length, 'cable')}
             </span>
             {pending !== null && pending.id === snapshot.id ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] text-amber-300">
+                <span className="text-[13px] text-warn">
                   {pending.kind === 'restore' ? 'Replace the current topology?' : 'Delete this snapshot?'}
                 </span>
                 <button type="button" className={BUTTON} onClick={confirmPending}>

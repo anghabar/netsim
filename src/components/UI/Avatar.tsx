@@ -22,8 +22,8 @@ export const Avatar: React.FC<AvatarProps> = ({
     className,
 }) => {
     const sizes = {
-        xs: 'w-6 h-6 text-[10px]',
-        sm: 'w-8 h-8 text-xs',
+        xs: 'w-6 h-6 text-[13px]',
+        sm: 'w-8 h-8 text-[14px]',
         md: 'w-10 h-10 text-sm',
         lg: 'w-12 h-12 text-base',
         xl: 'w-16 h-16 text-lg',
@@ -32,33 +32,33 @@ export const Avatar: React.FC<AvatarProps> = ({
     const iconSizes = { xs: 12, sm: 16, md: 20, lg: 24, xl: 32 };
 
     const variants = {
-        cyan: 'from-netsim-cyan to-blue-600',
-        purple: 'from-netsim-purple to-indigo-600',
-        pink: 'from-netsim-pink to-rose-600',
-        premium: 'from-amber-400 via-yellow-500 to-amber-600',
+        cyan: ' ',
+        purple: ' ',
+        pink: ' ',
+        premium: '  ',
     };
 
     const statusColors = {
-        online: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]',
-        offline: 'bg-zinc-500',
-        busy: 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]',
-        away: 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]',
+        online: 'bg-green ',
+        offline: 'bg-mauve',
+        busy: 'bg-red ',
+        away: 'bg-orange ',
     };
 
     const statusSizes = {
-        xs: 'w-1.5 h-1.5 border border-black',
-        sm: 'w-2 h-2 border-2 border-black',
-        md: 'w-2.5 h-2.5 border-2 border-black',
-        lg: 'w-3 h-3 border-2 border-black',
-        xl: 'w-4 h-4 border-2 border-black',
+        xs: 'w-1.5 h-1.5 border border-line',
+        sm: 'w-2 h-2 border-2 border-line',
+        md: 'w-2.5 h-2.5 border-2 border-line',
+        lg: 'w-3 h-3 border-2 border-line',
+        xl: 'w-4 h-4 border-2 border-line',
     };
 
     return (
         <div className={cn('relative inline-flex flex-shrink-0', className)}>
             <div className={cn(
-                'rounded-full flex items-center justify-center overflow-hidden border border-white/20 shadow-lg transition-transform duration-300 hover:scale-110',
+                'rounded-full flex items-center justify-center overflow-hidden border border-line transition-transform duration-300 hover:scale-110',
                 sizes[size],
-                !src && cn('bg-gradient-to-tr text-white font-bold', variants[variant])
+                !src && cn(' text-fg font-bold', variants[variant])
             )}>
                 {src ? (
                     <img

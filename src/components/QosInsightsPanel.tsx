@@ -16,7 +16,7 @@ export function QosInsightsPanel() {
 
   if (!latestEntry) {
     return (
-      <div className="text-[10px] text-zinc-500">
+      <div className="text-[13px] text-dim">
         Nothing new in QoS: run `qos limit`/`qos shape` and generate traffic to see events here.
       </div>
     );
@@ -27,14 +27,14 @@ export function QosInsightsPanel() {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.3em] text-zinc-500">
+      <div className="flex items-center justify-between text-[13px] text-dim">
         <span>QoS Insights</span>
-        <span className="text-[9px] text-zinc-400">{time}</span>
+        <span className="text-[13px] text-dim">{time}</span>
       </div>
-      <div className="rounded-2xl border border-zinc-700 bg-black/30 p-3 space-y-1">
-        <div className="text-[11px] text-white font-semibold">{device.hostname}</div>
-        <div className="text-[10px] text-zinc-400">Port {entry.portName}</div>
-        <div className="text-[11px] text-emerald-300 font-mono tracking-tight">{entry.note || 'No recent events'}</div>
+      <div className="rounded-2xl border border-line bg-raised p-3 space-y-1">
+        <div className="text-[13px] text-fg font-semibold">{device.hostname}</div>
+        <div className="text-[13px] text-dim">Port {entry.portName}</div>
+        <div className="text-[13px] text-ok font-mono ">{entry.note || 'No recent events'}</div>
       </div>
     </div>
   );

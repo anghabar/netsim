@@ -122,39 +122,39 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
       <div>
         <div className="flex justify-between items-center mb-3">
           <div className="flex items-center gap-2">
-            <Database size={18} className="text-accent-400" />
-            <span className="text-sm font-bold text-white">Schema & Storage</span>
+            <Database size={18} className="text-link" />
+            <span className="text-sm font-bold text-fg">Schema & Storage</span>
           </div>
           <button
             onClick={loadStorageData}
-            className={cn('p-1.5 rounded-lg transition-colors', isLoading ? 'text-accent-400' : 'text-zinc-500 hover:text-white')}
+            className={cn('p-1.5 rounded-lg transition-colors', isLoading ? 'text-link' : 'text-dim hover:text-fg')}
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
           </button>
         </div>
 
-        <div className="p-4 bg-white/[0.02] border border-white/5 rounded-xl">
+        <div className="p-4 bg-raised border border-line rounded-xl">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <span className="text-[10px] text-zinc-500 block">Current Schema</span>
-              <span className="text-sm font-bold font-mono text-white">v{SCHEMA_VERSION}</span>
+              <span className="text-[13px] text-dim block">Current Schema</span>
+              <span className="text-sm font-bold font-mono text-fg">v{SCHEMA_VERSION}</span>
             </div>
             <div>
-              <span className="text-[10px] text-zinc-500 block">Minimum</span>
-              <span className="text-sm font-bold font-mono text-white">v{MIN_SUPPORTED_VERSION}</span>
+              <span className="text-[13px] text-dim block">Minimum</span>
+              <span className="text-sm font-bold font-mono text-fg">v{MIN_SUPPORTED_VERSION}</span>
             </div>
           </div>
           {storageStats && (
             <div className="mt-4">
               <div className="flex justify-between mb-1">
-                <span className="text-[10px] font-bold text-zinc-500">LOCALSTORAGE USAGE</span>
-                <span className={cn('text-[10px]', storageStats.usagePercent > 80 ? 'text-red-400' : 'text-zinc-500')}>
+                <span className="text-[13px] font-bold text-dim">LOCALSTORAGE USAGE</span>
+                <span className={cn('text-[13px]', storageStats.usagePercent > 80 ? 'text-bad' : 'text-dim')}>
                   {storageStats.usagePercent.toFixed(1)}%
                 </span>
               </div>
-              <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+              <div className="h-1 bg-raised rounded-full overflow-hidden">
                 <div
-                  className={cn('h-full rounded-full transition-all', storageStats.usagePercent > 80 ? 'bg-red-500' : 'bg-accent-500')}
+                  className={cn('h-full rounded-full transition-all', storageStats.usagePercent > 80 ? 'bg-red' : 'bg-straw text-ink')}
                   style={{ width: `${Math.min(storageStats.usagePercent, 100)}%` }}
                 />
               </div>
@@ -165,10 +165,10 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
 
       {/* Saved Versions List */}
       <div>
-        <span className="text-[10px] font-bold text-zinc-500 tracking-widest block mb-2">SAVED SESSIONS</span>
-        <div className="bg-black/20 rounded-xl border border-white/5 overflow-hidden">
+        <span className="text-[13px] font-bold text-dim block mb-2">SAVED SESSIONS</span>
+        <div className="bg-raised rounded-xl border border-line overflow-hidden">
           {versions.length === 0 ? (
-            <p className="p-4 text-center text-xs text-zinc-500 italic">No local sessions found</p>
+            <p className="p-4 text-center text-[14px] text-dim italic">No local sessions found</p>
           ) : (
             versions.map((v, i) => (
               <button
@@ -176,16 +176,16 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
                 onClick={() => setSelectedKey(v.key)}
                 className={cn(
                   'w-full py-3 px-4 flex items-center gap-3 text-left transition-colors',
-                  i < versions.length - 1 && 'border-b border-white/[0.03]',
-                  selectedKey === v.key ? 'bg-blue-500/10' : 'hover:bg-white/5'
+                  i < versions.length - 1 && 'border-b border-line',
+                  selectedKey === v.key ? 'bg-raised' : 'hover:bg-raised'
                 )}
               >
-                <div className={cn('w-2 h-2 rounded-full', v.version === SCHEMA_VERSION ? 'bg-green-500' : 'bg-amber-500')} />
+                <div className={cn('w-2 h-2 rounded-full', v.version === SCHEMA_VERSION ? 'bg-green' : 'bg-orange')} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-white truncate">{v.key.split('-').pop()}</p>
-                  <p className="text-[10px] font-mono text-zinc-500">v{v.version} • {(v.size / 1024).toFixed(1)} KB</p>
+                  <p className="text-[14px] font-bold text-fg truncate">{v.key.split('-').pop()}</p>
+                  <p className="text-[13px] font-mono text-dim">v{v.version} • {(v.size / 1024).toFixed(1)} KB</p>
                 </div>
-                {v.version < SCHEMA_VERSION && <AlertTriangle size={12} className="text-amber-500 flex-shrink-0" />}
+                {v.version < SCHEMA_VERSION && <AlertTriangle size={12} className="text-warn flex-shrink-0" />}
               </button>
             ))
           )}
@@ -194,8 +194,8 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
 
       {/* Contextual Actions */}
       {selectedKey && selectedVersionData && (
-        <div className="p-4 bg-blue-500/[0.03] border border-blue-500/10 rounded-xl">
-          <span className="text-xs font-bold text-blue-400 block mb-3">VERSION MANAGEMENT</span>
+        <div className="p-4 bg-raised border border-line rounded-xl">
+          <span className="text-[14px] font-bold text-link block mb-3">VERSION MANAGEMENT</span>
           <div className="flex flex-col gap-2">
             {selectedVersionData.version < SCHEMA_VERSION && (
               <Button size="sm" variant="default" onClick={handleMigrateToLatest} className="w-full">
@@ -214,26 +214,26 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
       {/* Backups Section */}
       {backups.length > 0 && (
         <div>
-          <span className="text-[10px] font-bold text-zinc-500 tracking-widest block mb-2">AVAILABLE BACKUPS</span>
+          <span className="text-[13px] font-bold text-dim block mb-2">AVAILABLE BACKUPS</span>
           <div className="flex flex-col gap-2">
             {backups.map(b => (
               <div
                 key={b.key}
-                className="p-3 flex items-center justify-between bg-amber-500/[0.03] border border-amber-500/10 rounded-xl"
+                className="p-3 flex items-center justify-between bg-raised border border-warn rounded-xl"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <Clock size={12} className="text-amber-400 flex-shrink-0" />
-                  <span className="text-[10px] font-semibold text-zinc-300 truncate max-w-[120px]">
+                  <Clock size={12} className="text-warn flex-shrink-0" />
+                  <span className="text-[13px] font-semibold text-fg truncate max-w-[120px]">
                     {b.key.split('-backup-')[1]}
                   </span>
                 </div>
                 <div className="flex gap-1">
                   <Tooltip content="Restore">
-                    <button onClick={() => handleRestoreFromBackup(b.key)} className="p-1.5 rounded hover:bg-amber-500/20 text-amber-500 transition-colors">
+                    <button onClick={() => handleRestoreFromBackup(b.key)} className="p-1.5 rounded hover:bg-raised text-warn transition-colors">
                       <Upload size={12} />
                     </button>
                   </Tooltip>
-                  <button onClick={() => notify('Confirm delete!', 'info')} className="p-1.5 rounded hover:bg-red-500/20 text-red-500 transition-colors">
+                  <button onClick={() => notify('Confirm delete!', 'info')} className="p-1.5 rounded hover:bg-raised text-bad transition-colors">
                     <Trash2 size={12} />
                   </button>
                 </div>
@@ -244,7 +244,7 @@ export function SchemaDiagnosticsPanel({ onNotification }: SchemaDiagnosticsPane
       )}
 
       {/* Action Footer */}
-      <Button variant="ghost" onClick={handleExportData} className="w-full py-3 bg-white/5 hover:bg-white/10">
+      <Button variant="ghost" onClick={handleExportData} className="w-full py-3 bg-raised hover:bg-raised">
         <Download size={16} className="mr-2" />
         Export Security JSON
       </Button>

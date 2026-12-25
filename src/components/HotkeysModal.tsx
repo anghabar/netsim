@@ -59,9 +59,9 @@ function Kbd({ children }: { children: string }) {
       className={cn(
         'inline-flex items-center justify-center',
         'min-w-[24px] h-5 px-1.5',
-        'text-[10px] font-bold font-mono',
-        'bg-black/40 border border-white/10',
-        'rounded text-zinc-300'
+        'text-[13px] font-bold font-mono',
+        'bg-raised border border-line',
+        'rounded text-fg'
       )}
     >
       {children}
@@ -74,21 +74,21 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="full" showCloseButton={false}>
       {/* Header */}
-      <div className="flex items-center justify-between -mx-6 -mt-4 px-6 py-4 bg-white/[0.02] border-b border-white/5">
+      <div className="flex items-center justify-between -mx-6 -mt-4 px-6 py-4 bg-raised border-b border-line">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-accent-500/10 border border-accent-500/20 rounded-xl">
-            <Keyboard className="w-6 h-6 text-accent-400" aria-hidden="true" />
+          <div className="p-3 bg-raised border border-line rounded-xl">
+            <Keyboard className="w-6 h-6 text-link" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Keyboard shortcuts</h2>
-            <p className="text-xs text-zinc-500">Quick keys for the canvas and the console</p>
+            <h2 className="text-lg font-bold text-fg">Keyboard shortcuts</h2>
+            <p className="text-[14px] text-dim">Quick keys for the canvas and the console</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close keyboard shortcuts"
-          className="p-2 rounded-lg text-zinc-500 hover:text-white hover:bg-white/5 transition-colors"
+          className="p-2 rounded-lg text-dim hover:text-fg hover:bg-raised transition-colors"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -98,7 +98,7 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6">
         {hotkeyGroups.map((group) => (
           <div key={group.title}>
-            <h3 className="text-xs font-bold uppercase tracking-widest text-accent-400 mb-3">
+            <h3 className="text-[14px] font-bold text-link mb-3">
               {group.title}
             </h3>
             <div className="space-y-2">
@@ -108,15 +108,15 @@ export function HotkeysModal({ isOpen, onClose }: HotkeysModalProps) {
                   className={cn(
                     'flex items-center justify-between gap-4',
                     'px-3 py-2 rounded-lg',
-                    'bg-white/[0.03] border border-white/[0.03]'
+                    'bg-raised border border-line'
                   )}
                 >
-                  <span className="text-xs font-medium text-zinc-400">{sh.description}</span>
+                  <span className="text-[14px] font-medium text-dim">{sh.description}</span>
                   <div className="flex items-center gap-1 shrink-0">
                     {sh.keys.map((k, j) => (
                       <span key={j} className="flex items-center">
                         <Kbd>{k}</Kbd>
-                        {j < sh.keys.length - 1 && <span className="mx-1 text-zinc-600 text-[10px]">+</span>}
+                        {j < sh.keys.length - 1 && <span className="mx-1 text-dim text-[13px]">+</span>}
                       </span>
                     ))}
                   </div>

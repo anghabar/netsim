@@ -8,7 +8,7 @@ import { nextInCycle } from './domain/focusCycle';
 
 type View = { kind: 'none' } | { kind: 'error'; message: string } | { kind: 'ask'; pending: PendingLink };
 
-const BUTTON = 'rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-50';
+const BUTTON = 'btn';
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
@@ -93,13 +93,13 @@ export function ShareLinkGate() {
   };
 
   return (
-    <div className="fixed inset-0 z-[6000] flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-[6000] flex items-center justify-center bg-raised p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-link-title"
         ref={dialog}
-        className="w-full max-w-sm space-y-3 rounded-2xl border border-white/10 bg-[#0b0c0d] p-5 text-white shadow-2xl"
+        className="w-full max-w-sm space-y-3 rounded-2xl border border-line bg-panel p-5 text-fg "
       >
         <h2 id="share-link-title" className="text-sm font-bold">
           {view.kind === 'error'
@@ -110,19 +110,19 @@ export function ShareLinkGate() {
         </h2>
 
         {view.kind === 'error' ? (
-          <p role="alert" className="text-xs text-rose-300">
+          <p role="alert" className="text-[14px] text-bad">
             {view.message}
           </p>
         ) : (
           <>
-            <p className="text-xs text-zinc-300">
+            <p className="text-[14px] text-fg">
               It has {plural(view.pending.topology.devices.length, 'device')} and{' '}
               {plural(view.pending.topology.cables.length, 'link')}.
               {view.pending.lab === null && ' It was made by whoever sent you the link: check it as you would any file.'}
             </p>
-            {labRunning && <p className="text-xs text-amber-200">{LAB_RUNNING_MESSAGE}</p>}
+            {labRunning && <p className="text-[14px] text-warn">{LAB_RUNNING_MESSAGE}</p>}
             {!labRunning && deviceCount > 0 && (
-              <p className="text-xs text-amber-200">
+              <p className="text-[14px] text-warn">
                 It replaces the {plural(deviceCount, 'device')} on your canvas.
               </p>
             )}

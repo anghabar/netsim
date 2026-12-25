@@ -306,8 +306,8 @@ export function Inspector() {
         style={{ right, bottom }}
         className={cn(
           'fixed z-[1000]',
-          'flex items-center gap-2 px-4 py-2 rounded-2xl shadow-neon-cyan',
-          'bg-netsim-cyan text-black text-xs font-black uppercase tracking-widest transition-colors hover:bg-white'
+          'flex items-center gap-2 px-4 py-2 rounded-2xl ',
+          'bg-straw text-ink text-ink text-[14px] font-bold transition-colors hover:bg-raised'
         )}
       >
         <Settings2 size={16} />
@@ -324,39 +324,39 @@ export function Inspector() {
       style={{ left, top: box.top, width: box.width, maxHeight: box.maxHeight, zIndex }}
       className={cn(
         'fixed w-[360px] max-w-[calc(100vw-16px)] rounded-[2.5rem] flex flex-col overflow-hidden transition-shadow duration-500',
-        'glass-panel-dark border border-white/[0.08] shadow-[0_30px_60px_rgba(0,0,0,0.6)]',
-        dragging && "shadow-neon-cyan/20 ring-1 ring-netsim-cyan/30"
+        'glass-panel-dark border border-line ',
+        dragging && " ring-1 ring-[var(--focus)]"
       )}
     >
       {/* HEADER / DRAG HANDLE */}
       <div
         onMouseDown={startDrag}
         className={cn(
-          'flex items-center justify-between p-6 select-none bg-white/[0.02] border-b border-white/[0.05]',
+          'flex items-center justify-between p-6 select-none bg-raised border-b border-line',
           dragging ? 'cursor-grabbing' : 'cursor-grab'
         )}
       >
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-netsim-cyan/10 flex items-center justify-center border border-netsim-cyan/20">
-            <Settings2 size={16} className="text-netsim-cyan" />
+          <div className="w-8 h-8 rounded-xl bg-raised flex items-center justify-center border border-line">
+            <Settings2 size={16} className="text-link" />
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Node Inspector</span>
-            <span className="text-xs font-bold text-white truncate max-w-[150px]">{dev.hostname}</span>
+            <span className="text-[13px] font-bold text-dim">Node Inspector</span>
+            <span className="text-[14px] font-bold text-fg truncate max-w-[150px]">{dev.hostname}</span>
           </div>
         </div>
         <div className="flex gap-2">
           <Tooltip content="Dock Left">
-            <button onClick={() => dock('left')} onMouseDown={e => e.stopPropagation()} className="p-2 rounded-xl hover:bg-white/5 text-zinc-500 hover:text-white transition-all">
+            <button onClick={() => dock('left')} onMouseDown={e => e.stopPropagation()} className="p-2 rounded-xl hover:bg-raised text-dim hover:text-fg transition-all">
               <ChevronLeft size={16} />
             </button>
           </Tooltip>
           <Tooltip content="Dock Right">
-            <button onClick={() => dock('right')} onMouseDown={e => e.stopPropagation()} className="p-2 rounded-xl hover:bg-white/5 text-zinc-500 hover:text-white transition-all">
+            <button onClick={() => dock('right')} onMouseDown={e => e.stopPropagation()} className="p-2 rounded-xl hover:bg-raised text-dim hover:text-fg transition-all">
               <ChevronRight size={16} />
             </button>
           </Tooltip>
-          <button onClick={(e) => { e.stopPropagation(); setClosed(true); setAsked(false); }} aria-label="Close inspector" className="p-2 rounded-xl hover:bg-rose-500/10 text-zinc-500 hover:text-rose-400 transition-all">
+          <button onClick={(e) => { e.stopPropagation(); setClosed(true); setAsked(false); }} aria-label="Close inspector" className="p-2 rounded-xl hover:bg-raised text-dim hover:text-bad transition-all">
             <X size={16} />
           </button>
         </div>
@@ -364,24 +364,24 @@ export function Inspector() {
 
       {/* Tabs Switcher */}
       <div className="px-6 pt-4">
-        <div className="flex p-1 bg-black/40 rounded-2xl border border-white/[0.05]">
+        <div className="flex p-1 bg-raised rounded-2xl border border-line">
           <button
             onClick={() => setActiveTab('status')}
-            className={cn("flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all", activeTab === 'status' ? "bg-netsim-cyan text-black shadow-lg" : "text-zinc-500 hover:text-zinc-300")}
+            className={cn("flex-1 py-2 text-[13px] font-bold rounded-xl transition-all", activeTab === 'status' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
           >
             Status
           </button>
           {kind === 'port' && (
             <button
               onClick={() => setActiveTab('config')}
-              className={cn("flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all", activeTab === 'config' ? "bg-netsim-cyan text-black shadow-lg" : "text-zinc-500 hover:text-zinc-300")}
+              className={cn("flex-1 py-2 text-[13px] font-bold rounded-xl transition-all", activeTab === 'config' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
             >
               Config
             </button>
           )}
           <button
             onClick={() => setActiveTab('system')}
-            className={cn("flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all", activeTab === 'system' ? "bg-netsim-cyan text-black shadow-lg" : "text-zinc-500 hover:text-zinc-300")}
+            className={cn("flex-1 py-2 text-[13px] font-bold rounded-xl transition-all", activeTab === 'system' ? "bg-straw text-ink text-ink " : "text-dim hover:text-fg")}
           >
             Core
           </button>
@@ -394,42 +394,42 @@ export function Inspector() {
           <div className="space-y-6 animate-fade-in-up">
             {/* Health Overview */}
             <div className={cn('grid gap-3', portCounters.down > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
-              <div className="p-4 glass-card border-emerald-500/20 bg-emerald-500/5 rounded-3xl text-center">
-                <p className="text-3xl font-black text-white">{portCounters.up}</p>
+              <div className="p-4 glass-card border-ok bg-raised rounded-3xl text-center">
+                <p className="text-3xl font-bold text-fg">{portCounters.up}</p>
                 <Badge variant="success" size="sm" className="bg-transparent border-none">PORTS UP</Badge>
               </div>
               {portCounters.down > 0 && (
-                <div className="p-4 glass-card border-rose-500/20 bg-rose-500/5 rounded-3xl text-center">
-                  <p className="text-3xl font-black text-white">{portCounters.down}</p>
+                <div className="p-4 glass-card border-bad bg-raised rounded-3xl text-center">
+                  <p className="text-3xl font-bold text-fg">{portCounters.down}</p>
                   <Badge variant="danger" size="sm" className="bg-transparent border-none">DOWN</Badge>
                 </div>
               )}
-              <div className="p-4 glass-card border-white/10 rounded-3xl text-center">
-                <p className="text-3xl font-black text-white">{portCounters.unused}</p>
+              <div className="p-4 glass-card border-line rounded-3xl text-center">
+                <p className="text-3xl font-bold text-fg">{portCounters.unused}</p>
                 <Badge variant="default" size="sm" className="bg-transparent border-none">UNUSED</Badge>
               </div>
             </div>
 
             <div className="space-y-2">
               <div className="flex justify-between items-end mb-1">
-                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Ports in use</span>
-                <span className="text-xs font-bold text-white">{Math.round((portCounters.up / (portCounters.total || 1)) * 100)}%</span>
+                <span className="text-[13px] font-bold text-dim  ">Ports in use</span>
+                <span className="text-[14px] font-bold text-fg">{Math.round((portCounters.up / (portCounters.total || 1)) * 100)}%</span>
               </div>
               <Progress value={portCounters.up} max={portCounters.total || 1} size="md" variant="cyan" animated />
             </div>
 
             {/* Port Quick Monitor */}
             <div className="space-y-4">
-              <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block border-b border-white/5 pb-2">First 8 ports</span>
+              <span className="text-[13px] font-bold text-dim block border-b border-line pb-2">First 8 ports</span>
               <div className="space-y-1">
                 {portCounters.rows.map(p => (
-                  <div key={p.name} className="flex items-center justify-between p-2 rounded-xl hover:bg-white/[0.03] transition-colors border border-transparent hover:border-white/[0.05] group">
+                  <div key={p.name} className="flex items-center justify-between p-2 rounded-xl hover:bg-raised transition-colors border border-transparent hover:border-line group">
                     <div className="flex items-center gap-3">
-                      <div className={cn("w-2 h-2 rounded-full", p.state === 'up' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : p.state === 'down' ? "bg-rose-500" : "bg-zinc-600")} />
-                      <span className="text-[11px] font-mono font-bold text-zinc-300 group-hover:text-white transition-colors">{p.name.replace('GigabitEthernet', 'GE')}</span>
+                      <div className={cn("w-2 h-2 rounded-full", p.state === 'up' ? "bg-green " : p.state === 'down' ? "bg-red" : "bg-mauve")} />
+                      <span className="text-[13px] font-mono font-bold text-fg group-hover:text-fg transition-colors">{p.name.replace('GigabitEthernet', 'GE')}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-black text-zinc-600 uppercase tracking-tighter">{p.mode}</span>
+                      <span className="text-[13px] font-bold text-dim  ">{p.mode}</span>
                       <Badge variant={p.state === 'up' ? 'cyan' : p.state === 'down' ? 'danger' : 'default'} size="sm" className="px-1.5 py-0 min-w-[40px] text-center">
                         {p.state.toUpperCase()}
                       </Badge>
@@ -440,18 +440,18 @@ export function Inspector() {
             </div>
 
             {/* Routing / Protocol Info */}
-            <div className="space-y-3 p-4 glass-card bg-netsim-purple/5 border-netsim-purple/20 rounded-3xl">
-              <span className="text-[10px] font-black text-netsim-purple uppercase tracking-widest flex items-center gap-2">
+            <div className="space-y-3 p-4 glass-card bg-raised border-line rounded-3xl">
+              <span className="text-[13px] font-bold text-link flex items-center gap-2">
                 <ShieldCheck size={12} /> Routing status
               </span>
               <div className="grid grid-cols-2 gap-4 pt-1">
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-bold text-zinc-500 uppercase">OSPF</span>
-                  <span className="text-sm font-black text-white">{dev.ospfEnabled ? 'Running' : 'Not running'}</span>
+                  <span className="text-[13px] font-bold text-dim ">OSPF</span>
+                  <span className="text-sm font-bold text-fg">{dev.ospfEnabled ? 'Running' : 'Not running'}</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-bold text-zinc-500 uppercase">Route Entries</span>
-                  <span className="text-sm font-black text-white">{routeCount} {routeCount === 1 ? 'Route' : 'Routes'}</span>
+                  <span className="text-[13px] font-bold text-dim ">Route Entries</span>
+                  <span className="text-sm font-bold text-fg">{routeCount} {routeCount === 1 ? 'Route' : 'Routes'}</span>
                 </div>
               </div>
             </div>
@@ -460,14 +460,14 @@ export function Inspector() {
 
         {activeTab === 'config' && kind === 'port' && port && (
           <div className="space-y-6 animate-fade-in-up">
-            <div className="flex justify-between items-center p-4 glass-panel bg-white/[0.02] rounded-3xl border-white/[0.05]">
+            <div className="flex justify-between items-center p-4 glass-panel bg-raised rounded-3xl border-line">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center">
-                  <Monitor size={20} className="text-netsim-cyan" />
+                <div className="w-10 h-10 rounded-2xl bg-raised border border-line flex items-center justify-center">
+                  <Monitor size={20} className="text-link" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-zinc-500 uppercase tracking-tighter">Physical Interface</span>
-                  <span className="text-sm font-black text-white">{port.name}</span>
+                  <span className="text-[13px] font-bold text-dim  ">Physical Interface</span>
+                  <span className="text-sm font-bold text-fg">{port.name}</span>
                 </div>
               </div>
               <Badge variant={portWire === 'up' ? 'success' : portWire === 'down' ? 'danger' : 'default'} dot glow>{portWire.toUpperCase()}</Badge>
@@ -484,11 +484,11 @@ export function Inspector() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-zinc-500 uppercase ml-1">Switching Mode</label>
+                  <label className="text-[13px] font-bold text-dim ml-1">Switching Mode</label>
                   <select
                     value={form.mode}
                     onChange={e => setForm(f => ({ ...f, mode: e.target.value as PortMode }))}
-                    className="w-full bg-black/40 border border-white/[0.08] rounded-2xl px-4 py-3 text-xs font-bold text-white focus:border-netsim-cyan/50 focus:outline-none transition-all"
+                    className="w-full bg-raised border border-line rounded-2xl px-4 py-3 text-[14px] font-bold text-fg focus:border-line focus:outline-none transition-all"
                   >
                     <option value="access">Access</option>
                     <option value="trunk">Trunk</option>
@@ -514,10 +514,10 @@ export function Inspector() {
                 />
               </div>
 
-              <div className="flex items-center justify-between p-4 glass-card bg-netsim-cyan/5 border-netsim-cyan/20 rounded-3xl">
+              <div className="flex items-center justify-between p-4 glass-card bg-raised border-line rounded-3xl">
                 <div className="flex flex-col">
-                  <span className="text-xs font-bold text-white">Admin Status</span>
-                  <span className="text-[9px] font-bold text-zinc-500 uppercase">Enable/Disable physical link</span>
+                  <span className="text-[14px] font-bold text-fg">Admin Status</span>
+                  <span className="text-[13px] font-bold text-dim ">Enable/Disable physical link</span>
                 </div>
                 <Toggle
                   checked={form.enabled}
@@ -527,11 +527,11 @@ export function Inspector() {
               </div>
 
               {/* Port Security Segment */}
-              <div className="p-5 glass-card bg-black/40 border-white/[0.05] rounded-[2rem] space-y-4">
+              <div className="p-5 glass-card bg-raised border-line rounded-[2rem] space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck size={16} className={form.portSecurityEnabled ? "text-emerald-500" : "text-zinc-600"} />
-                    <span className="text-[11px] font-black text-white uppercase tracking-widest">Port Security</span>
+                    <ShieldCheck size={16} className={form.portSecurityEnabled ? "text-ok" : "text-dim"} />
+                    <span className="text-[13px] font-bold text-fg  ">Port Security</span>
                   </div>
                   <Toggle checked={form.portSecurityEnabled} onChange={c => setForm(f => ({ ...f, portSecurityEnabled: c }))} size="sm" />
                 </div>
@@ -539,14 +539,14 @@ export function Inspector() {
                 {form.portSecurityEnabled && (
                   <div className="space-y-4 pt-2 animate-scale-in">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-zinc-400">Apply MAC Sticky</span>
+                      <span className="text-[13px] font-bold text-dim">Apply MAC Sticky</span>
                       <Toggle checked={form.sticky} onChange={c => setForm(f => ({ ...f, sticky: c }))} size="sm" variant="purple" />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <Input label="Max MACs" type="number" value={form.maxMacs} onChange={(e: any) => setForm((f: any) => ({ ...f, maxMacs: parseInt(e.target.value) || 1 }))} size="sm" />
                       <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold text-zinc-500 ml-1">Violation</label>
-                        <select value={form.shutdownOnViolation ? 'shutdown' : 'protect'} onChange={e => setForm(f => ({ ...f, shutdownOnViolation: e.target.value === 'shutdown' }))} className="w-full bg-black/20 border border-white/5 rounded-xl px-3 py-2 text-[11px] font-bold text-white focus:outline-none">
+                        <label className="text-[13px] font-bold text-dim ml-1">Violation</label>
+                        <select value={form.shutdownOnViolation ? 'shutdown' : 'protect'} onChange={e => setForm(f => ({ ...f, shutdownOnViolation: e.target.value === 'shutdown' }))} className="w-full bg-raised border border-line rounded-xl px-3 py-2 text-[13px] font-bold text-fg focus:outline-none">
                           <option value="shutdown">Shutdown</option>
                           <option value="protect">Protect</option>
                         </select>
@@ -557,7 +557,7 @@ export function Inspector() {
               </div>
 
               <div className="flex gap-3 pt-4 sticky bottom-0 bg-transparent">
-                <Button variant="premium" onClick={handleSave} className="flex-1 rounded-2xl shadow-neon-cyan">
+                <Button variant="premium" onClick={handleSave} className="flex-1 rounded-2xl ">
                   <Save size={16} className="mr-2" />
                   DEPLOY CONFIG
                 </Button>
@@ -574,17 +574,17 @@ export function Inspector() {
         {activeTab === 'system' && (
           <div className="space-y-6 animate-fade-in-up">
             {/* Node Identity Card */}
-            <div className="p-5 glass-panel bg-gradient-to-br from-netsim-cyan/5 to-netsim-purple/5 border-white/10 rounded-[2.5rem] relative overflow-hidden">
-              <div className="absolute top-[-10%] right-[-10%] w-32 h-32 bg-netsim-cyan/10 blur-[50px] rounded-full" />
+            <div className="p-5 glass-panel border-line rounded-[2.5rem] relative overflow-hidden">
+              <div className="absolute top-[-10%] right-[-10%] w-32 h-32 bg-raised blur-[50px] rounded-full" />
               <div className="relative z-10 flex flex-col gap-3">
                 <div className="flex justify-between items-start">
-                  <Badge variant="cyan" glow size="lg" className="font-black">{dev.vendor.toUpperCase()}</Badge>
-                  <span className="text-[10px] font-black text-zinc-600">ID: {dev.id.slice(0, 8)}</span>
+                  <Badge variant="cyan" glow size="lg" className="font-bold">{dev.vendor.toUpperCase()}</Badge>
+                  <span className="text-[13px] font-bold text-dim">ID: {dev.id.slice(0, 8)}</span>
                 </div>
-                <h3 className="text-xl font-black text-white tracking-tight leading-tight">{dev.hostname}</h3>
+                <h3 className="text-xl font-bold text-fg leading-tight">{dev.hostname}</h3>
                 <div className="flex flex-wrap gap-2">
-                  <Badge variant="default" size="sm" className="bg-white/5 border-white/10">SW v2.5.0</Badge>
-                  <Badge variant="default" size="sm" className="bg-white/5 border-white/10">{dev.model}</Badge>
+                  <Badge variant="default" size="sm" className="bg-raised border-line">SW v2.5.0</Badge>
+                  <Badge variant="default" size="sm" className="bg-raised border-line">{dev.model}</Badge>
                 </div>
               </div>
             </div>
@@ -592,13 +592,13 @@ export function Inspector() {
             {/* Containerlab Integration */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 px-2">
-                <Box size={14} className="text-netsim-cyan" />
-                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Containerlab Mapping</span>
+                <Box size={14} className="text-link" />
+                <span className="text-[13px] font-bold text-dim  ">Containerlab Mapping</span>
               </div>
-              <div className="p-5 glass-card bg-black/40 border-white/[0.05] rounded-[2rem] space-y-4">
+              <div className="p-5 glass-card bg-raised border-line rounded-[2rem] space-y-4">
                 <Input label="Clab Kind" value={deviceForm.clabKind} onChange={(e: any) => setDeviceForm((f: any) => ({ ...f, clabKind: e.target.value }))} placeholder="e.g. ceos, huawei_vrp" />
                 <Input label="Registry Image" value={deviceForm.clabImage} onChange={(e: any) => setDeviceForm((f: any) => ({ ...f, clabImage: e.target.value }))} placeholder="vendor/image:tag" />
-                <Button variant="outline" onClick={handleSaveDevice} className="w-full rounded-2xl border-white/[0.08] hover:bg-white/5">
+                <Button variant="outline" onClick={handleSaveDevice} className="w-full rounded-2xl border-line hover:bg-raised">
                   Update Engine Mapping
                 </Button>
               </div>
@@ -607,14 +607,14 @@ export function Inspector() {
             {/* Running Config Preview */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 px-2">
-                <Terminal size={14} className="text-emerald-500" />
-                <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Live Running Config</span>
+                <Terminal size={14} className="text-ok" />
+                <span className="text-[13px] font-bold text-dim  ">Live Running Config</span>
               </div>
-              <div className="p-4 bg-black/60 backdrop-blur-3xl rounded-[2rem] border border-emerald-500/20 max-h-56 overflow-hidden relative group">
+              <div className="p-4 bg-raised rounded-[2rem] border border-ok max-h-56 overflow-hidden relative group">
                 <div className="absolute inset-0 overflow-y-auto custom-scrollbar p-4">
                   <div className="space-y-0.5">
                     {runningConfigLines.map((line, i) => (
-                      <pre key={i} className="text-[10px] font-mono text-emerald-400 opacity-80 whitespace-pre leading-relaxed">{line}</pre>
+                      <pre key={i} className="text-[13px] font-mono text-ok opacity-80 whitespace-pre leading-relaxed">{line}</pre>
                     ))}
                   </div>
                 </div>
@@ -634,9 +634,9 @@ export function Inspector() {
       </div>
 
       {/* FOOTER STATUS */}
-      <div className="p-4 bg-black/40 border-t border-white/[0.05] flex justify-between items-center relative overflow-hidden">
-        <div className="absolute inset-0 bg-netsim-cyan/5 blur-xl pointer-events-none" />
-        <span className="text-[9px] font-black text-zinc-700 uppercase relative z-10">NetSim Community Edition</span>
+      <div className="p-4 bg-raised border-t border-line flex justify-between items-center relative overflow-hidden">
+        <div className="absolute inset-0 bg-raised blur-xl pointer-events-none" />
+        <span className="text-[13px] font-bold text-dim relative z-10">NetSim Community Edition</span>
       </div>
     </div>,
     layer

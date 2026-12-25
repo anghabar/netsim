@@ -65,7 +65,7 @@ export function Modal({
     return createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
             <div
-                className="absolute inset-0 bg-black/40 backdrop-blur-md animate-fade-in"
+                className="absolute inset-0 bg-ink/70"
                 onClick={closeOnBackdrop ? onClose : undefined}
             />
             <div
@@ -74,18 +74,16 @@ export function Modal({
                 className={cn(
                     'relative w-full',
                     sizeStyles[size],
-                    'glass-panel-dark shadow-2xl overflow-hidden',
+                    'border-4 border-line bg-panel text-fg overflow-hidden',
                     'animate-scale-in',
                     className
                 )}
             >
-                {/* Header Gradient Decorator */}
-                <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-netsim-cyan/50 to-transparent" />
 
                 {(title || showCloseButton) && (
-                    <div className="flex items-center justify-between px-6 py-5 border-b border-white/[0.05] bg-white/[0.02]">
+                    <div className="flex items-center justify-between px-6 py-5 gap-3 border-b-4 border-line">
                         {title && (
-                            <h2 className="text-xl font-bold text-white tracking-tight">
+                            <h2 className="title text-2xl">
                                 {title}
                             </h2>
                         )}
@@ -93,7 +91,7 @@ export function Modal({
                             <button
                                 onClick={onClose}
                                 className={cn(
-                                    'p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-all duration-200 hover:rotate-90',
+                                    'btn-icon',
                                     !title && 'ml-auto'
                                 )}
                             >

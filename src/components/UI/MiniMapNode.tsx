@@ -15,13 +15,13 @@ type MiniMapNodeProps = {
 
 // Color palette (replaces MUI theme)
 const colors = {
-  success: '#22c55e',
-  primary: '#6366f1',
-  secondary: '#a855f7',
-  info: '#06b6d4',
-  warning: '#f59e0b',
-  grey: '#404040',
-  text: '#9ca3af',
+  success: 'var(--green)',
+  primary: 'var(--sky)',
+  secondary: 'var(--orange)',
+  info: 'var(--straw)',
+  warning: 'var(--cream)',
+  grey: 'var(--mauve)',
+  text: 'var(--cream)',
 };
 
 /**
@@ -84,10 +84,10 @@ export default function MiniMapNode({
         fontSize={10}
         fill={colors.text}
         style={{
-          fontFamily: 'Inter, Roboto, sans-serif',
+          fontFamily: 'inherit',
           fontWeight: 700,
           pointerEvents: 'none',
-          textTransform: 'uppercase'
+          textTransform: ''
         }}
       >
         {label}

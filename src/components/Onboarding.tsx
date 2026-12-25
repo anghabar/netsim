@@ -29,7 +29,7 @@ const onboardingSteps: OnboardingStep[] = [
     description:
       'The next-generation network simulator with VRP-style CLI. We will guide you through key features to get you started designing today.',
     icon: <Sparkles className="w-8 h-8" />,
-    color: 'text-amber-500',
+    color: 'text-warn',
   },
   {
     id: 'sidebar',
@@ -38,7 +38,7 @@ const onboardingSteps: OnboardingStep[] = [
       'On the left sidebar you have everything you need: routers, switches, endpoints, and ready-to-use labs.',
     target: 'aside',
     icon: <Monitor className="w-8 h-8" />,
-    color: 'text-blue-500',
+    color: 'text-link',
   },
   {
     id: 'canvas',
@@ -47,7 +47,7 @@ const onboardingSteps: OnboardingStep[] = [
       'Drag and drop devices. Create connections by dragging from ports. Double-click to configure.',
     target: 'main',
     icon: <Network className="w-8 h-8" />,
-    color: 'text-emerald-500',
+    color: 'text-ok',
   },
   {
     id: 'console',
@@ -55,7 +55,7 @@ const onboardingSteps: OnboardingStep[] = [
     description:
       'Powerful command-line interfaces with intelligent autocomplete and full history management.',
     icon: <Terminal className="w-8 h-8" />,
-    color: 'text-purple-500',
+    color: 'text-link',
   },
   {
     id: 'labs',
@@ -70,7 +70,7 @@ const onboardingSteps: OnboardingStep[] = [
     title: 'All Set',
     description: 'Open a guided lab from the sidebar, or drag a device to the canvas and start.',
     icon: <Sparkles className="w-8 h-8" />,
-    color: 'text-amber-500',
+    color: 'text-warn',
   },
 ];
 
@@ -136,7 +136,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in-up"
+        className="absolute inset-0 bg-raised animate-fade-in-up"
         onClick={handleClose}
       />
 
@@ -144,17 +144,17 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
       <div
         className={cn(
           'relative w-full max-w-sm',
-          'bg-gradient-to-br from-[rgba(10,10,12,0.95)] to-[rgba(5,5,8,0.98)]',
-          'backdrop-blur-xl border border-white/10',
-          'rounded-3xl shadow-[0_32px_100px_rgba(0,0,0,0.8)]',
+          ' bg-panel',
+          ' border border-line',
+          'rounded-3xl ',
           'overflow-hidden',
           'animate-fade-in-scale'
         )}
       >
         {/* Progress Bar */}
-        <div className="h-1 bg-white/5">
+        <div className="h-1 bg-raised">
           <div
-            className="h-full bg-accent-500 transition-all duration-300"
+            className="h-full bg-straw text-ink transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -162,7 +162,7 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
         {/* Close Button */}
         <button
           onClick={handleClose}
-          className="absolute top-3 right-3 p-2 rounded-lg text-zinc-500 hover:text-white hover:bg-white/5 transition-colors"
+          className="absolute top-3 right-3 p-2 rounded-lg text-dim hover:text-fg hover:bg-raised transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -174,25 +174,25 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
             className={cn(
               'w-20 h-20 mx-auto mb-6',
               'flex items-center justify-center',
-              'bg-white/[0.03] border border-white/5 rounded-2xl',
-              'shadow-[0_8px_32px_rgba(0,0,0,0.2)]'
+              'bg-raised border border-line rounded-2xl',
+              ''
             )}
           >
             <span className={currentStepData.color}>{currentStepData.icon}</span>
           </div>
 
           {/* Step Counter */}
-          <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
+          <p className="text-[13px] font-bold text-dim mb-2">
             Step {activeStep + 1} of {totalSteps}
           </p>
 
           {/* Title */}
-          <h2 className="text-xl font-black text-white mb-3">
+          <h2 className="text-xl font-bold text-fg mb-3">
             {currentStepData.title}
           </h2>
 
           {/* Description */}
-          <p className="text-sm text-zinc-400 leading-relaxed px-4">
+          <p className="text-sm text-dim leading-relaxed px-4">
             {currentStepData.description}
           </p>
 
@@ -204,8 +204,8 @@ export function Onboarding({ onComplete, onSkip }: OnboardingProps) {
                 className={cn(
                   'w-2 h-2 rounded-full transition-all duration-200',
                   i === activeStep
-                    ? 'bg-accent-500 w-4'
-                    : 'bg-white/10 hover:bg-white/20'
+                    ? 'bg-straw text-ink w-4'
+                    : 'bg-raised hover:bg-raised'
                 )}
               />
             ))}

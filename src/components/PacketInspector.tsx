@@ -45,7 +45,7 @@ export function PacketInspectorPanel() {
 
   if (!packetTrace) {
     return (
-      <div className="text-[10px] text-zinc-500">
+      <div className="text-[13px] text-dim">
         Run a ping or any flow to capture the packet trace and see it here.
       </div>
     );
@@ -57,57 +57,57 @@ export function PacketInspectorPanel() {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.3em] text-zinc-500">
+      <div className="flex items-center justify-between text-[13px] text-dim">
         <span>Packet Inspector</span>
         <span
-          className={`text-[9px] px-2 py-0.5 rounded border ${packetTrace.reason ? 'border-red-500 bg-red-900/60 text-red-200' : 'border-emerald-500 bg-emerald-900/60 text-emerald-200'
+          className={`text-[13px] px-2 py-0.5 rounded border ${packetTrace.reason ? 'border-bad bg-raised text-bad' : 'border-ok bg-raised text-ok'
             }`}
         >
           {packetTrace.reason ? 'Drop detected' : 'Flow'}
         </span>
       </div>
 
-      <div className="text-sm font-semibold text-white leading-snug flex items-center gap-2">
+      <div className="text-sm font-semibold text-fg leading-snug flex items-center gap-2">
         <span>{srcDevice?.hostname ?? 'Source device'}</span>
-        <ArrowRight size={14} className="text-emerald-400" />
+        <ArrowRight size={14} className="text-ok" />
         <span>{dstDevice?.hostname ?? 'Destination'}</span>
       </div>
-      <div className="text-[10px] text-zinc-400">
+      <div className="text-[13px] text-dim">
         {packetTrace.srcIp ? `${packetTrace.srcIp}` : 'Source IP unknown'} → {packetTrace.dstIp ? `${packetTrace.dstIp}` : 'Destination IP unknown'}
       </div>
 
       {packetTrace.reason && (
-        <div className="text-[11px] text-red-200 bg-red-900/30 border border-red-600/40 rounded-xl px-3 py-2 flex items-start gap-2">
+        <div className="text-[13px] text-bad bg-raised border border-bad rounded-xl px-3 py-2 flex items-start gap-2">
           <AlertTriangle size={16} />
           <span>{packetTrace.reason}</span>
         </div>
       )}
 
-      <div className="rounded-2xl border border-zinc-800 bg-black/40 p-3 space-y-2">
+      <div className="rounded-2xl border border-line bg-raised p-3 space-y-2">
         {hopSegments.length ? (
           hopSegments.map((hop, index) => (
-            <div key={`${hop.from}-${hop.to}-${index}`} className="text-[10px] text-zinc-200">
-              <div className="flex items-center gap-2 text-zinc-500">
+            <div key={`${hop.from}-${hop.to}-${index}`} className="text-[13px] text-fg">
+              <div className="flex items-center gap-2 text-dim">
                 <span>Hop {index + 1}</span>
-                <ArrowRight size={12} className="text-emerald-400" />
+                <ArrowRight size={12} className="text-ok" />
               </div>
-              <div className="text-[11px] text-white">
-                {hop.from} <span className="text-emerald-400">→</span> {hop.to}
+              <div className="text-[13px] text-fg">
+                {hop.from} <span className="text-ok">→</span> {hop.to}
               </div>
             </div>
           ))
         ) : (
-          <div className="text-[10px] text-zinc-500">
+          <div className="text-[13px] text-dim">
             No valid path generated (likely blocked before crossing links).
           </div>
         )}
       </div>
 
       {summaryLines.length > 0 && (
-        <div className="space-y-1 text-[10px] text-zinc-300">
+        <div className="space-y-1 text-[13px] text-fg">
           {summaryLines.map((line, idx) => (
             <div key={idx} className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-white/30" />
+              <span className="h-2 w-2 rounded-full bg-raised" />
               <span>{line}</span>
             </div>
           ))}
@@ -115,11 +115,11 @@ export function PacketInspectorPanel() {
       )}
 
       {aclHitRows.length > 0 && (
-        <div className="space-y-1 text-[10px] text-zinc-300">
-          <div className="text-[11px] text-zinc-400 uppercase tracking-[0.3em]">ACL Hits</div>
+        <div className="space-y-1 text-[13px] text-fg">
+          <div className="text-[13px] text-dim  ">ACL Hits</div>
           {aclHitRows.map((row, idx) => (
             <div key={idx} className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-amber-400/60" />
+              <span className="h-2 w-2 rounded-full bg-raised" />
               <span>{row.text}</span>
             </div>
           ))}
