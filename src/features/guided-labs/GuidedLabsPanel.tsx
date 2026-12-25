@@ -3,7 +3,7 @@ import { CheckCircle2, Circle, XCircle } from 'lucide-react';
 import type { FeaturePanelProps } from '../featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { isLabInProgress } from '../../store/topologyAutosave';
-import { getActiveLab, setActiveLab } from './domain/activeLab';
+import { getActiveLab, setActiveLab, subscribeActiveLab } from './domain/activeLab';
 import { describeLoadError, LAB_LISTINGS, loadGuidedLab, type LabFetcher } from './domain/catalog';
 import { evaluateLab } from './domain/criteria';
 import { COMMAND_STYLE_LABEL, commandStylesOf, type CommandStyle } from './domain/commandStyle';
@@ -31,6 +31,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const [lab, setLab] = useState<GuidedLab | null>(
     () => getActiveLab() ?? loadActiveLab(useNetworkStore.getState().runtime.storage),
   );
+
   const [result, setResult] = useState<LabCheckResult | null>(null);
   const [hints, setHints] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
@@ -39,6 +40,18 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const labRunning = useNetworkStore((state) => isLabInProgress(state.currentLabSession));
   const [styles, setStyles] = useState<Record<string, CommandStyle[]>>({});
   const [styleFilter, setStyleFilter] = useState<'all' | CommandStyle>('all');
+
+  // The empty-canvas button can start a lab while this panel is already open.
+  useEffect(() => subscribeActiveLab(() => {
+    const next = getActiveLab();
+    setLab(next);
+    if (next !== null) {
+      setResult(null);
+      setHints({});
+      setNotice(null);
+      setConfirmId(null);
+    }
+  }), []);
 
   // Each lab's command style comes from its own device models; the lab files stay neutral.
   useEffect(() => {

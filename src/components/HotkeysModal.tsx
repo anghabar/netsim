@@ -38,6 +38,7 @@ export const hotkeyGroups: HotkeyGroup[] = [
     title: 'Devices',
     shortcuts: [
       { keys: ['Double-click'], description: 'Open the console of a device' },
+      { keys: ['Click a port'], description: 'Click a port, then a port on the other device, to join them' },
       { keys: ['Drag from a port'], description: 'Drag from one port to another to add a cable' },
     ],
   },
