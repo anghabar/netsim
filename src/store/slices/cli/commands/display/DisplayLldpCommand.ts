@@ -3,6 +3,7 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+import { lldpNeighborsOf } from '../../../../../utils/lldpNeighbors';
 
 export class DisplayLldpCommand extends Command {
     readonly name = 'display lldp neighbor brief';
@@ -18,16 +19,17 @@ export class DisplayLldpCommand extends Command {
     }
 
     execute(context: CommandContext): CommandResult {
-        const { device } = context;
+        const { device, devices, cables } = context;
         const output: string[] = [];
 
-        const neigh = device.lldpNeighbors || [];
+        const neigh = lldpNeighborsOf(device, devices, cables);
         if (!neigh.length) {
             output.push('No LLDP neighbors.');
         } else {
             output.push('LocalPort  RemoteDevice        RemotePort    Caps      ChassisId');
             neigh.forEach(n => {
-                output.push(`${n.localPort.padEnd(10)} ${n.remoteDevice.padEnd(18)} ${n.remotePort.padEnd(12)} ${n.capabilities.padEnd(9)} ${n.chassisId}`);
+                const chassis = n.chassisId || '-';
+                output.push(`${n.localPort.padEnd(10)} ${n.remoteDevice.padEnd(18)} ${n.remotePort.padEnd(12)} ${n.capabilities.padEnd(9)} ${chassis}`);
             });
         }
 
