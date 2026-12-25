@@ -102,8 +102,15 @@ export function isVrrpGroupMaster(
   virtualIp: string,
   devices: readonly NetworkDevice[],
   cables: readonly NetworkCable[],
+  canReach?: (from: NetworkDevice, to: NetworkDevice, vlanId: number) => boolean,
 ): boolean {
-  const master = vrrpMaster(vrrpSeats(devices, vlanif.vlanId, groupId, virtualIp, cables));
+  const seats = vrrpSeats(devices, vlanif.vlanId, groupId, virtualIp, cables).filter(
+    (seat) =>
+      seat.device.id === device.id ||
+      canReach === undefined ||
+      canReach(device, seat.device, vlanif.vlanId),
+  );
+  const master = vrrpMaster(seats);
   return master?.device.id === device.id && master.vlanif.id === vlanif.id;
 }
 

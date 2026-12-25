@@ -40,6 +40,8 @@ export interface L3Context {
   l2Reachable: (a: NetworkDevice, b: NetworkDevice) => boolean;
   isUp: (port: NetworkPort) => boolean;
   vlanReaches: (from: NetworkDevice, to: NetworkDevice, port: NetworkPort, vlan: number) => boolean;
+  /** Ports that spanning tree has blocked. Absent when the caller has no spanning-tree view. */
+  portBlocked?: (device: NetworkDevice, port: NetworkPort) => boolean;
   /** Routes the router learned through OSPF, with the neighbour address to send to. */
   ospfRoutes?: (device: NetworkDevice) => OspfRoute[];
 }
@@ -120,7 +122,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
       if (net !== null) out.push({ device, ip: v.ipAddress, prefix: v.subnetMask, net, vlan: v.vlanId });
       for (const group of v.vrrp ?? []) {
         if (!group.virtualIp || typeof v.subnetMask !== 'number') continue;
-        if (!isVrrpGroupMaster(device, v, group.id, group.virtualIp, ctx.devices, ctx.cables)) continue;
+        if (!isVrrpGroupMaster(device, v, group.id, group.virtualIp, ctx.devices, ctx.cables, switchesShareVlan)) continue;
         const virtualNet = networkOf(group.virtualIp, v.subnetMask);
         if (virtualNet !== null && virtualNet === net) {
           out.push({ device, ip: group.virtualIp, prefix: v.subnetMask, net: virtualNet, vlan: v.vlanId });
@@ -148,8 +150,10 @@ export function createIpReachability(ctx: L3Context): IpReachability {
   };
 
 
+  const portBlocked = (device: NetworkDevice, port: NetworkPort): boolean => ctx.portBlocked?.(device, port) === true;
+
   const carriesVlan = (device: NetworkDevice, port: NetworkPort, vlan: number): boolean => {
-    if (!ctx.isUp(port)) return false;
+    if (!ctx.isUp(port) || portBlocked(device, port)) return false;
     if (vlan !== 1 && !device.vlans.includes(vlan)) return false;
     if (port.config.mode === 'access') return (port.config.vlan ?? 1) === vlan;
     if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
@@ -158,11 +162,36 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     return false;
   };
 
+  /** Two switches share a VLAN when a live, unblocked path carries that VLAN between them. */
+  const switchesShareVlan = (from: NetworkDevice, to: NetworkDevice, vlan: number): boolean => {
+    if (from.id === to.id) return true;
+    const seen = new Set<string>();
+    const queue: NetworkDevice[] = [];
+    const enter = (sw: NetworkDevice): void => {
+      if (sw.type !== 'Switch' || seen.has(sw.id)) return;
+      seen.add(sw.id);
+      queue.push(sw);
+    };
+    enter(from);
+    while (queue.length > 0) {
+      const sw = queue.shift() as NetworkDevice;
+      if (sw.id === to.id) return true;
+      for (const port of sw.ports) {
+        if (!carriesVlan(sw, port, vlan)) continue;
+        const peer = ctx.peerOf.get(`${sw.id}/${port.id}`);
+        if (!peer || !carriesVlan(peer.device, peer.port, vlan)) continue;
+        if (peer.device.id === to.id) return true;
+        enter(peer.device);
+      }
+    }
+    return false;
+  };
+
   /** A host reaches a VLAN interface when its access VLAN can travel to that switch. */
   const reachesVlan = (from: NetworkDevice, fromPort: NetworkPort, target: NetworkDevice, vlan: number): boolean => {
-    if (!ctx.isUp(fromPort)) return false;
+    if (!ctx.isUp(fromPort) || portBlocked(from, fromPort)) return false;
     const first = ctx.peerOf.get(`${from.id}/${fromPort.id}`);
-    if (!first || !ctx.isUp(first.port)) return false;
+    if (!first || !ctx.isUp(first.port) || portBlocked(first.device, first.port)) return false;
     const seen = new Set<string>();
     const queue: NetworkDevice[] = [];
     const enter = (sw: NetworkDevice): void => {
@@ -179,7 +208,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
       for (const port of sw.ports) {
         if (!carriesVlan(sw, port, vlan)) continue;
         const peer = ctx.peerOf.get(`${sw.id}/${port.id}`);
-        if (!peer || !ctx.isUp(peer.port)) continue;
+        if (!peer || !ctx.isUp(peer.port) || portBlocked(peer.device, peer.port)) continue;
         if (peer.device.id === target.id && carriesVlan(peer.device, peer.port, vlan)) return true;
         enter(peer.device);
       }
