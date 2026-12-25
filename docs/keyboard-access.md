@@ -1,0 +1,21 @@
+# Keyboard access
+
+This note lists what a keyboard can and cannot do in the simulator, after the small fixes on this branch.
+
+## Fixed
+
+- The port security switches in the inspector are switches a keyboard can focus and change. They show a focus ring.
+- Each port on a device card is a button. Tab reaches it, and Enter or Space selects it, the same as a click. Two selected ports can still be joined only after both have been chosen.
+- The command line of the console shows a focus ring.
+- The shared tab buttons show a focus ring.
+
+## Still out of reach, or only partly reachable
+
+- Drawing a cable by dragging from one port to another needs a pointer. Selecting two ports in turn is the keyboard path, once both ports can be focused.
+- The minimap moves the map from a pointer gesture. The canvas controls for zoom and fit stay available as buttons.
+- Device cards on the map can be focused by the canvas library, but moving a card with the keyboard is not offered.
+- A few inspector fields hide the browser outline and only change the border colour. The border change is visible, but weaker than the focus ring used elsewhere.
+
+## How focus is shown
+
+The page stylesheet draws a cyan outline on `:focus-visible`. A control that sets `outline-none` or `focus:outline-none` must draw its own ring, or the focus disappears.

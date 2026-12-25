@@ -423,18 +423,26 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
       />
 
       <Tooltip content={tooltipContent} side="top">
-        <div
+        <button
+          type="button"
+          aria-label={p.name}
+          aria-pressed={isSelected}
           className={cn(
-            'w-6 h-6 rounded flex items-center justify-center relative z-10',
+            'nodrag w-6 h-6 rounded flex items-center justify-center relative z-10',
             'border-b-2 border-black/50',
             'transition-all duration-150',
             'hover:scale-110 hover:z-10',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netsim-cyan',
             bgColor,
             isSfp && 'rotate-45',
             (isUp || hasModule) && 'shadow-[0_0_10px_rgba(251,191,36,0.3)]',
             isSelected && 'z-20 shadow-[0_0_15px_rgba(255,255,255,0.6)] ring-2 ring-white',
             noPower && 'bg-red-700 animate-pulse'
           )}
+          onClick={(event) => {
+            event.stopPropagation();
+            onPortClick(deviceId, p.id);
+          }}
         >
           <div className={cn(
             'w-1.5 h-1.5 rounded-full',
@@ -449,7 +457,7 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
               {trunkTag}
             </span>
           )}
-        </div>
+        </button>
       </Tooltip>
     </div>
   );

@@ -43,8 +43,12 @@ export const Toggle: React.FC<ToggleProps> = ({
                     {label}
                 </span>
             )}
-            <div
-                className="relative inline-flex items-center"
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                disabled={disabled}
+                className="relative inline-flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netsim-cyan"
                 onClick={() => !disabled && onChange(!checked)}
             >
                 <div className={cn(
@@ -57,7 +61,7 @@ export const Toggle: React.FC<ToggleProps> = ({
                     sizes[size].thumb,
                     checked ? sizes[size].translate : 'translate-x-0'
                 )} />
-            </div>
+            </button>
         </label>
     );
 };
