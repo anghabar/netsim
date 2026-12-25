@@ -223,7 +223,7 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
           type="checkbox"
           checked={includeSensitive}
           onChange={(event) => setIncludeSensitive(event.target.checked)}
-          className="mt-0.5"
+          className="h-6 w-6 shrink-0 accent-[var(--accent)]"
         />
         <span>
           Include secrets in exported files.{' '}
