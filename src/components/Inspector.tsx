@@ -388,6 +388,11 @@ export function Inspector() {
 
         {activeTab === 'status' && (
           <div className="space-y-6 animate-fade-in-up">
+            <dl className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line pb-2">
+              <dt className="text-[13px] font-bold text-dim">MAC address</dt>
+              <dd className="select-text font-mono text-[14px] text-fg">{dev.macAddress?.toUpperCase() ?? 'None'}</dd>
+            </dl>
+
             {/* Health Overview */}
             <div className={cn('grid gap-3', portCounters.down > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
               <div className="p-4 glass-card border-ok bg-raised text-center">
