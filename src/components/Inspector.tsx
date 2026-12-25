@@ -342,11 +342,11 @@ export function Inspector() {
   if (!dev || noRoom) return null;
   const layer = document.getElementById(FLOATING_LAYER_ID) ?? document.body;
   if (!shown) {
-    // Beside the console, or above the minimap.
+    // Beside the console or a panel, or above the minimap. A panel on the right hides the minimap.
     const right = consoleOpen ? consoleSize + 16 : covered + 24;
     // A panel as wide as the screen leaves no place for the button.
     if (viewport.width - right < OFFER_WIDTH) return null;
-    const lift = !consoleOpen && showsMiniMap(viewport.width) ? 200 : 24;
+    const lift = !consoleOpen && !covered && showsMiniMap(viewport.width) ? 200 : 24;
     const bottom = `calc(${lift}px + var(--dock-h, 0px))`;
     return createPortal(
       <button
