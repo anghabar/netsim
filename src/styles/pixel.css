@@ -219,6 +219,7 @@
 /* No shadows on the cards, so that many stay fast. */
 .net-card {
   border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--line-strong);
   outline: 1px solid transparent;
 }
 

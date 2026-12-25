@@ -19,10 +19,10 @@ const buttonVariants = cva(
                 ghost: "hover:bg-hover hover:text-fg",
                 link: "text-link underline-offset-4 hover:underline",
                 // NetSim Premium Variants
-                premium: "premium-button text-ink border border-line",
+                premium: "premium-button text-on-accent border border-accent",
                 glass: "glass-button text-fg",
                 neon: "bg-transparent border border-line text-link hover:bg-raised hover:border-line",
-                shimmer: "premium-button text-ink overflow-hidden relative after:absolute after:inset-0 after:-translate-x-full after:animate-shimmer    "
+                shimmer: "premium-button text-on-accent overflow-hidden relative after:absolute after:inset-0 after:-translate-x-full after:animate-shimmer    "
             },
             size: {
                 default: "h-10 px-5 py-2",

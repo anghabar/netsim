@@ -225,7 +225,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
                           type="button"
                           disabled={busy || labRunning}
                           onClick={() => void start(item.id)}
-                          className="btn btn-go"
+                          className="btn"
                         >
                           {awaiting ? 'Replace canvas and start' : entry !== undefined ? 'Start again' : 'Start'}
                         </button>
