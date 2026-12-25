@@ -24,7 +24,7 @@ npm install
 npx vitest run src/tests/features/guided-labs
 ```
 
-Expected result: `Test Files 28 passed (28)` and `Tests 387 passed (387)`.
+Expected result: `Test Files 29 passed (29)` and `Tests 414 passed (414)`.
 
 The labs test file plays each lab's solution through the simulated consoles and
 checks that every task passes. Look at it for the first lab:
@@ -75,7 +75,7 @@ check the lab files, the vendor-neutral wording and the address ranges:
 npx vitest run src/tests/features/guided-labs/format.test.ts
 ```
 
-Expected result: `Tests 106 passed (106)`.
+Expected result: `Tests 115 passed (115)`.
 
 Keep the change, or revert it with `git checkout -- public/labs/two-pcs-one-switch.json`.
 

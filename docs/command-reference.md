@@ -41,6 +41,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `ipv6 route` — Configure an IPv6 static route Labs: ipv6-static-route.
 - `ipv6 unicast-routing` — Enable IPv6 forwarding on the router Labs: ipv6-static-route.
 - `network` — Configure OSPF network (Aruba CX) Vendor: aruba.
+- `no ip route` — Remove static route (IOS syntax) Vendor: cisco.
 - `no ip route` — Remove static route (Aruba CX syntax) Vendor: aruba.
 - `no vlan` — Delete a VLAN Vendor: cisco.
 - `ospf` — Configure an OSPF process, its router ID and the networks of an area Labs: ospf-single-area, ospf-two-areas.
@@ -50,7 +51,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `snetconf server enable` — Enable NETCONF server service
 - `stp` — Configure Spanning Tree Protocol Labs: spanning-tree-root.
 - `sysname` — Set device hostname
-- `undo ip route-static` — Delete a static route Labs: fix-the-broken-network.
+- `undo ip route-static` — Delete a static route Vendor: huawei. Labs: fix-the-broken-network.
 - `undo ospf network` — Remove an OSPF network statement Labs: ospf-single-area, ospf-two-areas.
 - `undo vlan` — Delete a VLAN Vendor: huawei.
 - `vlan` — Create a VLAN and enter VLAN view Vendor: cisco. Labs: cli-routing-between-vlans, cli-vlans-trunk.
