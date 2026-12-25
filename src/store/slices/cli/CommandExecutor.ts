@@ -7,6 +7,7 @@ import { getVendorProfile } from '../../../utils/cliProfiles.js';
 import { CommandContext, CommandResult, globalCommandRegistry } from './commands/index.js';
 import { normalizeCommand, getPrompt } from './formatters.js';
 import { vendorCommandHelp } from './vendorCommandHelp.js';
+import { unknownCommandHelp } from './unknownCommandHelp.js';
 import { generateUUID } from '../../../utils/common';
 import {
   getNetworkAddress,
@@ -261,7 +262,7 @@ export async function executeCliCommand(
       output: [
         `${getPrompt(device)} ${cmdInput}`,
         `Error: Unrecognized command. Type '?' for help.`,
-        ...(help ? [help] : []),
+        ...(help ? [help] : unknownCommandHelp(baseCmdRaw, context)),
       ]
     };
   }
