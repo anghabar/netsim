@@ -8,12 +8,16 @@ import { Badge } from './UI/Badge';
 import { Button } from './shadcn-ui/button';
 import { UiIcon } from './UI/Icon';
 import { cardWidth } from '../utils/cardSize';
+import { showsMiniMap } from '../utils/canvasFit';
+import { simpleCardAt } from '../utils/simpleCard';
 import { HEADER_FONT_MAX, HOST_NAME_ROOM, nameFontSize, nameWidthEm, showsAlarmBadge, zoomTier } from '../utils/cardName';
 import { NAME_PX } from '../utils/topology/cableNames';
 import { useSettledZoomStore } from './settledZoomStore';
 import { deviceKind, pcFace, socketState } from '../utils/deviceLook';
 import { hasPortAlarm, portState } from '../utils/portState';
 import { faceRows, PORT_PITCH, ROW_SHIFT } from '../utils/topology/faceplate';
+
+const KIND_NAME = { router: 'Router', switch: 'Switch', pc: 'PC', ap: 'Access point', phone: 'Phone' } as const;
 
 type PortItemProps = {
   p: any;
@@ -46,6 +50,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   const tier = useStore((state) => zoomTier(state.transform[2]));
   const hideDetail = tier === 'far' || tier === 'farthest';
   const zoom = useSettledZoomStore((state) => state.zoom);
+  // On a phone that shows the whole map the card keeps its name and kind only, both readable.
+  const simple = useStore((state) => state.width > 0 && !showsMiniMap(state.width) && simpleCardAt(state.transform[2]));
   // Lines and the console button keep a usable size on screen when the map is zoomed out.
   const hair = Math.max(1.5, 1.1 / zoom);
   const line = { ['--hair' as string]: `${hair}px` };
@@ -106,14 +112,22 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     </Tooltip>
   );
 
+  const simpleFace = simple && (
+    <div className="net-simple drag-handle" style={{ fontSize: Math.ceil(11.5 / zoom), ...line }}>
+      <strong>{name}</strong>
+      <span>{KIND_NAME[kind]}</span>
+    </div>
+  );
+
   if (isPC) {
     const face = pcFace(ports);
     return (
       <div
         style={{ width: nodeWidth, ...line }}
         data-kind={kind}
-        className={cn('net-host drag-handle relative flex h-[184px] cursor-move flex-col items-center text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-host-selected')}
+        className={cn('net-host drag-handle relative flex h-[184px] cursor-move flex-col items-center text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-host-selected', simple && 'net-is-simple')}
       >
+        {simpleFace}
         <div className="flex h-[28px] items-start justify-center">{ports[0] && port(ports[0])}</div>
         <div className="net-screen relative flex h-[100px] w-full items-center justify-center" style={line} data-face={face}>
           {face === 'down' ? <span className="net-screen-cross" style={line} aria-hidden="true" /> : <span className="net-screen-lines" style={line} aria-hidden="true" />}
@@ -139,8 +153,9 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     <div
       style={{ width: nodeWidth, ...line }}
       data-kind={kind}
-      className={cn('net-card relative bg-panel text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-card-selected')}
+      className={cn('net-card relative bg-panel text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-card-selected', simple && 'net-is-simple')}
     >
+      {simpleFace}
       <div className="drag-handle flex h-[44px] cursor-move items-center gap-2 border-b border-line-strong px-3">
         <h3 className={cn('net-plate min-w-0 whitespace-nowrap font-bold leading-none', name.length > 8 && 'overflow-x-clip')} style={{ fontSize: nameSize, maxWidth: headerRoom }}>
           {name}

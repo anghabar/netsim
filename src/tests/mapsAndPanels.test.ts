@@ -131,11 +131,12 @@ describe('the map fits again when a panel opens or closes', () => {
   });
 });
 describe('the map on a phone', () => {
-  it('keeps a readable zoom on a 390 px canvas so the cards are not tiny', () => {
+  it('opens a wide topology whole on a 390 px canvas', () => {
     const bounds = { x: 0, y: 0, width: 1880, height: 1400 };
     const view = viewportInArea(bounds, 390, 844)!;
+    expect(view.zoom * bounds.width).toBeLessThanOrEqual(390);
+    // The close view that "Zoom to devices" goes to stays at a readable size.
     expect(PHONE_MIN_ZOOM).toBe(1);
-    expect(view.zoom).toBeGreaterThanOrEqual(PHONE_MIN_ZOOM);
   });
 
   it('makes each terminal button at least 44 px and keeps the side bar at the bottom', () => {

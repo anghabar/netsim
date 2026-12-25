@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useReactFlow, useStore, useStoreApi } from 'reactflow';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { PHONE_CONTROLS_WIDTH, panelInsets, showsMiniMap, viewportInArea } from '../../utils/canvasFit';
+import { panelInsets } from '../../utils/canvasFit';
+import { MAP_FLOAT, clearView } from '../../utils/mapFit';
 import { nodeBounds } from '../../utils/nodeBounds';
 import { useInspectorBox } from '../../utils/inspectorBox';
 import { FIT_REQUEST, MAP_DRAG_END, mapDragging, mapMoved, resetMapMoved } from '../../utils/mapView';
@@ -40,10 +41,14 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
     const bounds = domNode ? nodeBounds(nodes) : null;
     if (!domNode || bounds === null) return;
     const covering = [...document.querySelectorAll(MAP_PANEL)].map((panel) => panel.getBoundingClientRect());
-    const insets = panelInsets(domNode.getBoundingClientRect(), covering);
-    // On a phone the zoom buttons stand over the left edge of the map.
-    if (!showsMiniMap(width)) insets.left = Math.max(insets.left, PHONE_CONTROLS_WIDTH);
-    const viewport = viewportInArea(bounds, width, height, insets);
+    const canvas = domNode.getBoundingClientRect();
+    const insets = panelInsets(canvas, covering);
+    const floats = [...document.querySelectorAll(MAP_FLOAT)].map((button) => {
+      const box = button.getBoundingClientRect();
+      return { x: box.x - canvas.x, y: box.y - canvas.y, width: box.width, height: box.height };
+    });
+    const cards = nodes.map((node) => ({ ...node.position, width: node.width ?? 0, height: node.height ?? 0 }));
+    const viewport = clearView(bounds, width, height, insets, floats, cards);
     if (viewport) setViewport(viewport);
   }, [getNodes, setViewport, store]);
 

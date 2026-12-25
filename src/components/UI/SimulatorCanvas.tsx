@@ -67,10 +67,7 @@ export default function SimulatorCanvas({
     // Removed automation/replay/flashcards state
 
     const hasOpenConsoles = openConsoleIds.length > 0;
-    // The devices for which the whole map was asked on a phone; new devices end it.
-    const [wholeFor, setWholeFor] = useState<string | null>(null);
     const deviceIds = devices.map((d: { id: string }) => d.id).join(' ');
-    const wholeMap = wholeFor === deviceIds;
     const gestureStart = useRef<{ x: number; y: number; zoom: number } | null>(null);
     const [reactFlowInstance, setReactFlowInstance] = useState<any>(null); // Store instance for project()
 
@@ -188,7 +185,7 @@ export default function SimulatorCanvas({
                     fitViewOptions={{ padding: 0.1, maxZoom: 1.15 }}
                     snapToGrid
                     proOptions={{ hideAttribution: true }}
-                    minZoom={!wholeMap && typeof window !== 'undefined' && window.innerWidth < 640 ? 1 : 0.05}
+                    minZoom={0.05}
                     maxZoom={4}
                     defaultViewport={{ x: 0, y: 0, zoom: 0.5 }}
                     nodesDraggable={true}
@@ -201,11 +198,11 @@ export default function SimulatorCanvas({
                     <SettleZoom />
                     <CableNames />
                     <FitOnNewDevice ids={deviceIds} />
-                    <PhoneWholeMap whole={wholeMap} onChange={(whole) => setWholeFor(whole ? deviceIds : null)} />
+                    <PhoneWholeMap />
                     {devices.length === 0 && <EmptyCanvasHint />}
                     <Background variant={BackgroundVariant.Dots} gap={24} size={2} />
 
-                    <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={() => { setWholeFor(null); requestMapFit(); }} />
+                    <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} />
 
                     {shouldRenderMiniMap && (
                         <CanvasMiniMap
