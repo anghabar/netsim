@@ -32,20 +32,22 @@ const SmartEdge = memo(function SmartEdge({
     };
 
     const isFiber = data?.type === 'fiber';
-    const cableColor = selected || isHovered ? '#fbbf24' : (isFiber ? '#a855f7' : '#64748b');
+    const lit = selected || isHovered;
+    const cableColor = lit ? 'var(--straw)' : (isFiber ? 'var(--orange)' : 'var(--cream)');
 
     return (
         <>
+            {/* A selected cable has a second frame around it, so it is told apart by more than colour. */}
+            {lit && <path d={edgePath} className="net-cable-halo" />}
+            <path d={edgePath} className="net-cable-casing" />
             <BaseEdge
                 path={edgePath}
                 markerEnd={markerEnd}
                 style={{
                     ...style,
-                    strokeWidth: 3,
+                    strokeWidth: 4,
                     stroke: cableColor,
-                    filter: (selected || isHovered) ? 'drop-shadow(0 0 6px #fbbf24)' : 'none',
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease-in-out',
                 }}
                 interactionWidth={20}
             />
@@ -68,20 +70,10 @@ const SmartEdge = memo(function SmartEdge({
                         style={{
                             position: 'absolute',
                             transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
-                            background: '#0f172a',
-                            color: '#fbbf24',
-                            padding: '6px 12px',
-                            borderRadius: '8px',
-                            fontSize: 11,
-                            fontWeight: 800,
-                            border: '2px solid #fbbf24',
                             pointerEvents: 'none',
                             zIndex: 1000,
-                            boxShadow: '0 0 15px rgba(251, 191, 36, 0.4)',
-                            fontFamily: 'monospace',
-                            letterSpacing: '0.05em',
                         }}
-                        className="nodrag nopan animate-scale-in"
+                        className="nodrag nopan animate-scale-in border-4 border-straw bg-ink px-3 py-1.5 font-mono text-[12px] font-bold text-straw"
                     >
                         {data?.sourcePortName} ↔ {data?.targetPortName}
                     </div>

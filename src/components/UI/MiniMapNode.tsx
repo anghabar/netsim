@@ -8,87 +8,36 @@ type MiniMapNodeProps = {
   id: string;
   data?: any;
   style?: CSSProperties;
-  strokeColor: string;
-  strokeWidth: number;
-  borderRadius: number;
-};
-
-// Color palette (replaces MUI theme)
-const colors = {
-  success: 'var(--green)',
-  primary: 'var(--sky)',
-  secondary: 'var(--orange)',
-  info: 'var(--straw)',
-  warning: 'var(--cream)',
-  grey: 'var(--mauve)',
-  text: 'var(--cream)',
 };
 
 /**
- * Custom MiniMap Node for React Flow.
- * Rendered within the minimap SVG for optimized performance.
- * Pure implementation - No MUI dependencies.
+ * A device in the minimap: a block on the floor with an ink frame and its name.
+ * The minimap draws at about a tenth of the size of the map, so frame and name are large.
  */
-export default function MiniMapNode({
-  x,
-  y,
-  width,
-  height,
-  strokeColor,
-  strokeWidth,
-  borderRadius,
-  id,
-  data,
-}: MiniMapNodeProps) {
-  const label = data?.hostname || id;
-  const hasOspf = data?.ospfEnabled;
+export default function MiniMapNode({ x, y, width, height, id, data }: MiniMapNodeProps) {
+  const label = String(data?.hostname || id);
   const anyUp = data?.ports?.some((p: any) => p.status === 'up');
-  const isActive = data?.isActive;
-  const isNeighbor = data?.isNeighbor && !isActive;
-
-  // Theme-independent color logic
-  const fillBase = hasOspf
-    ? colors.success
-    : anyUp
-      ? colors.primary
-      : colors.grey;
-
-  const fill = isActive
-    ? colors.secondary
-    : isNeighbor
-      ? colors.info
-      : fillBase;
-
-  const stroke = isActive
-    ? colors.warning
-    : isNeighbor
-      ? colors.warning
-      : data?.selected ? colors.secondary : strokeColor;
+  const fill = data?.isActive
+    ? 'var(--orange)'
+    : data?.ospfEnabled
+      ? 'var(--green)'
+      : anyUp
+        ? 'var(--sky-light)'
+        : 'var(--cream)';
+  const fontSize = Math.min(height * 0.4, width / (label.length * 0.66 + 0.6));
 
   return (
-    <g transform={`translate(${x},${y})`}>
-      <rect
-        width={width}
-        height={height}
-        rx={borderRadius}
-        ry={borderRadius}
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={strokeWidth}
-        style={{ transition: 'fill 0.3s, stroke 0.3s' }}
-      />
+    <g transform={`translate(${x},${y})`} shapeRendering="crispEdges">
+      <rect width={width} height={height} fill={fill} stroke="var(--ink)" strokeWidth={14} />
       <text
         x={width / 2}
-        y={height + 14}
+        y={height / 2}
         textAnchor="middle"
-        fontSize={10}
-        fill={colors.text}
-        style={{
-          fontFamily: 'inherit',
-          fontWeight: 700,
-          pointerEvents: 'none',
-          textTransform: ''
-        }}
+        dominantBaseline="central"
+        fontSize={fontSize}
+        fontWeight={700}
+        fill="var(--ink)"
+        style={{ pointerEvents: 'none' }}
       >
         {label}
       </text>

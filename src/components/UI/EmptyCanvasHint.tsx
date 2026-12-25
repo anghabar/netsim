@@ -1,5 +1,10 @@
+import { useNetworkStore } from '../../store/useNetworkStore';
+
 /** First screen: says what to do while there is nothing on the canvas. */
 export function EmptyCanvasHint() {
+  // The window with the map of the labs would lie over part of the card.
+  const covered = useNetworkStore((state) => state.activeToolPanel === 'guided-labs');
+  if (covered) return null;
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-6">
       <div className="px max-w-sm p-4 text-[15px] leading-snug">

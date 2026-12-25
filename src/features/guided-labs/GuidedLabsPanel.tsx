@@ -246,14 +246,16 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
                         {awaiting && (
                           <p className="text-[14px] font-bold">This replaces everything on the canvas. Press the button again to continue.</p>
                         )}
+                        <div className="mt-auto flex flex-col pt-3">
                         <button
                           type="button"
                           disabled={busy || labRunning}
                           onClick={() => void start(item.id)}
-                          className="btn btn-go mt-auto"
+                          className="btn btn-go"
                         >
                           {awaiting ? 'Replace canvas and start' : entry !== undefined ? 'Start again' : 'Start'}
                         </button>
+                        </div>
                       </div>
                     </li>
                   );

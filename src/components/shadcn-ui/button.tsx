@@ -21,7 +21,7 @@ const buttonVariants = cva(
                 // NetSim Premium Variants
                 premium: "premium-button text-fg border border-line",
                 glass: "glass-button text-fg",
-                neon: "bg-transparent border border-line text-link hover:bg-raised hover:border-line animate-neon-pulse",
+                neon: "bg-transparent border border-line text-link hover:bg-raised hover:border-line",
                 shimmer: "premium-button text-fg overflow-hidden relative after:absolute after:inset-0 after:-translate-x-full after:animate-shimmer    "
             },
             size: {

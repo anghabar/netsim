@@ -68,8 +68,8 @@ export default {
         orange: { DEFAULT: 'var(--orange)' },
         green: { DEFAULT: 'var(--green)' },
         blue: { DEFAULT: 'var(--blue)' },
-        sky: { DEFAULT: 'var(--sky)' },
-        red: { DEFAULT: 'var(--red)' },
+        sky: { DEFAULT: 'var(--sky)', light: 'var(--sky-light)' },
+        red: { DEFAULT: 'var(--red)', dark: 'var(--red-dark)' },
 
         // shadcn/ui names, mapped onto the same colours.
         border: 'var(--line)',

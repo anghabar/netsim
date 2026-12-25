@@ -304,11 +304,7 @@ export function Inspector() {
       <button
         onClick={() => { setClosed(false); setAsked(true); }}
         style={{ right, bottom }}
-        className={cn(
-          'fixed z-[1000]',
-          'flex items-center gap-2 px-4 py-2 ',
-          'bg-straw text-ink text-ink text-[14px] font-bold transition-colors hover:bg-raised'
-        )}
+        className="btn btn-go fixed z-[1000]"
       >
         <Settings2 size={16} />
         Open Inspector
@@ -470,7 +466,7 @@ export function Inspector() {
                   <span className="text-sm font-bold text-fg">{port.name}</span>
                 </div>
               </div>
-              <Badge variant={portWire === 'up' ? 'success' : portWire === 'down' ? 'danger' : 'default'} dot glow>{portWire.toUpperCase()}</Badge>
+              <Badge variant={portWire === 'up' ? 'success' : portWire === 'down' ? 'danger' : 'default'} dot>{portWire.toUpperCase()}</Badge>
             </div>
 
             <div className="space-y-4">
@@ -578,7 +574,7 @@ export function Inspector() {
               <div className="absolute top-[-10%] right-[-10%] w-32 h-32 bg-raised blur-[50px]" />
               <div className="relative z-10 flex flex-col gap-3">
                 <div className="flex justify-between items-start">
-                  <Badge variant="cyan" glow size="lg" className="font-bold">{dev.vendor.toUpperCase()}</Badge>
+                  <Badge variant="cyan" size="lg" className="font-bold">{dev.vendor.toUpperCase()}</Badge>
                   <span className="text-[13px] font-bold text-dim">ID: {dev.id.slice(0, 8)}</span>
                 </div>
                 <h3 className="text-xl font-bold text-fg leading-tight">{dev.hostname}</h3>

@@ -70,10 +70,40 @@ const DRAWINGS: Record<SpriteKind, React.ReactNode> = {
   ),
 };
 
-export function DeviceSprite({ kind, className }: { kind: SpriteKind; className?: string }) {
+/** A PC can show how its link is: the screen colour and the face change together. */
+const FACES = {
+  up: (
+    <>
+      <Rect x={12} y={4} w={24} h={20} c="green" />
+      <Rect x={16} y={8} w={4} h={4} c="ink" />
+      <Rect x={28} y={8} w={4} h={4} c="ink" />
+      <Rect x={20} y={16} w={8} h={4} c="ink" />
+    </>
+  ),
+  down: (
+    <>
+      <Rect x={12} y={4} w={24} h={20} c="orange" />
+      <Rect x={16} y={8} w={4} h={4} c="ink" />
+      <Rect x={28} y={8} w={4} h={4} c="ink" />
+      <Rect x={20} y={16} w={8} h={4} c="ink" />
+      <Rect x={16} y={20} w={4} h={4} c="ink" />
+      <Rect x={28} y={20} w={4} h={4} c="ink" />
+    </>
+  ),
+  off: (
+    <>
+      <Rect x={12} y={4} w={24} h={20} c="plum" />
+      <Rect x={12} y={8} w={8} h={4} c="cream" />
+      <Rect x={28} y={8} w={8} h={4} c="cream" />
+    </>
+  ),
+};
+
+export function DeviceSprite({ kind, face, className }: { kind: SpriteKind; face?: keyof typeof FACES; className?: string }) {
   return (
-    <svg width="48" height="36" viewBox="0 0 48 36" shapeRendering="crispEdges" aria-hidden="true" className={className} style={{ flex: 'none' }}>
+    <svg width="48" height="36" viewBox="0 0 48 36" shapeRendering="crispEdges" aria-hidden="true" data-face={face} className={className} style={{ flex: 'none' }}>
       {DRAWINGS[kind]}
+      {kind === 'pc' && face ? FACES[face] : null}
     </svg>
   );
 }

@@ -33,7 +33,6 @@ export const SAME_ROW = 150;
 export const PORT_SIZE = 24;
 /** The lowest a cable between cards side by side runs above them. */
 export const OVER_CARDS = 24;
-const CORNER = 18;
 const STEPS = 48;
 
 const line = (a: Point, b: Point): Point[] =>
@@ -45,16 +44,7 @@ const line = (a: Point, b: Point): Point[] =>
 function overTheCards(from: CableEnd, to: CableEnd): CableRoute {
   // A longer cable runs higher, so that it goes around the shorter ones.
   const lane = Math.min(from.cardTop, to.cardTop) - OVER_CARDS - Math.min(32, Math.abs(to.x - from.x) / 24);
-  const side = to.x >= from.x ? 1 : -1;
-  const r = Math.min(CORNER, Math.abs(to.x - from.x) / 2);
-  const path = [
-    `M ${from.x},${from.y}`,
-    `L ${from.x},${lane + r}`,
-    `Q ${from.x},${lane} ${from.x + side * r},${lane}`,
-    `L ${to.x - side * r},${lane}`,
-    `Q ${to.x},${lane} ${to.x},${lane + r}`,
-    `L ${to.x},${to.y}`,
-  ].join(' ');
+  const path = `M ${from.x},${from.y} L ${from.x},${lane} L ${to.x},${lane} L ${to.x},${to.y}`;
   const up = { x: from.x, y: lane };
   const down = { x: to.x, y: lane };
   return {
@@ -64,23 +54,23 @@ function overTheCards(from: CableEnd, to: CableEnd): CableRoute {
   };
 }
 
+/** How much higher than half way a long cable between rows turns, at most. */
+const MOST_LIFT = 60;
+
 function betweenRows(from: CableEnd, to: CableEnd): CableRoute {
   const fromIsUpper = from.y < to.y;
   const start = { x: from.x, y: from.y + (fromIsUpper ? PORT_SIZE : 0) };
   const end = { x: to.x, y: to.y + (fromIsUpper ? 0 : PORT_SIZE) };
-  const half = (end.y - start.y) / 2;
-  const c1 = { x: start.x, y: start.y + half };
-  const c2 = { x: end.x, y: end.y - half };
-  const points = Array.from({ length: STEPS + 1 }, (_, i) => {
-    const t = i / STEPS;
-    const u = 1 - t;
-    const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-    return { x: a * start.x + b * c1.x + c * c2.x + d * end.x, y: a * start.y + b * c1.y + c * c2.y + d * end.y };
-  });
+  const [upper, lower] = fromIsUpper ? [start, end] : [end, start];
+  // The level piece: a longer cable turns higher, so that two from the same card are not one line.
+  const half = (lower.y - upper.y) / 2;
+  const lane = upper.y + half - Math.min(MOST_LIFT, half / 2, Math.abs(to.x - from.x) / 10);
+  const a = { x: start.x, y: lane };
+  const b = { x: end.x, y: lane };
   return {
-    path: `M ${start.x},${start.y} C ${c1.x},${c1.y} ${c2.x},${c2.y} ${end.x},${end.y}`,
-    label: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
-    points,
+    path: `M ${start.x},${start.y} L ${a.x},${a.y} L ${b.x},${b.y} L ${end.x},${end.y}`,
+    label: { x: (start.x + end.x) / 2, y: lane },
+    points: [...line(start, a), ...line(a, b), ...line(b, end)],
   };
 }
 

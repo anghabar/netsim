@@ -3,11 +3,11 @@
 @import "./styles/fonts.css";
 @import "./styles/variables.css";
 @import "./styles/pixel.css";
+@import "./styles/animations.css";
 /* The theme lives in the config file; Tailwind 4 only reads it through this line. */
 @config "../tailwind.config.js";
 /* The grey shades keep readable rules even where no component writes them now. */
 @source inline("text-zinc-{500,600,700,800}");
-@import "./styles/animations.css";
 
 /* ===== BASE STYLES ===== */
 @layer base {
@@ -60,9 +60,6 @@ body,
   background: var(--floor) !important;
 }
 
-.react-flow__grid-dot {
-  fill: color-mix(in srgb, var(--ink) 40%, transparent) !important;
-}
 
 .react-flow__edges {
   z-index: 1000 !important;
@@ -81,7 +78,7 @@ body,
 }
 
 .react-flow__minimap {
-  background: var(--panel) !important;
+  background: var(--floor) !important;
   border: 4px solid var(--line) !important;
 }
 

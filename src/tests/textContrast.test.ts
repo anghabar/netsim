@@ -94,6 +94,6 @@ describe('the style sheet of the build', () => {
     const from = resolve(root, 'src/index.css');
     const config = await resolveConfig({}, 'build', 'production');
     const { code } = await preprocessCSS(readFileSync(from, 'utf8'), from, config);
-    for (const part of ['--straw:', '@font-face', '.btn-go', '.field']) expect(code, part).toContain(part);
+    for (const part of ['--straw:', '@font-face', '.btn-go', '.field', '.net-port', '@keyframes fadeInUp', '.animate-slide-in-right']) expect(code, part).toContain(part);
   }, 30_000);
 });

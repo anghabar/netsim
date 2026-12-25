@@ -211,3 +211,218 @@
     width: 100%;
   }
 }
+
+/* ===== The canvas: the workshop floor, the device cards and their sockets ===== */
+
+/* A card is a thing on the floor: the same by day and by night. Flat shadows only, so that many stay fast. */
+.net-card {
+  box-shadow:
+    0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink),
+    8px 8px 0 color-mix(in srgb, var(--ink) 40%, transparent);
+  --focus: var(--blue-dark);
+}
+
+.net-card:hover {
+  box-shadow:
+    0 -5px 0 var(--ink), 0 5px 0 var(--ink), -5px 0 0 var(--ink), 5px 0 0 var(--ink),
+    8px 8px 0 color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.net-card-selected,
+.net-card-selected:hover {
+  box-shadow: 0 0 0 4px var(--ink), 0 0 0 10px var(--straw), 0 0 0 14px var(--ink);
+}
+
+/* The name of a device, on its own plate. The frame is a shadow, so it takes no room. */
+.net-plate {
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px var(--ink);
+}
+
+/* A socket: an ink frame, and inside it a shape and a colour for each state. */
+.net-port {
+  --face: var(--ink);
+  border: 4px solid var(--ink);
+  background: var(--face);
+  cursor: pointer;
+}
+
+.net-port::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+}
+
+/* No cable: an empty hole with the contacts at its top. */
+.net-port[data-state='idle']::after {
+  inset: 2px 3px auto;
+  height: 3px;
+  background: var(--mauve);
+}
+
+/* Link up: a green plug, seated, with its latch below. */
+.net-port[data-state='up'] {
+  --face: var(--green);
+}
+
+.net-port[data-state='up']::after {
+  inset: auto 4px 0;
+  height: 6px;
+}
+
+/* A cable that does not work: a cross. */
+.net-port[data-state='down'] {
+  --face: var(--red-light);
+}
+
+.net-port[data-state='down']::after {
+  clip-path: polygon(0 0, 25% 0, 50% 25%, 75% 0, 100% 0, 100% 25%, 75% 50%, 100% 75%, 100% 100%, 75% 100%, 50% 75%, 25% 100%, 0 100%, 0 75%, 25% 50%, 0 25%);
+}
+
+/* Shut down by a command: a bar. */
+.net-port[data-state='shut'] {
+  --face: var(--straw);
+}
+
+.net-port[data-state='shut']::after {
+  inset: 6px 2px;
+}
+
+/* No power over the cable: an exclamation sign. */
+.net-port[data-state='nopower'] {
+  --face: var(--orange);
+}
+
+.net-port[data-state='nopower']::after {
+  clip-path: polygon(37% 6%, 63% 6%, 63% 62%, 37% 62%, 37% 74%, 63% 74%, 63% 94%, 37% 94%);
+}
+
+/* An SFP cage has a blue lining, so it is told apart from a copper socket. */
+.net-port[data-sfp] {
+  box-shadow: inset 0 0 0 3px var(--sky);
+}
+
+.net-port[data-sfp]::after {
+  display: none;
+}
+
+.net-port[data-sfp][data-state='down']::after {
+  display: block;
+  inset: 3px;
+}
+
+.net-port[data-sfp][data-state='shut']::after {
+  display: block;
+  inset: 6px 3px;
+}
+
+.net-port[data-sfp='module'][data-state='idle'] {
+  --face: var(--orange);
+}
+
+.net-port[data-sfp='pending'] {
+  --face: var(--sky);
+  animation: pulse 2s infinite;
+}
+
+.net-port:hover {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.net-port[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--blue), 0 0 0 5px var(--ink);
+}
+
+.net-port:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 4px;
+}
+
+/* The lights of a chassis: filled when lit, hollow when dark, a sign for the alarm. */
+.net-led {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+}
+
+.net-led[data-on='yes'] {
+  background: var(--green);
+}
+
+.net-led[data-on='alarm'] {
+  background: linear-gradient(var(--cream), var(--cream)) center / 2px 4px no-repeat var(--red);
+}
+
+/* The floor has a quiet pattern of tiles. */
+.react-flow__background path {
+  stroke: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+/* A cable: a dark casing and a core in its own colour, with square ends. */
+.net-cable-casing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 10px;
+}
+
+.net-cable-halo {
+  fill: none;
+  stroke: var(--straw);
+  stroke-width: 18px;
+}
+
+.react-flow__connection-path {
+  stroke: var(--straw);
+  stroke-width: 4px;
+  stroke-dasharray: 8 4;
+}
+
+.react-flow__selection,
+.react-flow__nodesselection-rect {
+  border: 4px dashed var(--straw);
+  background: color-mix(in srgb, var(--straw) 16%, transparent);
+}
+
+.react-flow__controls {
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  width: 36px;
+  height: 36px;
+  border-bottom: 2px solid var(--line) !important;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: 0 !important;
+}
+
+.react-flow__controls-button svg {
+  max-width: 14px;
+  max-height: 14px;
+  fill: currentColor;
+}
+
+.react-flow__controls-button:focus-visible {
+  outline-offset: -4px;
+}
+
+.react-flow__minimap-mask {
+  fill: color-mix(in srgb, var(--ink) 45%, transparent);
+  stroke: var(--straw);
+}
+
+@media (max-width: 767px) {
+  .react-flow__controls-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .react-flow__node button[aria-label='Delete device'] {
+    width: 44px;
+    height: 44px;
+  }
+}

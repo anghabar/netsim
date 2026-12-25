@@ -4,7 +4,6 @@ import { cn } from '../../utils/cn';
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
     variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'accent' | 'cyan' | 'purple' | 'pink';
     size?: 'sm' | 'md' | 'lg';
-    glow?: boolean;
     dot?: boolean;
     children?: ReactNode;
 }
@@ -42,7 +41,6 @@ const sizeStyles = {
 export function Badge({
     variant = 'default',
     size = 'md',
-    glow = false,
     dot = false,
     children,
     className,
@@ -54,7 +52,6 @@ export function Badge({
                 'inline-flex items-center gap-1.5 font-medium border transition-all duration-300',
                 variantStyles[variant as keyof typeof variantStyles],
                 sizeStyles[size],
-                glow && 'animate-neon-pulse',
                 className
             )}
             {...props}

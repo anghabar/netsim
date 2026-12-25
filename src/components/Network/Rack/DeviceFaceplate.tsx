@@ -1,6 +1,9 @@
 import { NetworkDevice } from '../../../types/NetworkTypes';
 import { useNetworkStore } from '../../../store/useNetworkStore';
+import { deviceKind } from '../../../utils/deviceLook';
 import { faceplatePorts } from './faceplatePorts';
+
+const PLATE = { router: 'bg-orange', switch: 'bg-sky', pc: 'bg-straw', ap: 'bg-green', phone: 'bg-green' };
 
 export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
     // Determine port count - simplified logic based on model
@@ -16,65 +19,52 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
     if (!isPC) ports.push({ name: 'Console', type: 'console', linked: false });
 
     return (
-        <div className="relative w-full h-[60px] bg-[#1a1b1e] border-y border-[#2c2e33] flex items-center px-4 shadow-inner">
-            {/* Rack Ears */}
-            <div className="absolute left-0 top-0 bottom-0 w-4 bg-[#25262b] border-r border-[#000] flex flex-col justify-center items-center gap-4">
-                <div className="w-2 h-2 rounded-full bg-[#111] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]"></div>
-                <div className="w-2 h-2 rounded-full bg-[#111] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]"></div>
-            </div>
-            <div className="absolute right-0 top-0 bottom-0 w-4 bg-[#25262b] border-l border-[#000] flex flex-col justify-center items-center gap-4">
-                <div className="w-2 h-2 rounded-full bg-[#111] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]"></div>
-                <div className="w-2 h-2 rounded-full bg-[#111] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]"></div>
-            </div>
+        <div className={`relative w-full h-[60px] ${PLATE[deviceKind(device)]} text-ink border-2 border-ink flex items-center px-6`}>
+            {/* Rack Ears, each with two screws */}
+            {['left-0 border-r-2', 'right-0 border-l-2'].map((side) => (
+                <div key={side} className={`absolute top-0 bottom-0 w-4 bg-cream border-ink flex flex-col justify-center items-center gap-4 ${side}`}>
+                    <div className="w-2 h-2 bg-ink"></div>
+                    <div className="w-2 h-2 bg-ink"></div>
+                </div>
+            ))}
 
             {/* Device Info */}
             <div className="flex flex-col w-32 mr-8">
-                <span className="text-zinc-500 font-bold text-xs uppercase tracking-widest">{device.vendor}</span>
-                <span className="text-white font-mono font-bold text-sm truncate">{device.hostname}</span>
+                <span className="font-bold text-[11px] uppercase tracking-widest">{device.vendor}</span>
+                <span className="font-mono font-bold text-sm truncate">{device.hostname}</span>
                 <div className="flex gap-1 mt-1">
-                    <div className="w-2 h-1 bg-green-500 rounded-sm animate-pulse" title="PWR"></div>
-                    <div className="w-2 h-1 bg-green-500 rounded-sm" title="SYS"></div>
+                    <div className="w-2 h-2 bg-green border border-ink" title="PWR"></div>
+                    <div className="w-2 h-2 bg-green border border-ink" title="SYS"></div>
                 </div>
             </div>
 
             {/* Ports Grid */}
             <div className="flex-1 flex flex-wrap gap-x-1 gap-y-1 justify-start items-center h-full py-1">
                 {ports.map((port, idx) => {
-                    const isConnected = port.linked;
                     const isConsole = port.type === 'console';
 
                     return (
                         <div key={idx} className="flex flex-col items-center group relative cursor-help">
-                            {/* LED top */}
+                            {/* Light on top: a full bar with a link, a thin line without */}
                             {!isConsole && (
-                                <div className={`w-1.5 h-1 mb-0.5 rounded-sm ${isConnected ? 'bg-green-400 shadow-[0_0_5px_rgba(74,222,128,0.8)]' : 'bg-zinc-800'}`}></div>
+                                <div className={`w-3 mb-0.5 border-ink ${port.linked ? 'h-1.5 bg-green border' : 'h-0 border-b-2'}`}></div>
                             )}
 
-                            {/* Port Socket */}
-                            <div className={`border border-zinc-700 bg-black rounded-[2px] flex items-start justify-center overflow-hidden relative shadow-[inset_0_2px_4px_rgba(0,0,0,1)]
-                                  ${isConsole ? 'w-8 h-4 bg-zinc-900' : 'w-7 h-4'}
-                              `}>
-                                {/* Gold pins hint */}
-                                {!isConsole && <div className="absolute top-0 w-4 h-1 bg-yellow-600/20 flex gap-[1px] justify-center pt-[1px]">
-                                    {[1, 2, 3, 4, 5, 6, 7, 8].map(p => <div key={p} className="w-[1px] h-[2px] bg-yellow-600"></div>)}
-                                </div>}
-
-                                {/* Tab notch */}
-                                {!isConsole && <div className="absolute bottom-0 w-2 h-1 bg-zinc-800 rounded-t-sm"></div>}
+                            {/* Port Socket: a plug is seated in a linked one */}
+                            <div className={`bg-ink relative ${isConsole ? 'w-8 h-4' : 'w-7 h-4'}`}>
+                                {!isConsole && (
+                                    <div className={`absolute ${port.linked ? 'inset-1 bg-green' : 'left-1.5 right-1.5 top-0.5 h-0.5 bg-mauve'}`}></div>
+                                )}
+                                {isConsole && <div className="absolute inset-x-2 top-1.5 h-1 bg-straw"></div>}
                             </div>
 
                             {/* Label */}
-                            <span className="text-[6px] text-zinc-500 mt-0.5 font-mono opacity-0 group-hover:opacity-100 absolute -bottom-3 bg-black px-1 z-10 whitespace-nowrap">
+                            <span className="text-[10px] text-cream opacity-0 group-hover:opacity-100 absolute -bottom-3 bg-ink px-1 z-10 whitespace-nowrap font-mono">
                                 {port.name}
                             </span>
                         </div>
                     );
                 })}
-            </div>
-
-            {/* Fan Status / Branding */}
-            <div className="ml-auto w-16 h-full flex items-center justify-center opacity-20">
-                <div className="w-8 h-8 rounded-full border-2 border-zinc-500 border-dashed animate-[spin_4s_linear_infinite]"></div>
             </div>
         </div>
     );
