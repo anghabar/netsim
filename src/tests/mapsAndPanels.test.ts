@@ -148,3 +148,17 @@ describe('the map on a phone', () => {
   });
 });
 
+
+describe('a phone browser', () => {
+  it('has the console button of a switch at the left end of its header', () => {
+    expect(source('components/NetworkNode.tsx')).toContain("'flex items-center max-md:order-first'");
+  });
+
+  it('gets the height it shows, so its own bar does not cover the foot', () => {
+    expect(source('index.css')).toContain('--screen-h: 100dvh');
+    for (const file of ['App.tsx', 'main.tsx', 'components/ErrorBoundary.tsx']) {
+      expect(source(file)).not.toMatch(/(?<![\w[-])(min-)?h-screen/);
+    }
+    expect(source('components/Inspector.tsx')).not.toContain('100vh');
+  });
+});

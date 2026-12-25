@@ -19,7 +19,7 @@ applyTheme(document.documentElement, storedTheme(() => window.localStorage));
 const App = lazy(() => import('./App.tsx'));
 
 const PageLoader = () => (
-  <div className="flex items-center justify-center h-screen w-screen bg-page">
+  <div className="flex items-center justify-center h-[var(--screen-h)] w-screen bg-page">
     <div className="flex flex-col items-center gap-4">
       <div className="w-10 h-10 border border-line border-t-transparent animate-spin" />
       <span className="text-dim text-sm">Loading...</span>

@@ -369,7 +369,7 @@ export function Inspector() {
       data-inspector
       data-map-panel
       onMouseDown={focusFront}
-      style={{ left, top: box.top, width: box.width, maxHeight: `min(${box.maxHeight}px, calc(100vh - ${box.top}px - var(--dock-h, 0px) - 8px))`, zIndex }}
+      style={{ left, top: box.top, width: box.width, maxHeight: `min(${box.maxHeight}px, calc(var(--screen-h) - ${box.top}px - var(--dock-h, 0px) - 8px))`, zIndex }}
       className={cn(
         'fixed w-[360px] max-w-[calc(100vw-16px)] flex flex-col overflow-hidden transition-shadow duration-500',
         'border border-line bg-panel text-fg',

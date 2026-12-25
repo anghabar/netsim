@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div
-          className="min-h-screen bg-panel flex items-center justify-center p-6"
+          className="min-h-[var(--screen-h)] bg-panel flex items-center justify-center p-6"
           role="alert"
           aria-live="assertive"
         >

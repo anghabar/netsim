@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Where a panel on the right leaves part of the map free, "Open Inspector" and its window stay in that part instead of under the panel.
 - The console button on a device works with a hand that moves a little during the press.
 - The map no longer moves by itself under a press made right after a panel or console closes.
+- On a phone the console button of a switch is at the left of its header, so it is on the screen after "Zoom to devices".
+- On a phone the foot of the app, with the links to the source, is no longer under the browser's own bar.
 - The zoom buttons and the overview are not drawn on an empty map, where they lay over the first steps. On a short screen, such as a phone held sideways, the buttons are a little smaller, the overview is left out and the Inspector header is lower, so nothing is cut off.
 - A broken file or share link says what is wrong with it.
 - The switches of the inspector have names for screen readers.

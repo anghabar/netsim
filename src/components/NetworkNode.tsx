@@ -157,7 +157,8 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
         {poeBadge}
         {data.ospfEnabled && <OspfBadge />}
         {showModel && <span className="ml-auto whitespace-nowrap font-mono text-dim" style={{ fontSize: modelSize }}>{model}</span>}
-        <div className={cn('flex items-center', !showModel && 'ml-auto')}>
+        {/* A phone shows the left end of a wide card: the console button goes there, on the screen. */}
+        <div className={cn('flex items-center max-md:order-first', !showModel && 'ml-auto max-md:ml-0')}>
           {consoleButton}
         </div>
       </div>

@@ -44,7 +44,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Toasts />
-      <Suspense fallback={<div className="bg-page h-screen w-screen flex items-center justify-center text-dim">Loading Simulator...</div>}>
+      <Suspense fallback={<div className="bg-page h-[var(--screen-h)] w-screen flex items-center justify-center text-dim">Loading Simulator...</div>}>
         <Routes>
 
           {/* Root Route - Direct Access to Simulator */}
@@ -102,7 +102,7 @@ function Simulator() {
 
   // The dock comes first in the page and is drawn at the bottom.
   return (
-    <div className="flex flex-col-reverse h-screen w-screen overflow-hidden bg-page text-fg font-sans">
+    <div className="flex flex-col-reverse h-[var(--screen-h)] w-screen overflow-hidden bg-page text-fg font-sans">
 
       {/* Tool dock */}
       <Sidebar
