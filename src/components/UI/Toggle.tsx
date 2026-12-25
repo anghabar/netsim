@@ -9,6 +9,8 @@ interface ToggleProps {
     size?: 'sm' | 'md' | 'lg';
     disabled?: boolean;
     className?: string;
+    'aria-label'?: string;
+    'aria-labelledby'?: string;
 }
 
 export const Toggle: React.FC<ToggleProps> = ({
@@ -19,6 +21,8 @@ export const Toggle: React.FC<ToggleProps> = ({
     size = 'md',
     disabled = false,
     className,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
 }) => {
     const variants = {
         cyan: 'bg-netsim-cyan shadow-[0_0_10px_rgba(41,217,255,0.4)]',
@@ -47,6 +51,8 @@ export const Toggle: React.FC<ToggleProps> = ({
                 type="button"
                 role="switch"
                 aria-checked={checked}
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabelledBy}
                 disabled={disabled}
                 className="relative inline-flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-netsim-cyan"
                 onClick={() => !disabled && onChange(!checked)}
