@@ -58,6 +58,7 @@ import { ShutdownCommand } from './commands/interface/ShutdownCommand';
 import { Dot1qCommand } from './commands/interface/Dot1qCommand';
 import { IpAddressCommand } from './commands/interface/IpAddressCommand';
 import { LacpModeCommand } from './commands/interface/LacpModeCommand';
+import { VrrpCommand } from './commands/interface/VrrpCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
 import { ArubaIpRouteCommand, ArubaNoIpRouteCommand } from './commands/system/ArubaIpRouteCommand';
 import { IosIpRouteCommand } from './commands/system/IosIpRouteCommand';
@@ -105,6 +106,7 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new IpAddressCommand());
     globalCommandRegistry.register(new Dot1qCommand());
     globalCommandRegistry.register(new LacpModeCommand());
+    globalCommandRegistry.register(new VrrpCommand());
     globalCommandRegistry.register(new CommitCommand());
     globalCommandRegistry.register(new AbortCommand());
     globalCommandRegistry.register(new DisplayCandidateCommand());

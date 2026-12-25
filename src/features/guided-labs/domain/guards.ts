@@ -197,6 +197,18 @@ export function parseCriterion(value: unknown): Criterion | null {
         ? { type, label, device, iface, vlan, address, prefix }
         : null;
     }
+    case 'vrrp-virtual-ip': {
+      const group = readNumber(value, 'group', { min: 1, max: 255, integer: true });
+      const address = text(value, 'address', 15);
+      if (device === undefined || vlan === undefined || group === undefined || address === undefined || parseIpv4(address) === null) {
+        return null;
+      }
+      if (!Object.prototype.hasOwnProperty.call(value, 'priority')) {
+        return { type, label, device, vlan, group, address };
+      }
+      const priority = readNumber(value, 'priority', { min: 1, max: 254, integer: true });
+      return priority !== undefined ? { type, label, device, vlan, group, address, priority } : null;
+    }
     case 'eth-trunk-mode': {
       const trunk = readString(value, 'trunk', { maxLength: 4, pattern: /^\d{1,4}$/ });
       const mode = readEnum(value, 'mode', TRUNK_MODE_CHECKS);

@@ -90,6 +90,7 @@ When it fails, the checker adds a short observation such as "SW2 has no VLAN 10"
 | `service-reachable` | `from`, `address`, `protocol` (`tcp` or `udp`), `port`, `expected` (default `true`) | Like `ip-reachable`, but the request is a TCP or UDP flow to that port (from a high source port) and the reply comes back from it, so access list rules that match a protocol or port apply. |
 | `vlanif-address` | `device`, `vlan`, `address`, `prefix` | The VLAN interface has that address. |
 | `subif-address` | `device`, `iface` (`GE0/0/0.10`), `vlan`, `address`, `prefix` | The router subinterface has that 802.1Q VLAN and that address. |
+| `vrrp-virtual-ip` | `device`, `vlan`, `group`, `address`, optional `priority` | The VLAN interface has that VRRP group and virtual address. With `priority`, the group must use that priority. |
 | `eth-trunk-mode` | `device`, `trunk`, `mode` (`static`, `active`, `passive` or `lacp` for either LACP mode) | The Eth-Trunk is in that mode. |
 | `eth-trunk-members` | `device`, `trunk`, `count` | The Eth-Trunk has at least that many member ports. |
 | `eth-trunk-up` | `a`, `b`, `trunk`, `count` | At least that many cables are bundled between the two switches: the far ports are members of an Eth-Trunk on the other switch whose mode can negotiate (static with static, or LACP with at least one active side). |

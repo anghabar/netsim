@@ -6,6 +6,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { VrrpGroup } from '../../../../../types/NetworkTypes.js';
+import { validateIpAddress } from '../../validators/commandValidator.js';
 
 export class VrrpCommand extends Command {
   readonly name = 'vrrp';
@@ -32,7 +33,7 @@ export class VrrpCommand extends Command {
     }
 
     const groupId = Number.parseInt(context.args[1], 10);
-    if (Number.isNaN(groupId)) {
+    if (Number.isNaN(groupId) || groupId < 1 || groupId > 255) {
       return { valid: false, error: 'Error: Invalid VRRP group ID.' };
     }
 
@@ -102,6 +103,10 @@ export class VrrpCommand extends Command {
     if (!args[3]) {
       return this.createError('vrrp <id> virtual-ip <ip>');
     }
+    const ipCheck = validateIpAddress(args[3]);
+    if (!ipCheck.valid) {
+      return this.createError(ipCheck.error || 'vrrp <id> virtual-ip <ip>');
+    }
 
     const grp = this.getOrCreateGroup(device, idx, groupId);
     grp.virtualIp = args[3];
@@ -119,7 +124,11 @@ export class VrrpCommand extends Command {
   ): CommandResult {
     const prio = Number.parseInt(args[3], 10);
     if (Number.isNaN(prio)) {
-      return this.createError('prioridad invalida.');
+      return this.createError('Error: Invalid VRRP priority.');
+    }
+
+    if (prio < 1 || prio > 254) {
+      return this.createError('Error: Invalid VRRP priority.');
     }
 
     const grp = this.getOrCreateGroup(device, idx, groupId);

@@ -419,7 +419,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     return Math.max(0, ...counts.values());
   };
 
-  const reachability = createIpReachability({ devices, peerOf, l2Reachable, isUp, ospfRoutes, vlanReaches });
+  const reachability = createIpReachability({ devices, cables, peerOf, l2Reachable, isUp, ospfRoutes, vlanReaches });
   const ipv6Topology: Ipv6Topology = {
     devices: [...devices],
     linked: (a, b) => {
