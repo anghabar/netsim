@@ -1,4 +1,4 @@
-import { useEffect, useMemo, Suspense } from 'react';
+import { lazy, useEffect, useMemo, Suspense } from 'react';
 import 'reactflow/dist/style.css';
 
 // Stores
@@ -12,7 +12,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import Sidebar from './components/UI/Sidebar';
 import SimulatorCanvas from './components/UI/SimulatorCanvas';
 import { Toasts } from './components/Toasts';
-import { LabsPanelEnhanced } from './features/labs/components/LabsPanelEnhanced';
 import { ToolsMenu } from './components/tools/ToolsMenu';
 import { FeaturePanelHost } from './components/tools/FeaturePanelHost';
 import { ShareLinkGate } from './features/share-link/ShareLinkGate';
@@ -22,13 +21,19 @@ import { Keyboard, LayoutGrid, Map as MapIcon } from 'lucide-react';
 import { HotkeysModal } from './components/HotkeysModal';
 
 // Views
-import { RackView } from './components/Network/Rack/RackView';
 // Hooks
 import { useSimulatorState } from './hooks/useSimulatorState';
 import { FLOATING_LAYER_ID } from './utils/inspectorLayout';
 import { useTopologyActions } from './hooks/useTopologyActions';
 
 import { Routes, Route, Navigate } from 'react-router-dom';
+
+const LabsPanelEnhanced = lazy(() =>
+  import('./features/labs/components/LabsPanelEnhanced').then((mod) => ({ default: mod.LabsPanelEnhanced })),
+);
+const RackView = lazy(() =>
+  import('./components/Network/Rack/RackView').then((mod) => ({ default: mod.RackView })),
+);
 
 
 export default function App() {
@@ -69,6 +74,7 @@ function Simulator() {
   const setViewMode = useNetworkStore((state) => state.setViewMode);
   const showLabsPanel = useNetworkStore((state) => state.showLabsPanel);
   const setShowLabsPanel = useNetworkStore((state) => state.setShowLabsPanel);
+  const currentLabSession = useNetworkStore((state) => state.currentLabSession);
 
   const uiState = useSimulatorState();
   const topologyActions = useTopologyActions();
@@ -154,7 +160,9 @@ function Simulator() {
         {/* Content Views */}
         {viewMode === 'physical' ? (
           <div className="flex-1 bg-[#121212] relative h-full">
-            <RackView />
+            <Suspense fallback={null}>
+              <RackView />
+            </Suspense>
           </div>
         ) : (
           <div className="flex-1 h-full w-full relative">
@@ -181,10 +189,14 @@ function Simulator() {
           The layer is above <main> and the sidebar, and below lab panels, modals and toasts. */}
       <div id={FLOATING_LAYER_ID} className="relative z-[60] h-0 w-0" />
 
-      <LabsPanelEnhanced
-        isOpen={showLabsPanel}
-        onClose={() => setShowLabsPanel(false)}
-      />
+      {(showLabsPanel || currentLabSession) && (
+        <Suspense fallback={null}>
+          <LabsPanelEnhanced
+            isOpen={showLabsPanel}
+            onClose={() => setShowLabsPanel(false)}
+          />
+        </Suspense>
+      )}
 
       <FeaturePanelHost />
 
