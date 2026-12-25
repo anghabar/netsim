@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Where a panel on the right leaves part of the map free, "Open Inspector" and its window stay in that part instead of under the panel.
-- The console button, the ports and the cables work with a hand that moves a little during the press.
+- The console button on a device works with a hand that moves a little during the press.
 - The map no longer moves by itself under a press made right after a panel or console closes.
 - A broken file or share link says what is wrong with it.
 - The switches of the inspector have names for screen readers.
