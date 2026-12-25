@@ -5,6 +5,31 @@ All notable changes to NetSim will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **A new look**, with a light and a dark theme: flat panels with thin lines, devices drawn as front panels with their sockets, and a map of the guided labs by topic.
+- A search box for the guided labs: by command, topic or level.
+- Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
+- A button on the empty canvas that opens the first lab.
+- A console command typed in the style of another vendor answers with the matching command.
+- On a phone, "See whole map" shows a wide network at once.
+- The inspector shows the MAC address of a device.
+- A command reference in `docs/command-reference.md`, generated from the command registry.
+
+### Changed
+
+- Devices added by hand get short names such as SW1, R1 and PC1. Saved networks keep their names.
+- A file or link that uses a device model the app does not have is refused.
+
+### Fixed
+
+- A broken file or share link says what is wrong with it.
+- The switches of the inspector have names for screen readers.
+- Devices and cables show the keyboard focus, and Escape closes the tools menu and the panels.
+- The rack view says when part of the rack is off to the right.
+
 ## [1.2.1] - 2026-12-25
 
 ### Added
