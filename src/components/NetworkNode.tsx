@@ -164,7 +164,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
           {!isPC && poeBadge}
 
           <div className="flex gap-1.5 ml-2">
-            <Tooltip content="Open console">
+            <Tooltip content="Open console" side="left">
               <Button
                 variant="glass"
                 size="icon"
@@ -175,7 +175,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
                 <Terminal size={14} className="group-hover:text-netsim-cyan transition-colors" />
               </Button>
             </Tooltip>
-            <Tooltip content="Delete device">
+            <Tooltip content="Delete device" side="left">
               <Button
                 variant="destructive"
                 size="icon"
@@ -191,13 +191,13 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         </div>
       </div>
 
-      <NodeToolbar isVisible={smallButton} position={Position.Top} align="end" offset={4}>
+      <NodeToolbar isVisible={smallButton} position={Position.Top} align="end" offset={3}>
         <button
           type="button"
           aria-label={`Open console of ${data.hostname}`}
           title="Open console"
           onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-netsim-cyan/60 bg-[#0c1418] text-netsim-cyan hover:bg-netsim-cyan hover:text-black"
+          className="flex h-6 w-6 items-center justify-center rounded-lg border border-netsim-cyan/60 bg-[#0c1418] text-netsim-cyan hover:bg-netsim-cyan hover:text-black"
         >
           <Terminal size={16} />
         </button>

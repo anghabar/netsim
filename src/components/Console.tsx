@@ -532,16 +532,17 @@ export default function Console() {
       </div>
 
       {/* Footer / Status Bar */}
-      <div className="px-5 py-2 bg-black/40 backdrop-blur-xl border-t border-white/[0.05] flex justify-between items-center text-[9px] text-zinc-500 font-black uppercase tracking-[0.15em]">
-        <div className="flex gap-6 items-center">
+      <div className="px-5 py-2 gap-3 bg-black/40 backdrop-blur-xl border-t border-white/[0.05] flex justify-between items-center text-[9px] text-zinc-500 font-black uppercase tracking-[0.15em]">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 items-center">
           <div className="flex items-center gap-2">
             <div className="animate-traffic-flow bg-netsim-cyan h-[2px] w-8 rounded-full" />
-            <span>Session in this browser</span>
+            <span className="whitespace-nowrap">Session in this browser</span>
           </div>
-          <span className="text-zinc-800">|</span>
+          <span className="hidden md:inline text-zinc-800">|</span>
           <span className="whitespace-nowrap">Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
         </div>
-        <div className="flex gap-5">
+        {/* A phone has no Ctrl key, and no room for the hint. */}
+        <div className="hidden md:flex gap-5 whitespace-nowrap">
           <span className="hover:text-white cursor-pointer transition-colors group">
             Ctrl+L <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
           </span>
