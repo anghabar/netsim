@@ -238,3 +238,185 @@ describe('lab: DHCP relay between VLANs', () => {
     expect(failedTasks(evaluateLab(lab, built.devices, built.cables))).toEqual([]);
   });
 });
+
+describe('DHCP relay corrections', () => {
+  it('does not lease the gateway address when the pool has no gateway', async () => {
+    const built = vrpPair();
+    await typeCommands(built, 'SW1', [...VRP_BASE.SW1, ...VRP_RELAY]);
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 198.51.100.2 24',
+      'quit',
+      'dhcp enable',
+      'ip pool CLIENTS',
+      'network 192.0.2.0 mask 255.255.255.0',
+      'quit',
+      ...VRP_ROUTE,
+    ]);
+    const lease = (await typeCommands(built, 'PC1', ['dhclient'])).join('\n');
+    expect(lease).toContain('DHCP ACK:');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).not.toBe('192.0.2.1');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).toMatch(/^192\.0\.2\./);
+  });
+
+  it('relays a request that crosses an access switch before the router', async () => {
+    const sw = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const relay = deviceFactory('Huawei-AR617', { x: 1, y: 0 });
+    const server = deviceFactory('Huawei-AR617', { x: 2, y: 0 });
+    const pc = deviceFactory('PC', { x: 0, y: 1 });
+    sw.hostname = 'SW1';
+    relay.hostname = 'R1';
+    server.hostname = 'R2';
+    pc.hostname = 'PC1';
+    const cables = [
+      cable(pc, 'eth0', sw, 'GE0/0/1'),
+      cable(relay, 'GE0/0/0', sw, 'GE0/0/2'),
+      cable(relay, 'GE0/0/1', server, 'GE0/0/0'),
+    ];
+    const built = { devices: [sw, relay, server, pc], cables };
+    markUp(built.devices, cables);
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan 10',
+      'quit',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/2',
+      'port link-type access',
+      'port default vlan 10',
+      'return',
+    ]);
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 192.0.2.1 24',
+      'quit',
+      'interface GE0/0/1',
+      'ip address 198.51.100.1 24',
+      'quit',
+      'dhcp enable',
+      'interface GE0/0/0',
+      'dhcp select relay',
+      'dhcp relay server-ip 198.51.100.2',
+      'return',
+    ]);
+    await typeCommands(built, 'R2', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 198.51.100.2 24',
+      'quit',
+      'dhcp enable',
+      'ip pool CLIENTS',
+      'network 192.0.2.0 mask 255.255.255.0',
+      'gateway-list 192.0.2.1',
+      'quit',
+      'ip route-static 192.0.2.0 24 198.51.100.1',
+      'return',
+    ]);
+    const lease = (await typeCommands(built, 'PC1', ['dhclient'])).join('\n');
+    expect(lease).toContain('DHCP ACK:');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).toMatch(/^192\.0\.2\./);
+    expect(device(built, 'PC1').ports[0].config.ipAddress).not.toBe('192.0.2.1');
+  });
+
+  it('relays a request on a router subinterface', async () => {
+    const sw = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const relay = deviceFactory('Huawei-AR617', { x: 1, y: 0 });
+    const server = deviceFactory('Huawei-AR617', { x: 2, y: 0 });
+    const pc = deviceFactory('PC', { x: 0, y: 1 });
+    sw.hostname = 'SW1';
+    relay.hostname = 'R1';
+    server.hostname = 'R2';
+    pc.hostname = 'PC1';
+    const cables = [
+      cable(pc, 'eth0', sw, 'GE0/0/1'),
+      cable(sw, 'GE0/0/24', relay, 'GE0/0/0'),
+      cable(server, 'GE0/0/0', sw, 'GE0/0/2'),
+    ];
+    const built = { devices: [sw, relay, server, pc], cables };
+    markUp(built.devices, cables);
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan batch 10 20',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/2',
+      'port link-type access',
+      'port default vlan 20',
+      'quit',
+      'interface GE0/0/24',
+      'port link-type trunk',
+      'port trunk allow-pass vlan 10 20',
+      'return',
+    ]);
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0.10',
+      'dot1q termination vid 10',
+      'ip address 192.0.2.1 24',
+      'quit',
+      'interface GE0/0/0.20',
+      'dot1q termination vid 20',
+      'ip address 198.51.100.1 24',
+      'quit',
+      'dhcp enable',
+      'interface GE0/0/0.10',
+      'dhcp select relay',
+      'dhcp relay server-ip 198.51.100.2',
+      'return',
+    ]);
+    await typeCommands(built, 'R2', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 198.51.100.2 24',
+      'quit',
+      'dhcp enable',
+      'ip pool CLIENTS',
+      'network 192.0.2.0 mask 255.255.255.0',
+      'gateway-list 192.0.2.1',
+      'quit',
+      'ip route-static 192.0.2.0 24 198.51.100.1',
+      'return',
+    ]);
+    const lease = (await typeCommands(built, 'PC1', ['dhclient'])).join('\n');
+    expect(lease).toContain('DHCP ACK:');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).toMatch(/^192\.0\.2\./);
+  });
+
+  it('removes the VRP relay settings', async () => {
+    const built = vrpPair();
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan batch 10',
+      'dhcp enable',
+      'interface vlanif10',
+      'dhcp select relay',
+      'dhcp relay server-ip 198.51.100.2',
+      'undo dhcp relay server-ip',
+      'undo dhcp select relay',
+    ]);
+    const vlanif = device(built, 'SW1').vlanifs?.find((item) => item.vlanId === 10);
+    expect(vlanif?.relayServers ?? []).toEqual([]);
+    expect(vlanif?.dhcpSelect).toBeUndefined();
+  });
+
+  it('removes the IOS helper address', async () => {
+    const built = iosPair();
+    await typeCommands(built, 'SW1', [
+      'configure terminal',
+      'vlan 10',
+      'exit',
+      'interface vlan 10',
+      'ip address 192.0.2.1 255.255.255.0',
+      'ip helper-address 198.51.100.2',
+      'no ip helper-address',
+    ]);
+    const vlanif = device(built, 'SW1').vlanifs?.find((item) => item.vlanId === 10);
+    expect(vlanif?.helperAddresses ?? []).toEqual([]);
+  });
+});

@@ -314,6 +314,9 @@ const subinterfaceFields: Fields<Subinterface> = {
   ipAddress: short,
   subnetMask: prefixLength,
   description: text,
+  dhcpSelect: text,
+  relayServers: list(text),
+  helperAddresses: list(text),
 };
 
 const lacpStateFields: Fields<LacpActorState> = {

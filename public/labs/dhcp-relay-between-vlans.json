@@ -65,7 +65,7 @@
       "title": "Ping the gateway",
       "description": "With the leased address, PC1 must reach its gateway 192.0.2.1.",
       "hints": [
-        "The pool must hand out 192.0.2.1 as the gateway, or the ping has nowhere to go.",
+        "PC1 and 192.0.2.1 are in the same network, so this ping does not need a default gateway.",
         "Open the console of PC1.",
         "Example: ping 192.0.2.1"
       ],

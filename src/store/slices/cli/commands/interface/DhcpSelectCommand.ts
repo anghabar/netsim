@@ -20,12 +20,14 @@ export class DhcpSelectCommand extends Command {
 
   canHandle(context: CommandContext): boolean {
     const { args } = context;
-    return args[0]?.toLowerCase() === 'dhcp' && args[1]?.toLowerCase() === 'select';
+    const offset = args[0]?.toLowerCase() === 'undo' ? 1 : 0;
+    return args[offset]?.toLowerCase() === 'dhcp' && args[offset + 1]?.toLowerCase() === 'select';
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
     const viewCheck = super.validate(context);
     if (!viewCheck.valid) return viewCheck;
+    if (context.args[0]?.toLowerCase() === 'undo') return { valid: true };
     if (!isMode(context.args[2]?.toLowerCase())) {
       return { valid: false, error: 'Error: dhcp select relay|global|interface' };
     }
@@ -33,9 +35,13 @@ export class DhcpSelectCommand extends Command {
   }
 
   execute(context: CommandContext): CommandResult {
-    const mode = context.args[2].toLowerCase() as DhcpSelect;
     const target = currentRelayIface(context.device);
     if (!target) return this.createError('Interface not selected.');
+    if (context.args[0]?.toLowerCase() === 'undo') {
+      setDhcpSelect(context.device, target, undefined);
+      return this.createOutput([], context.device);
+    }
+    const mode = context.args[2].toLowerCase() as DhcpSelect;
     setDhcpSelect(context.device, target, mode);
     return this.createOutput([], context.device);
   }

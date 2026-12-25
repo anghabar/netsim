@@ -8,8 +8,9 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
-import type { DhcpPool, NetworkCable, NetworkDevice, VlanInterface } from '../../../../../types/NetworkTypes.js';
+import type { DhcpPool, NetworkCable, NetworkDevice, NetworkPort, Subinterface, VlanInterface } from '../../../../../types/NetworkTypes.js';
 import { buildNetworkView } from '../../../../../features/guided-labs/domain/network.js';
+import { carriesVlan } from '../../../../../utils/linkState.js';
 import { cidrToMask, inPoolNetwork, nextFreeAddress } from '../pool/dhcpMath.js';
 import { relayServersOf } from '../interface/dhcpRelay.js';
 
@@ -85,18 +86,25 @@ const leaseFromPool = (
   return { exhausted: true };
 };
 
-const chooseOffer = (client: NetworkDevice, segment: SegmentServer[]): { offer?: Offer; exhausted: boolean } => {
+const configuredAddresses = (devices: NetworkDevice[]): string[] =>
+  devices.flatMap((device) => addressesOf(device));
+
+const chooseOffer = (
+  client: NetworkDevice,
+  segment: SegmentServer[],
+  devices: NetworkDevice[],
+): { offer?: Offer; exhausted: boolean } => {
   let exhausted = false;
+  const reserved = configuredAddresses(devices);
   for (const { server, portId } of segment) {
     if (!server.dhcpEnabled) continue;
     const pools = server.dhcpPools ?? [];
     const facingIp = server.ports.find((p) => p.id === portId)?.config.ipAddress;
-    const serverAddresses = addressesOf(server);
     for (let poolIndex = 0; poolIndex < pools.length; poolIndex += 1) {
       const pool = pools[poolIndex];
       if (!pool.network || !pool.mask) continue;
       if (!facingIp || !inPoolNetwork(pool, facingIp)) continue;
-      const chosen = leaseFromPool(client, server, poolIndex, serverAddresses);
+      const chosen = leaseFromPool(client, server, poolIndex, reserved);
       if (chosen.offer) return chosen;
       if (chosen.exhausted) exhausted = true;
     }
@@ -123,6 +131,36 @@ interface RelayHop {
   servers: string[];
 }
 
+const portUp = (port: NetworkPort): boolean => port.status === 'up' && port.config.enabled !== false;
+
+const sendsUntagged = (port: NetworkPort, vlan: number): boolean => {
+  if (port.config.mode === 'access') return (port.config.vlan ?? 1) === vlan;
+  if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') return (port.config.vlan ?? 1) === vlan;
+  return false;
+};
+
+const hopFromVlanif = (device: NetworkDevice, vlan: number): RelayHop | undefined => {
+  const vlanif = (device.vlanifs ?? []).find((item: VlanInterface) => item.vlanId === vlan);
+  if (!vlanif?.ipAddress || vlanif.enabled === false) return undefined;
+  const servers = relayServersOf(device, vlanif);
+  if (servers.length === 0) return undefined;
+  return { gateway: device, giaddr: vlanif.ipAddress, servers };
+};
+
+const hopFromRouterPort = (device: NetworkDevice, port: NetworkPort, vlan: number, tagged: boolean): RelayHop | undefined => {
+  if (!tagged && port.config.ipAddress) {
+    const servers = relayServersOf(device, undefined, port.id);
+    if (servers.length > 0) return { gateway: device, giaddr: port.config.ipAddress, servers };
+  }
+  const subif = (device.subinterfaces ?? []).find(
+    (item: Subinterface) => item.parentPortId === port.id && item.vlanId === vlan && item.enabled !== false,
+  );
+  if (!subif?.ipAddress) return undefined;
+  const servers = relayServersOf(device, undefined, undefined, subif);
+  if (servers.length === 0) return undefined;
+  return { gateway: device, giaddr: subif.ipAddress, servers };
+};
+
 const relayHopOf = (
   client: NetworkDevice,
   devices: NetworkDevice[],
@@ -130,21 +168,55 @@ const relayHopOf = (
 ): RelayHop | undefined => {
   const peer = peerOfClient(client, devices, cables);
   if (!peer) return undefined;
-  if (peer.device.type === 'Switch') {
+  const byId = new Map(devices.map((item) => [item.id, item]));
+  const peerOf = (device: NetworkDevice, port: NetworkPort): { device: NetworkDevice; port: NetworkPort } | undefined => {
+    for (const cable of cables) {
+      const near = cable.sourceDeviceId === device.id && cable.sourcePortId === port.id;
+      const far = cable.targetDeviceId === device.id && cable.targetPortId === port.id;
+      if (!near && !far) continue;
+      const otherId = near ? cable.targetDeviceId : cable.sourceDeviceId;
+      const otherPortId = near ? cable.targetPortId : cable.sourcePortId;
+      const other = byId.get(otherId);
+      const otherPort = other?.ports.find((item) => item.id === otherPortId);
+      if (other && otherPort) return { device: other, port: otherPort };
+    }
+    return undefined;
+  };
+
+  if (peer.device.type !== 'Switch') {
     const port = peer.device.ports.find((item) => item.id === peer.portId);
-    if (!port || port.config.mode === 'trunk') return undefined;
-    const vlan = port.config.vlan ?? 1;
-    const vlanif = (peer.device.vlanifs ?? []).find((item: VlanInterface) => item.vlanId === vlan);
-    if (!vlanif?.ipAddress || vlanif.enabled === false) return undefined;
-    const servers = relayServersOf(peer.device, vlanif);
-    if (servers.length === 0) return undefined;
-    return { gateway: peer.device, giaddr: vlanif.ipAddress, servers };
+    if (!port) return undefined;
+    return hopFromRouterPort(peer.device, port, 1, false);
   }
-  const port = peer.device.ports.find((item) => item.id === peer.portId);
-  if (!port?.config.ipAddress) return undefined;
-  const servers = relayServersOf(peer.device, undefined, port.id);
-  if (servers.length === 0) return undefined;
-  return { gateway: peer.device, giaddr: port.config.ipAddress, servers };
+
+  const startPort = peer.device.ports.find((item) => item.id === peer.portId);
+  if (!startPort || !portUp(startPort)) return undefined;
+  const vlan = startPort.config.mode === 'trunk' || startPort.config.mode === 'hybrid'
+    ? (startPort.config.vlan ?? 1)
+    : (startPort.config.vlan ?? 1);
+  const seen = new Set<string>();
+  const queue: NetworkDevice[] = [peer.device];
+  seen.add(peer.device.id);
+  while (queue.length > 0) {
+    const sw = queue.shift() as NetworkDevice;
+    const local = hopFromVlanif(sw, vlan);
+    if (local) return local;
+    for (const port of sw.ports) {
+      if (!carriesVlan(sw, port, vlan, portUp)) continue;
+      const far = peerOf(sw, port);
+      if (!far || !portUp(far.port)) continue;
+      if (far.device.type === 'Switch') {
+        if (!seen.has(far.device.id) && carriesVlan(far.device, far.port, vlan, portUp)) {
+          seen.add(far.device.id);
+          queue.push(far.device);
+        }
+        continue;
+      }
+      const hop = hopFromRouterPort(far.device, far.port, vlan, !sendsUntagged(port, vlan));
+      if (hop) return hop;
+    }
+  }
+  return undefined;
 };
 
 const chooseRelayOffer = (
@@ -161,7 +233,7 @@ const chooseRelayOffer = (
     if (!server?.dhcpEnabled) continue;
     if (!view.ipReachable(hop.gateway, serverIp)) continue;
     if (!view.ipReachable(server, hop.giaddr)) continue;
-    const reserved = addressesOf(server);
+    const reserved = [...configuredAddresses(devices), hop.giaddr, ...(server.dhcpPools ?? []).map((pool) => pool.gateway).filter(Boolean)];
     const pools = server.dhcpPools ?? [];
     for (let poolIndex = 0; poolIndex < pools.length; poolIndex += 1) {
       const pool = pools[poolIndex];
@@ -194,7 +266,7 @@ export class DhclientCommand extends Command {
     }
 
     const segment = dhcpSegmentServers(device, devices, cables);
-    let { offer, exhausted } = chooseOffer(device, segment);
+    let { offer, exhausted } = chooseOffer(device, segment, devices);
     if (!offer) {
       const relayed = chooseRelayOffer(device, devices, cables);
       offer = relayed.offer;

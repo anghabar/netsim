@@ -333,6 +333,9 @@ export interface Subinterface {
   ipAddress?: string;
   subnetMask?: number;
   description?: string;
+  dhcpSelect?: 'relay' | 'global' | 'interface';
+  relayServers?: string[];
+  helperAddresses?: string[];
 }
 
 export interface EthTrunk {

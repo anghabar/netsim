@@ -335,6 +335,7 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
     if (sub.description) lines.push(` description ${sub.description}`);
     if (sub.vlanId !== undefined) lines.push(` encapsulation dot1Q ${sub.vlanId}`);
     if (sub.ipAddress) lines.push(` ip address ${sub.ipAddress} ${mask(sub.subnetMask)}`);
+    for (const helper of sub.helperAddresses ?? []) lines.push(` ip helper-address ${helper}`);
     lines.push(sub.enabled === false ? ' shutdown' : ' no shutdown');
   }
   const rest: string[] = [];
@@ -446,6 +447,8 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     if (sub.description) out.push(` description ${sub.description}`);
     if (sub.vlanId !== undefined) out.push(` dot1q termination vid ${sub.vlanId}`);
     if (sub.ipAddress) out.push(address(sub.ipAddress, sub.subnetMask));
+    if (sub.dhcpSelect === 'relay') out.push(' dhcp select relay');
+    for (const server of sub.relayServers ?? []) out.push(` dhcp relay server-ip ${server}`);
     if (sub.enabled === false) out.push(' shutdown');
   }
   for (const port of dev.ports) {

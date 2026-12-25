@@ -260,6 +260,9 @@ const subinterfaceFields: Fields<Subinterface> = {
   ipAddress: short,
   subnetMask: prefixLength,
   description,
+  dhcpSelect: short,
+  relayServers: list(short, 32),
+  helperAddresses: list(short, 32),
 };
 
 const ethTrunkFields: Fields<EthTrunk> = {
