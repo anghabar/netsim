@@ -160,7 +160,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
       <div data-lab-map className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 max-w-[62ch]">
-            <p className="title text-[22px]">{LAB_LISTINGS.length} guided labs, one map</p>
+            <p className="title text-[22px]">{LAB_LISTINGS.length} guided labs</p>
             <p className="text-[15px] leading-snug text-dim">
               Short hands-on labs. Each one loads a topology onto the canvas; you configure it in the consoles and press
               Check. Progress is kept only in this browser. One star is beginner, two intermediate, three advanced.

@@ -91,3 +91,25 @@ function betweenRows(from: CableEnd, to: CableEnd): CableRoute {
 
 export const cableRoute = (from: CableEnd, to: CableEnd): CableRoute =>
   Math.abs(from.y - to.y) < SAME_ROW ? overTheCards(from, to) : betweenRows(from, to);
+
+/** A port and the two edges of its card. */
+export interface CardPort {
+  x: number;
+  y: number;
+  cardTop: number;
+  cardBottom: number;
+}
+
+/**
+ * The two ends of a cable on the edges of their cards: side by side both leave
+ * from the top edge; one above the other, from the bottom of the upper card to
+ * the top of the lower one. So a cable never runs over a faceplate.
+ */
+export function edgeEnds(from: CardPort, to: CardPort): [CableEnd, CableEnd] {
+  const onTop = (p: CardPort): CableEnd => ({ x: p.x, y: p.cardTop, cardTop: p.cardTop });
+  if (Math.abs(from.y - to.y) < SAME_ROW) return [onTop(from), onTop(to)];
+  const onBottom = (p: CardPort): CableEnd => ({ x: p.x, y: p.cardBottom - PORT_SIZE, cardTop: p.cardTop });
+  const ends: [CableEnd, CableEnd] = from.y < to.y ? [onBottom(from), onTop(to)] : [onTop(from), onBottom(to)];
+  // Cards almost touching: no room for a level piece between them.
+  return Math.abs(ends[0].y - ends[1].y) < SAME_ROW ? [onTop(from), onTop(to)] : ends;
+}

@@ -16,7 +16,7 @@ export const NAME_FONT_SIZE: Record<Exclude<ZoomTier, 'near'>, number> = {
 };
 
 /** The tallest name the header of a switch or router holds with room above and below. */
-export const HEADER_FONT_MAX = 56;
+export const HEADER_FONT_MAX = 34;
 
 /** Below this zoom the 32 px terminal button of a card is under 24 px on screen. */
 export const SMALL_BUTTON_ZOOM = 0.75;

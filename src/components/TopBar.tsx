@@ -33,10 +33,11 @@ function ThemeButton() {
     applyTheme(document.documentElement, next);
     setChosen(next);
   };
+  const systemDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const label = currentTheme(chosen, Boolean(systemDark)) === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
   return (
-    <button type="button" onClick={toggle} aria-label="Switch between day and night" title="Day / night" className="btn btn-bar">
+    <button type="button" onClick={toggle} aria-label={label} title={label} className="btn btn-bar">
       <UiIcon name="sun" />
-      <span className="hidden xl:inline">Day / night</span>
     </button>
   );
 }
@@ -71,9 +72,9 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
       <nav aria-label="App" className="flex shrink-0 items-center gap-0 md:gap-1">
         {view('logical', 'Map', 'map')}
         {view('physical', 'Rack', 'rack')}
-        <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="World map of labs" title="World map of labs" className="btn btn-bar">
+        <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="Labs: open guided labs" title="Guided labs" className="btn btn-bar">
           <UiIcon name="cap" />
-          <span className="hidden xl:inline">World map</span>
+          <span className="hidden md:inline">Labs</span>
         </button>
         <ToolsMenu />
         <button type="button" onClick={onOpenKeys} aria-label="Keyboard shortcuts" title="Keyboard shortcuts" className="btn btn-bar">

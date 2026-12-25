@@ -5,7 +5,8 @@
  */
 import type { NetworkCable, NetworkDevice } from '../../types/NetworkTypes';
 import { CARD_HEIGHT, cardWidth } from '../cardSize';
-import { cableRoute } from './cableRoute';
+import { cableRoute, edgeEnds } from './cableRoute';
+import { socketPlaces } from './faceplate';
 
 export type CardKind = 'router' | 'switch' | 'host';
 
@@ -42,13 +43,16 @@ export const ROW_GAP = 240;
 /** More cabled devices than this are not reordered: the number of orders grows too fast. */
 const MAX_REORDERED = 5;
 
+/** The port names of a card are not known here, so a switch is taken as 24 copper ports and its SFP cages. */
+const SWITCH_FACE = Array.from({ length: 52 }, (_, i) => ({ name: `${i}`, type: i < 24 ? 'RJ45' : 'SFP' }));
+const FEW_FACE = Array.from({ length: 6 }, (_, i) => ({ name: `${i}`, type: 'RJ45' }));
+
 /** Where a port is drawn inside its card, measured from the top left corner. */
 export function portAnchor(card: Pick<LayoutCard, 'kind' | 'width'>, port: number): Place {
-  if (card.kind === 'host') return { x: card.width / 2, y: 144 };
-  if (card.kind === 'router') return { x: Math.min(134 + 50 * port, card.width - 40), y: 176 };
-  if (port >= 24) return { x: card.width - 90, y: 194 };
-  const stack = Math.floor(port / 12);
-  return { x: Math.min(123 + 190 * stack + 29 * (port % 6), card.width - 40), y: port % 12 < 6 ? 194 : 224 };
+  if (card.kind === 'host') return { x: card.width / 2, y: 0 };
+  const face = card.kind === 'router' && port < FEW_FACE.length ? FEW_FACE : SWITCH_FACE.slice(0, Math.max(28, port + 1));
+  const at = socketPlaces(face)[port];
+  return { x: Math.min(at.x, card.width - 20), y: at.row === 0 ? 58 : 86 };
 }
 
 const inside = (point: Place, rect: Rect): boolean =>
@@ -73,10 +77,10 @@ export function crossedCards(
     if (!a || !b || !pa || !pb) continue;
     const start = portAnchor(a, link.aPort);
     const end = portAnchor(b, link.bPort);
-    const { points } = cableRoute(
-      { x: pa.x + start.x, y: pa.y + start.y, cardTop: pa.y },
-      { x: pb.x + end.x, y: pb.y + end.y, cardTop: pb.y },
-    );
+    const { points } = cableRoute(...edgeEnds(
+      { x: pa.x + start.x, y: pa.y + start.y, cardTop: pa.y, cardBottom: pa.y + a.height },
+      { x: pb.x + end.x, y: pb.y + end.y, cardTop: pb.y, cardBottom: pb.y + b.height },
+    ));
     for (const card of cards) {
       if (card.id === link.a || card.id === link.b) continue;
       const place = places.get(card.id);

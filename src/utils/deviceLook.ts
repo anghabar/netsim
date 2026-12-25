@@ -1,3 +1,4 @@
+import { carriesVlan } from './linkState';
 import type { NetworkDevice, NetworkPort } from '../types/NetworkTypes';
 import { portState } from './portState';
 
@@ -31,4 +32,26 @@ export function pcFace(ports: NetworkDevice['ports']): PcFace {
   const states = ports.map(portState);
   if (states.includes('down')) return 'down';
   return states.includes('up') ? 'up' : 'off';
+}
+
+export type CableState = 'up' | 'blocked' | 'down';
+
+/**
+ * Down when either port is down. Blocked between two switches when both ends are
+ * up and no VLAN passes through both of them.
+ */
+export function cableState(
+  a: NetworkDevice | undefined,
+  aPort: string | undefined,
+  b: NetworkDevice | undefined,
+  bPort: string | undefined,
+): CableState {
+  const one = a?.ports.find((port) => port.id === aPort);
+  const other = b?.ports.find((port) => port.id === bPort);
+  if (one?.status === 'down' || other?.status === 'down') return 'down';
+  if (!a || !b || !one || !other || a.type !== 'Switch' || b.type !== 'Switch') return 'up';
+  if (a.vendor === 'PC' || b.vendor === 'PC') return 'up';
+  const isUp = (port: NetworkPort) => port.status === 'up';
+  const vlans = new Set([1, ...(a.vlans ?? [])]);
+  return [...vlans].some((vlan) => carriesVlan(a, one, vlan, isUp) && carriesVlan(b, other, vlan, isUp)) ? 'up' : 'blocked';
 }

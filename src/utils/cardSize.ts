@@ -1,10 +1,10 @@
 import type { NetworkDevice } from '../types/NetworkTypes';
 
 /** Widths in pixels, at 100% zoom, of the device cards drawn on the canvas. */
-export const CARD_WIDTH = { host: 280, router: 560, switch: 640, switchSfp: 820, switchWide: 880 } as const;
+export const CARD_WIDTH = { host: 180, router: 420, switch: 460, switchSfp: 460, switchWide: 800 } as const;
 
 /** Heights as rendered in the browser. A card takes its height from its content. */
-export const CARD_HEIGHT = { host: 374, router: 323, switch: 426 } as const;
+export const CARD_HEIGHT = { host: 184, router: 132, switch: 132 } as const;
 
 /** Copper ports are drawn in stacks of this size. A third stack makes the card wider. */
 export const PORTS_PER_STACK = 12;

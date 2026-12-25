@@ -12,7 +12,7 @@ const BUTTON_CLEARANCE = 32;
 const MINIMAP_CLEARANCE = 200;
 const EDGE = 24;
 const PADDING = 0.05;
-const MAX_ZOOM = 0.8;
+const MAX_ZOOM = 1.15;
 
 export const showsMiniMap = (canvasWidth: number): boolean => canvasWidth >= MINIMAP_MIN_CANVAS_WIDTH;
 

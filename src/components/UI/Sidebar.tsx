@@ -199,7 +199,6 @@ export default function Sidebar(props: SidebarProps) {
 
   const selectSfpModule = useNetworkStore((state) => state.selectSfpModule);
   const pendingSfpModule = useNetworkStore((state) => state.pendingSfpModule);
-  const openToolPanel = useNetworkStore((state) => state.openToolPanel);
 
   // The shell owns the active tab when it passes a setter; otherwise the sidebar keeps it locally.
   const view: SidebarView = setSidebarTab ? (sidebarTab === 'quick' ? 'quick' : 'devices') : localView;
@@ -229,13 +228,6 @@ export default function Sidebar(props: SidebarProps) {
       <UiIcon name="up" />
     </button>
   );
-  const labsButton = (
-    <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="Labs: open guided labs" className="btn btn-go shrink-0">
-      <UiIcon name="cap" />
-      <span>Labs</span>
-    </button>
-  );
-
   return (
     <aside
       ref={dock}
@@ -269,9 +261,6 @@ export default function Sidebar(props: SidebarProps) {
               <DeviceSprite kind={cat.sprite} className="h-6 w-8" />
             </button>
           ))}
-          <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="Labs: open guided labs" title="Guided labs" className="btn-icon">
-            <UiIcon name="cap" />
-          </button>
         </div>
       ) : (
         <div className={cn('flex min-h-0', phone ? 'h-full flex-col' : 'items-stretch')}>
@@ -307,7 +296,6 @@ export default function Sidebar(props: SidebarProps) {
               />
             )}
             <div className="flex items-center gap-1">
-              {labsButton}
               <button type="button" aria-label="Collapse sidebar" title="Hide the tool dock" onClick={() => setIsCollapsed(true)} className="btn-icon">
                 <UiIcon name="down" />
               </button>

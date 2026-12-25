@@ -1,7 +1,10 @@
 import { BaseEdge, EdgeLabelRenderer, useReactFlow, useStore, EdgeProps } from 'reactflow';
 import { useState, memo } from 'react';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { cableRoute } from '../../utils/topology/cableRoute';
+import { cableRoute, edgeEnds } from '../../utils/topology/cableRoute';
+import { cableState } from '../../utils/deviceLook';
+
+const sameEdges = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1];
 
 const SmartEdge = memo(function SmartEdge({
     id,
@@ -13,24 +16,33 @@ const SmartEdge = memo(function SmartEdge({
     data,
     selected,
 }: EdgeProps) {
-    const sourceTop = useStore((state) => state.nodeInternals.get(source)?.positionAbsolute?.y ?? sourceY);
-    const targetTop = useStore((state) => state.nodeInternals.get(target)?.positionAbsolute?.y ?? targetY);
-    const { path: edgePath, label } = cableRoute(
-        { x: sourceX, y: sourceY, cardTop: sourceTop },
-        { x: targetX, y: targetY, cardTop: targetTop },
+    // The edges of the two cards: the cable ends on them.
+    const [sourceTop, sourceBottom] = useStore((state) => {
+        const node = state.nodeInternals.get(source);
+        const top = node?.positionAbsolute?.y ?? sourceY;
+        return [top, top + (node?.height ?? 0)] as const;
+    }, sameEdges);
+    const [targetTop, targetBottom] = useStore((state) => {
+        const node = state.nodeInternals.get(target);
+        const top = node?.positionAbsolute?.y ?? targetY;
+        return [top, top + (node?.height ?? 0)] as const;
+    }, sameEdges);
+    const [from, to] = edgeEnds(
+        { x: sourceX, y: sourceY, cardTop: sourceTop, cardBottom: sourceBottom },
+        { x: targetX, y: targetY, cardTop: targetTop, cardBottom: targetBottom },
     );
+    const { path: edgePath, label } = cableRoute(from, to);
+    // Where the name of each interface is written: just outside its card.
+    const nameY = (end: { y: number; cardTop: number }) => (end.y === end.cardTop ? end.y - 7 : end.y + 40);
+    const roomForNames = useStore((state) => state.transform[2] >= 0.75);
     const { x: labelX, y: labelY } = label;
     const { deleteElements } = useReactFlow();
     const removeCable = useNetworkStore(state => state.removeCable);
     const [isHovered, setIsHovered] = useState(false);
-    // A cable whose port is down does not work: it is drawn dashed, with a cross.
-    const cut = useNetworkStore((state) => {
-        const down = (deviceId: string, handle: string | null | undefined) =>
-            state.devices.find((device) => device.id === deviceId)?.ports.some(
-                (port) => handle?.slice(0, -2) === port.id && port.status === 'down',
-            ) ?? false;
-        return down(source, sourceHandleId) || down(target, targetHandleId);
-    });
+    const state = useNetworkStore((store) => cableState(
+        store.devices.find((device) => device.id === source), sourceHandleId?.slice(0, -2),
+        store.devices.find((device) => device.id === target), targetHandleId?.slice(0, -2),
+    ));
 
     const onEdgeDelete = (evt: React.MouseEvent) => {
         evt.stopPropagation();
@@ -40,9 +52,8 @@ const SmartEdge = memo(function SmartEdge({
         deleteElements({ edges: [{ id }] });
     };
 
-    const isFiber = data?.type === 'fiber';
     const lit = selected || isHovered;
-    const cableColor = lit ? 'var(--accent)' : cut ? 'var(--bad)' : isFiber ? 'var(--warn)' : 'var(--muted)';
+    const cableColor = lit ? 'var(--accent)' : state === 'down' ? 'var(--bad)' : state === 'blocked' ? 'var(--warn)' : 'var(--ok)';
 
     return (
         <>
@@ -55,21 +66,24 @@ const SmartEdge = memo(function SmartEdge({
                 style={{
                     ...style,
                     strokeWidth: 2,
-                    strokeDasharray: cut ? '6 5' : undefined,
+                    strokeDasharray: state === 'up' ? undefined : state === 'down' ? '3 5' : '9 6',
                     stroke: cableColor,
                     cursor: 'pointer',
                 }}
                 interactionWidth={20}
             />
 
-            {cut && (
-                <path d={`M ${labelX - 5},${labelY - 5} l 10,10 M ${labelX + 5},${labelY - 5} l -10,10`} className="net-cable-cross" />
+            {/* Never colour alone: a cross on a cable that is down, the reason on one that is blocked. */}
+            {state === 'down' && (
+                <path d={`M ${labelX - 6},${labelY - 6} l 12,12 M ${labelX + 6},${labelY - 6} l -12,12`} className="net-cable-cross" />
             )}
-            {/* The name of the interface at each end. */}
-            {lit && (
+            {state === 'blocked' && (
+                <text x={labelX} y={labelY - 8} textAnchor="middle" className="net-cable-name">VLAN blocked</text>
+            )}
+            {(lit || roomForNames) && (
                 <>
-                    <text x={sourceX + 6} y={sourceY - 8} className="net-cable-name">{data?.sourcePortName}</text>
-                    <text x={targetX + 6} y={targetY - 8} className="net-cable-name">{data?.targetPortName}</text>
+                    <text x={from.x + 5} y={nameY(from)} className="net-cable-name">{data?.sourcePortName}</text>
+                    <text x={to.x + 5} y={nameY(to)} className="net-cable-name">{data?.targetPortName}</text>
                 </>
             )}
 
