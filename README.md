@@ -15,7 +15,7 @@ version may not be the same as this repository's `main` branch; run it locally
 
 ## What you can practice today
 
-There are 28 guided labs in [`public/labs/`](public/labs/): 20 use Huawei VRP
+There are 29 guided labs in [`public/labs/`](public/labs/): 21 use Huawei VRP
 style commands and 8 use Cisco IOS style commands. A guided lab checks the state
 of the simulated network, not the commands you typed, so any correct way of
 reaching the goal passes. Press Check to see which requirements are met; the lab
