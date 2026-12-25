@@ -378,7 +378,7 @@ export default function Console() {
       <div className="flex min-h-0 flex-1 flex-col bg-screen text-screen-fg">
         {/* Where the console is, and what can be done with it */}
         {activeDevice && (
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-screen-raised px-3 py-1 font-sans text-[13px]">
+          <div className={cn('flex shrink-0 items-center justify-between gap-x-2 gap-y-1 border-b border-screen-raised px-3 py-1 font-sans text-[13px]', noHover ? 'flex-nowrap' : 'flex-wrap')}>
             <div className="flex min-w-0 flex-wrap items-center gap-x-2">
               <span className="font-bold">{activeDevice.hostname}</span>
               <span className="text-sky" aria-hidden="true">/</span>
@@ -400,7 +400,7 @@ export default function Console() {
                   ref={copyRef}
                   type="button"
                   onClick={() => { if (selected !== null) copyLine(selected, activeDevice.consoleLogs[selected]); }}
-                  className={cn('btn-icon !min-h-[44px] !min-w-[44px] border border-straw text-straw', selected === null && 'invisible')}
+                  className={cn('btn-icon !min-h-[44px] !min-w-[44px] !transition-none border border-straw text-straw', selected === null && 'invisible')}
                   title="Copy the selected line"
                   aria-label="Copy the selected line"
                 >
