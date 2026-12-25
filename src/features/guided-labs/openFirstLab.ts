@@ -4,8 +4,8 @@ import { LAB_LISTINGS, loadGuidedLab, type LabFetcher, type LabListing } from '.
 import { saveActiveLab } from './domain/progress';
 import { buildGuidedLabTopology } from './domain/setup';
 
-/** The lab the empty canvas opens. Named by id, so a change in list order does not change it. */
-export const FIRST_GUIDED_LAB_ID = 'vlans-and-trunks';
+/** The lab the empty canvas opens: the first lab of the list. */
+export const FIRST_GUIDED_LAB_ID = LAB_LISTINGS[0].id;
 
 const browserFetch: LabFetcher = (url, init) => fetch(url, init);
 

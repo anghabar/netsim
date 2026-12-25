@@ -10,7 +10,7 @@ import type { NetworkDevice } from '../../../../../types/NetworkTypes';
 
 const PC_HELP = [
     'Commands on this PC:',
-    '  ip address <ip> <mask> [gateway]',
+    '  ip set <ip> <prefix> [gateway]',
     '  ip route add default via <gateway>',
     '  ipconfig',
     '  ping <ip>',
