@@ -90,7 +90,10 @@ export default function WorkspacePanel(_props: FeaturePanelProps) {
 
   const handleSave = (): void => {
     const result = saveSnapshot(name);
-    if (!result.ok) return fail(result.error);
+    if (!result.ok) {
+      if (result.error === 'too-large') return setStatus({ tone: 'error', text: 'The network is too large to save as a snapshot.' });
+      return fail(result.error);
+    }
     setName('');
     done(`Saved "${result.value.name}" in this browser.`);
   };
