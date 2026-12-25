@@ -1,0 +1,170 @@
+{
+  "formatVersion": 1,
+  "id": "troubleshoot-native-vlan",
+  "title": "Troubleshooting: native VLAN mismatch on a trunk",
+  "level": "beginner",
+  "minutes": 20,
+  "summary": "Two PCs in the same VLAN cannot ping across a trunk. The two ends of the trunk use different native VLANs. Find the mismatch and set both ends to the same native VLAN.",
+  "objectives": [
+    "Read the native VLAN of a trunk port",
+    "Explain why untagged frames enter the native VLAN of the receiving trunk",
+    "Set the same native VLAN on both ends of a trunk"
+  ],
+  "setup": {
+    "devices": [
+      {
+        "name": "SW1",
+        "model": "Huawei-S5700-28TP"
+      },
+      {
+        "name": "SW2",
+        "model": "Huawei-S5700-28TP"
+      },
+      {
+        "name": "PC1",
+        "model": "PC"
+      },
+      {
+        "name": "PC2",
+        "model": "PC"
+      }
+    ],
+    "links": [
+      {
+        "from": "PC1:eth0",
+        "to": "SW1:GE0/0/1"
+      },
+      {
+        "from": "PC2:eth0",
+        "to": "SW2:GE0/0/1"
+      },
+      {
+        "from": "SW1:GE0/0/24",
+        "to": "SW2:GE0/0/24"
+      }
+    ],
+    "vlans": [
+      {
+        "device": "SW1",
+        "vlans": [
+          10
+        ]
+      },
+      {
+        "device": "SW2",
+        "vlans": [
+          10
+        ]
+      }
+    ],
+    "ports": [
+      {
+        "device": "PC1",
+        "port": "eth0",
+        "ip": "192.0.2.11",
+        "prefix": 24
+      },
+      {
+        "device": "PC2",
+        "port": "eth0",
+        "ip": "192.0.2.12",
+        "prefix": 24
+      },
+      {
+        "device": "SW1",
+        "port": "GE0/0/1",
+        "mode": "access",
+        "vlan": 10
+      },
+      {
+        "device": "SW2",
+        "port": "GE0/0/1",
+        "mode": "access",
+        "vlan": 10
+      },
+      {
+        "device": "SW1",
+        "port": "GE0/0/24",
+        "mode": "trunk",
+        "vlan": 10,
+        "allowedVlans": [
+          10
+        ]
+      },
+      {
+        "device": "SW2",
+        "port": "GE0/0/24",
+        "mode": "trunk",
+        "vlan": 1,
+        "allowedVlans": [
+          10
+        ]
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "see-the-mismatch",
+      "title": "See the native VLAN of each trunk",
+      "description": "PC1 and PC2 are both in VLAN 10 and have addresses in 192.0.2.0/24, but a ping fails. The trunk already carries VLAN 10. Look at the native VLAN of GE0/0/24 on each switch.",
+      "hints": [
+        "A trunk sends the frames of its native VLAN without a tag. The other end puts an untagged frame into its own native VLAN.",
+        "On each switch, list the ports and read the PVID of GE0/0/24.",
+        "Example on SW1: display port vlan"
+      ],
+      "criteria": [
+        {
+          "type": "trunk-allows",
+          "device": "SW1",
+          "port": "GE0/0/24",
+          "vlan": 10,
+          "label": "SW1 trunk GE0/0/24 carries VLAN 10"
+        },
+        {
+          "type": "trunk-allows",
+          "device": "SW2",
+          "port": "GE0/0/24",
+          "vlan": 10,
+          "label": "SW2 trunk GE0/0/24 carries VLAN 10"
+        }
+      ]
+    },
+    {
+      "id": "match-the-native-vlan",
+      "title": "Set the same native VLAN on both ends",
+      "description": "SW1 already uses VLAN 10 as the native VLAN of the trunk. Set the trunk of SW2 to the same native VLAN, then check that the two PCs can send frames to each other.",
+      "hints": [
+        "The native VLAN of a trunk is set on the trunk port, not on the access ports of the PCs.",
+        "Enter the trunk interface of SW2 and set its PVID to 10.",
+        "Example on SW2: system-view, interface GE0/0/24, port trunk pvid vlan 10"
+      ],
+      "criteria": [
+        {
+          "type": "l2-reachable",
+          "a": "PC1",
+          "b": "PC2",
+          "expected": true,
+          "label": "PC1 and PC2 can send frames across the trunk"
+        }
+      ]
+    },
+    {
+      "id": "ping-across-the-trunk",
+      "title": "Ping from PC1 to PC2",
+      "description": "With the same native VLAN on both ends of the trunk, PC1 must reach PC2.",
+      "hints": [
+        "A ping checks the path after the native VLANs match.",
+        "Open the console of PC1.",
+        "Example: ping 192.0.2.12"
+      ],
+      "criteria": [
+        {
+          "type": "ip-reachable",
+          "from": "PC1",
+          "address": "192.0.2.12",
+          "label": "PC1 reaches 192.0.2.12"
+        }
+      ]
+    }
+  ]
+}

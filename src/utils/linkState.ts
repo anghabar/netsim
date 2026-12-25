@@ -61,3 +61,10 @@ export function carriesVlan(
 export function vlanInterfaceUp(device: NetworkDevice, vlan: number, isUp: (p: NetworkPort) => boolean): boolean {
   return device.ports.some((port) => carriesVlan(device, port, vlan, isUp));
 }
+
+/** VLAN a frame has after it crosses from one switch port to the other. Untagged frames enter the native VLAN of the receiving trunk. */
+export function vlanAfterHop(send: NetworkPort, recv: NetworkPort, vlan: number): number {
+  const trunk = (port: NetworkPort): boolean => port.config.mode === 'trunk' || port.config.mode === 'hybrid';
+  if (trunk(send) && trunk(recv) && vlan === (send.config.vlan ?? 1)) return recv.config.vlan ?? 1;
+  return vlan;
+}

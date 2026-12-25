@@ -5,6 +5,7 @@ import { PortDefaultVlanCommand } from '../../store/slices/cli/commands/interfac
 import { PortLinkTypeCommand } from '../../store/slices/cli/commands/interface/PortLinkTypeCommand';
 import { PortSecurityCommand } from '../../store/slices/cli/commands/interface/PortSecurityCommand';
 import { PortTrunkAllowVlanCommand } from '../../store/slices/cli/commands/interface/PortTrunkAllowVlanCommand';
+import { PortTrunkPvidCommand } from '../../store/slices/cli/commands/interface/PortTrunkPvidCommand';
 import { PortfastCommand } from '../../store/slices/cli/commands/interface/PortfastCommand';
 import { StpCommand } from '../../store/slices/cli/commands/network/StpCommand';
 import { AclRuleDeleteCommand } from '../../store/slices/cli/commands/system/AclCommand';
@@ -22,6 +23,7 @@ export const featureCommands: readonly ICommand[] = [
   new PortLinkTypeCommand(),
   new PortDefaultVlanCommand(),
   new PortTrunkAllowVlanCommand(),
+  new PortTrunkPvidCommand(),
   new StpCommand(),
   new PortfastCommand(),
   new BpduGuardCommand(),

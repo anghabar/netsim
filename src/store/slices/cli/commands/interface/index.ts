@@ -8,6 +8,7 @@ export { IpAddressCommand } from './IpAddressCommand.js';
 export { PortLinkTypeCommand } from './PortLinkTypeCommand.js';
 export { PortDefaultVlanCommand } from './PortDefaultVlanCommand.js';
 export { PortTrunkAllowVlanCommand } from './PortTrunkAllowVlanCommand.js';
+export { PortTrunkPvidCommand } from './PortTrunkPvidCommand.js';
 export { QinqCommand } from './QinqCommand.js';
 export { PortSecurityCommand } from './PortSecurityCommand.js';
 export { EthTrunkMemberCommand } from './EthTrunkMemberCommand.js';

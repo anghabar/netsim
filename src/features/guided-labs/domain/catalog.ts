@@ -247,6 +247,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     minutes: 30,
     summary: 'Carry two VLANs over one trunk to a router, and give each VLAN a gateway on a tagged subinterface.',
   },
+  {
+    id: 'troubleshoot-native-vlan',
+    title: 'Troubleshooting: native VLAN mismatch on a trunk',
+    level: 'beginner',
+    minutes: 20,
+    summary: 'Two PCs in the same VLAN cannot ping across a trunk. The two ends of the trunk use different native VLANs. Find the mismatch and set both ends to the same native VLAN.',
+  },
 ];
 
 export type LabLoadError = 'unknown-lab' | 'fetch-failed' | 'too-large' | 'invalid-json' | 'invalid-lab';

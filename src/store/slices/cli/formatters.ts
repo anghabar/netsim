@@ -312,6 +312,7 @@ export const formatCiscoRunningConfig = (dev: NetworkDevice): string[] => {
     } else if (port.config.mode === 'trunk') {
       lines.push(' switchport mode trunk');
       if (port.config.allowedVlans?.length) lines.push(` switchport trunk allowed vlan ${port.config.allowedVlans.join(' ')}`);
+      if ((port.config.vlan ?? 1) !== 1) lines.push(` switchport trunk native vlan ${port.config.vlan}`);
     }
     if (port.config.ipAddress) lines.push(` ip address ${port.config.ipAddress} ${mask(port.config.subnetMask)}`);
     lines.push(...ciscoAccessGroupLines(dev, port.id));
@@ -450,6 +451,7 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     if (mode === 'trunk' || mode === 'hybrid') {
       body.push(` port link-type ${mode}`);
       if (allowedVlans?.length) body.push(` port trunk allow-pass vlan ${allowedVlans.join(' ')}`);
+      if ((vlan ?? 1) !== 1) body.push(` port trunk pvid vlan ${vlan}`);
     } else if (mode === 'access' && (vlan ?? 1) !== 1) {
       body.push(' port link-type access', ` port default vlan ${vlan}`);
     }

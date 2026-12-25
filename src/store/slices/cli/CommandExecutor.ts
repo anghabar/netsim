@@ -34,6 +34,7 @@ import { InterfaceCommand } from './commands/navigation/InterfaceCommand';
 import {
   DisplayInterfaceCommand,
   DisplayVlanCommand,
+  DisplayPortVlanCommand,
   DisplayAclCommand,
   DisplayOspfLsdbCommand,
   DisplayIpRoutingTableCommand,
@@ -48,6 +49,7 @@ import {
   DisplayBgpCommand,
   ShowVersionCommand,
   ShowVlanBriefCommand,
+  ShowInterfacesTrunkCommand,
   ShowIpInterfaceBriefCommand,
   ShowIpRouteCommand,
   ShowRunningConfigCommand,
@@ -145,6 +147,7 @@ export function initializeCommandRegistry(): void {
 
     // Register new display commands
     globalCommandRegistry.register(new DisplayVlanCommand());
+    globalCommandRegistry.register(new DisplayPortVlanCommand());
     globalCommandRegistry.register(new DisplayAclCommand());
     globalCommandRegistry.register(new DisplayOspfLsdbCommand());
     globalCommandRegistry.register(new DisplayIpRoutingTableCommand());
@@ -162,6 +165,7 @@ export function initializeCommandRegistry(): void {
     // Register Cisco show commands
     globalCommandRegistry.register(new ShowVersionCommand());
     globalCommandRegistry.register(new ShowVlanBriefCommand());
+    globalCommandRegistry.register(new ShowInterfacesTrunkCommand());
     globalCommandRegistry.register(new ShowIpInterfaceBriefCommand());
     globalCommandRegistry.register(new ShowIpRouteCommand());
     globalCommandRegistry.register(new ShowRunningConfigCommand());

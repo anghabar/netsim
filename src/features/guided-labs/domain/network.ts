@@ -3,7 +3,7 @@ import type { NetworkCable, NetworkDevice, NetworkPort } from '../../../types/Ne
 import { isRecord } from '../../../utils/guards';
 import { networkOf, parseIpv4 } from '../../../utils/ipv4';
 import { createIpReachability, type IpReachability, type OspfRoute } from './l3';
-import { carriesVlan, portLineUp } from '../../../utils/linkState';
+import { carriesVlan, portLineUp, vlanAfterHop } from '../../../utils/linkState';
 import { ping6, type Ipv6PingResult, type Ipv6Topology } from '../../ipv6/domain/forwarding';
 
 /**
@@ -208,7 +208,8 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
           const far = peerOf.get(key(sw, swPort));
           if (!far || !isUp(far.port)) continue;
           if (far.device.id === to.id && far.port.id === port.id) return sendsTagged(swPort, vlan);
-          if (isSwitch(far.device) && carriesVlan(far.device, far.port, vlan, isUp) && !isBlocked(far.device, far.port) && !visited.has(far.device.id)) {
+          const arrived = vlanAfterHop(swPort, far.port, vlan);
+          if (arrived === vlan && isSwitch(far.device) && carriesVlan(far.device, far.port, arrived, isUp) && !isBlocked(far.device, far.port) && !visited.has(far.device.id)) {
             visited.add(far.device.id);
             queue.push(far.device);
           }
@@ -244,7 +245,8 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
         const peer = peerOf.get(key(sw, port));
         if (!peer || !isUp(peer.port)) continue;
         if (isSwitch(peer.device)) {
-          if (carriesVlan(peer.device, peer.port, vlan, isUp) && !isBlocked(peer.device, peer.port)) enter(peer.device, vlan);
+          const arrived = vlanAfterHop(port, peer.port, vlan);
+          if (carriesVlan(peer.device, peer.port, arrived, isUp) && !isBlocked(peer.device, peer.port)) enter(peer.device, arrived);
         } else if (peer.device.id === b.id && port.config.mode === 'access') {
           return true;
         }

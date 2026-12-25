@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The switches of the inspector have names for screen readers.
 - Devices and cables show the keyboard focus, and Escape closes the tools menu, the panels, the inspector and the console, one per press.
 - The rack view says when part of the rack is off to the right.
+- Native VLAN on a trunk: `port trunk pvid vlan` and `switchport trunk native vlan`. Untagged frames enter the native VLAN, and a mismatch is visible in ping and in `display port vlan` or `show interfaces trunk`. The guided lab "Troubleshooting: native VLAN mismatch on a trunk" starts with that mismatch.
 
 ## [1.2.1] - 2026-12-25
 

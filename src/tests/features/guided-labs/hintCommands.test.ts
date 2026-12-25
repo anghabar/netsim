@@ -261,6 +261,12 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     'subinterfaces': [null, on('R1', [sys, 'interface GE0/0/0.10', 'dot1q termination vid 10', 'ip address 192.0.2.1 24', 'quit'])],
     'verify-routing': [null],
   },
+  'troubleshoot-native-vlan': {
+    'see-the-mismatch': [null, null, on('SW1', ['display port vlan'])],
+    'match-the-native-vlan': [null, null, on('SW2', [sys, 'interface GE0/0/24', 'port trunk pvid vlan 10'])],
+    'ping-across-the-trunk': [null, null, on('PC1', ['ping 192.0.2.12'])],
+  },
+
 };
 
 const REFUSED = /^Error|^\s*%|Unrecognized|Unknown|Invalid|not found|does not exist|requires/i;

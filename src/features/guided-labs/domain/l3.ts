@@ -13,6 +13,7 @@ import {
 } from '../../../utils/routing/preference';
 import { translateInbound, translateOutbound } from '../../nat/domain/natEngine';
 import type { IpNatState } from '../../nat/domain/natModel';
+import { vlanAfterHop } from '../../../utils/linkState';
 
 /** NAT state of each router during one reachability check, keyed by device id. */
 type NatRun = Map<string, IpNatState>;
@@ -179,7 +180,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
       for (const port of sw.ports) {
         if (!carriesVlan(sw, port, vlan)) continue;
         const peer = ctx.peerOf.get(`${sw.id}/${port.id}`);
-        if (!peer || !carriesVlan(peer.device, peer.port, vlan)) continue;
+        if (!peer || vlanAfterHop(port, peer.port, vlan) !== vlan || !carriesVlan(peer.device, peer.port, vlan)) continue;
         if (peer.device.id === to.id) return true;
         enter(peer.device);
       }
@@ -209,6 +210,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
         if (!carriesVlan(sw, port, vlan)) continue;
         const peer = ctx.peerOf.get(`${sw.id}/${port.id}`);
         if (!peer || !ctx.isUp(peer.port) || portBlocked(peer.device, peer.port)) continue;
+        if (vlanAfterHop(port, peer.port, vlan) !== vlan) continue;
         if (peer.device.id === target.id && carriesVlan(peer.device, peer.port, vlan)) return true;
         enter(peer.device);
       }

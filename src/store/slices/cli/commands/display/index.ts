@@ -5,6 +5,7 @@
 // Huawei Display Commands
 export { DisplayInterfaceCommand } from './DisplayInterfaceCommand.js';
 export { DisplayVlanCommand } from './DisplayVlanCommand.js';
+export { DisplayPortVlanCommand } from './DisplayPortVlanCommand.js';
 export { DisplayAclCommand } from './DisplayAclCommand.js';
 export { DisplayOspfLsdbCommand } from './DisplayOspfLsdbCommand.js';
 export { DisplayIpRoutingTableCommand } from './DisplayIpRoutingTableCommand.js';
@@ -21,6 +22,7 @@ export { DisplayBgpCommand } from './DisplayBgpCommand.js';
 // Cisco Show Commands
 export { ShowVersionCommand } from './ShowVersionCommand.js';
 export { ShowVlanBriefCommand } from './ShowVlanBriefCommand.js';
+export { ShowInterfacesTrunkCommand } from './ShowInterfacesTrunkCommand.js';
 export { ShowIpInterfaceBriefCommand } from './ShowIpInterfaceBriefCommand.js';
 export { ShowIpRouteCommand } from './ShowIpRouteCommand.js';
 export { ShowRunningConfigCommand } from './ShowRunningConfigCommand.js';

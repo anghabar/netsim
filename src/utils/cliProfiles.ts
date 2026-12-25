@@ -47,6 +47,7 @@ const huaweiHelp: VendorHelpMap = {
     'port link-type access|trunk|hybrid|routed',
     'port default vlan <id>',
     'port trunk allow-pass vlan <list>',
+    'port trunk pvid vlan <id>',
     'port-security enable',
     'loopback-detect enable',
     'loopback-detect action <log|shutdown>',
@@ -240,6 +241,7 @@ const ciscoHelp: VendorHelpMap = {
     'switchport mode trunk',
     'switchport access vlan <id>',
     'switchport trunk allowed vlan <list>',
+    'switchport trunk native vlan <id>',
     'ip access-group <100-199> in|out',
     'exit',
     '?'
