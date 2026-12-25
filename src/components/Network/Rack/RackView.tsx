@@ -28,7 +28,7 @@ export const RackView = () => {
                 </div>
 
                 {/* Devices Stack */}
-                <div className="z-10 flex flex-col gap-1 px-1 py-4">
+                <div className="z-10 flex flex-col gap-[2px] px-1 pt-6 pb-4">
                     {devices.length === 0 && (
                         <div className="px mx-auto mt-24 flex max-w-sm flex-col items-center gap-3 p-5 text-center">
                             <DeviceSprite kind="switch" />

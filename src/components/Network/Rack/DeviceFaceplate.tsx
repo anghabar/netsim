@@ -19,7 +19,7 @@ export const DeviceFaceplate = ({ device }: { device: NetworkDevice }) => {
     if (!isPC) ports.push({ name: 'Console', type: 'console', linked: false });
 
     return (
-        <div className={`relative w-full h-[60px] ${PLATE[deviceKind(device)]} text-ink border-2 border-ink flex items-center px-6`}>
+        <div className={`relative w-full h-[78px] ${PLATE[deviceKind(device)]} text-ink border-2 border-ink flex items-center px-6`}>
             {/* Rack Ears, each with two screws */}
             {['left-0 border-r-2', 'right-0 border-l-2'].map((side) => (
                 <div key={side} className={`absolute top-0 bottom-0 w-4 bg-cream border-ink flex flex-col justify-center items-center gap-4 ${side}`}>

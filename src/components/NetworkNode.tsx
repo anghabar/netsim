@@ -116,6 +116,8 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
         data.selected && 'net-card-selected'
       )}
     >
+      <div className="h-1 bg-ink" />
+
       {/* Front Panel Header: a band in the colour of the kind of device */}
       <div className={cn('drag-handle px-6 py-4 flex items-center justify-between border-b border-ink cursor-move', HEADER[kind])}>
         <div className={cn('flex items-center gap-6', !isPC && 'flex-1 mr-3')}>

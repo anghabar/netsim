@@ -45,7 +45,7 @@ const SmartEdge = memo(function SmartEdge({
                 markerEnd={markerEnd}
                 style={{
                     ...style,
-                    strokeWidth: 4,
+                    strokeWidth: 6,
                     stroke: cableColor,
                     cursor: 'pointer',
                 }}

@@ -365,13 +365,13 @@
 .net-cable-casing {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 10px;
+  stroke-width: 12px;
 }
 
 .net-cable-halo {
   fill: none;
   stroke: var(--straw);
-  stroke-width: 18px;
+  stroke-width: 22px;
 }
 
 .react-flow__connection-path {
