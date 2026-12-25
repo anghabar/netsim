@@ -551,13 +551,13 @@ body:has([data-inspector]) [data-whole-map] {
     height: 44px;
   }
 
-  .react-flow__node button[aria-label='Delete device'] {
+  .react-flow__node button[aria-label^='Delete device'] {
     width: 44px;
     height: 44px;
   }
 
-  .net-host button[aria-label='Delete device'],
-  .net-host button[aria-label='Open console'] {
+  .net-host button[aria-label^='Delete device'],
+  .net-host button[aria-label^='Open console'] {
     width: 44px;
     height: 44px;
   }

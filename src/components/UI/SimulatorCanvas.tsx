@@ -278,7 +278,7 @@ export default function SimulatorCanvas({
           height: 160px !important;
         }
         @media (max-width: 767px) {
-          .react-flow__node button[aria-label="Open console"],
+          .react-flow__node button[aria-label^="Open console"],
           .react-flow__node-toolbar button[aria-label^="Open console of"] {
             width: 44px !important;
             height: 44px !important;

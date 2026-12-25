@@ -88,7 +88,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
       <Button
         variant="glass"
         size="icon"
-        aria-label="Open console"
+        aria-label={`Open console of ${data.hostname}`}
         className="bg-panel text-fg border border-line-strong hover:bg-hover"
         style={{ width: button, height: button }}
         onClick={(e) => { e.stopPropagation(); openConsole(data.id); }}
@@ -104,7 +104,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
       <Button
         variant="glass"
         size="icon"
-        aria-label="Delete device"
+        aria-label={`Delete device ${data.hostname}`}
         className="net-trash w-8 h-8 bg-panel text-fg border border-line-strong hover:bg-red-dark hover:text-cream"
         onClick={(e) => { e.stopPropagation(); deleteDevice(data.id); }}
       >
