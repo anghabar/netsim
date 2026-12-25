@@ -5,15 +5,9 @@ let wasmReady = false;
 
 export const initWasm = async () => {
     if (wasmReady) return;
-    try {
-        await init();
-        init_panic_hook();
-        wasmReady = true;
-        console.log('🚀 WASM Engine Initialized');
-    } catch (error) {
-        console.error('❌ Failed to initialize WASM Engine:', error);
-        throw error;
-    }
+    await init();
+    init_panic_hook();
+    wasmReady = true;
 };
 
 export const wasmSetTopology = (devices: any[], cables: any[]) => {

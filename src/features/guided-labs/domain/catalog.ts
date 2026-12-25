@@ -17,6 +17,13 @@ export interface LabListing {
 
 export const LAB_LISTINGS: readonly LabListing[] = [
   {
+    id: 'two-pcs-one-switch',
+    title: 'Two PCs and a switch',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Cable two PCs to a switch, give each PC an address, ping, and look at the MAC address table.',
+  },
+  {
     id: 'vlans-and-trunks',
     title: 'VLANs and trunking',
     level: 'beginner',
@@ -136,6 +143,27 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'A workstation can reach the first router but gets no answer from the server. One router has no route back. Find it and add it.',
   },
   {
+    id: 'troubleshoot-trunk-missing-vlan',
+    title: 'Troubleshooting: a VLAN missing on a trunk',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Two PCs in the same VLAN sit on two switches and cannot reach each other. The trunk between the switches does not carry that VLAN. Find it and add it.',
+  },
+  {
+    id: 'troubleshoot-wrong-gateway',
+    title: 'Troubleshooting: wrong gateway on a PC',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'A workstation can reach its own network but not the server. Its default gateway is wrong. Find it and set the right one.',
+  },
+  {
+    id: 'troubleshoot-duplicate-address',
+    title: 'Troubleshooting: two devices with the same address',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Two PCs on one switch cannot talk. Both use the same address. Find the clash and give PC2 the address 192.0.2.12.',
+  },
+  {
     id: 'same-subnet-hosts',
     title: 'Hosts in the same network and in another network',
     level: 'beginner',
@@ -199,11 +227,25 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'Turn on OSPF in one area on three routers, give each router an ID and advertise its networks, then check that the routes are learned.',
   },
   {
+    id: 'vrrp-gateway',
+    title: 'A gateway that stays up when one switch fails',
+    level: 'intermediate',
+    minutes: 30,
+    summary: 'Give two VLANs a shared gateway on two layer 3 switches, so a host still reaches the other VLAN when the preferred switch is down.',
+  },
+  {
     id: 'cli-access-list',
     title: 'Extended access list on a router port',
     level: 'intermediate',
     minutes: 25,
     summary: 'Write an extended access list that blocks one PC from one network, apply it to the port where the traffic enters, and keep the rest of the traffic working.',
+  },
+  {
+    id: 'router-on-a-stick',
+    title: 'Routing between VLANs with one router link',
+    level: 'intermediate',
+    minutes: 30,
+    summary: 'Carry two VLANs over one trunk to a router, and give each VLAN a gateway on a tagged subinterface.',
   },
 ];
 

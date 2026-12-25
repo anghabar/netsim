@@ -538,6 +538,7 @@ export class IosIpAccessGroupCommand extends Command {
 export class IosShowAccessListsCommand extends Command {
   readonly name = 'ios show access-lists';
   readonly description = 'Show the extended access lists';
+  readonly purpose = 'acl-list';
   readonly vendor = 'cisco';
 
   canHandle(context: CommandContext): boolean {

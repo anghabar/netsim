@@ -16,17 +16,17 @@ const HOST_PREFIX = 24;
 // Card slots, derived from the drawn card sizes so that cards never overlap.
 const CARD_GAP = 120;
 const ROW_GAP = 100;
-/** Distance between two switch columns. The access switch has three port stacks. */
-const SWITCH_PITCH = CARD_WIDTH.switchWide + CARD_GAP;
 /** Distance between the two hosts under one switch. */
 const HOST_PITCH = CARD_WIDTH.host + 160;
+const SWITCH_PITCH = Math.max(CARD_WIDTH.switch, HOST_PITCH + CARD_WIDTH.host) + CARD_GAP;
 
 // Column centres.
-const LEFT = CARD_WIDTH.switchWide / 2;
+// Far enough in for the two hosts under the first switch.
+const LEFT = Math.max(CARD_WIDTH.switch, HOST_PITCH + CARD_WIDTH.host) / 2;
 const RIGHT = LEFT + SWITCH_PITCH;
 const MIDDLE = (LEFT + RIGHT) / 2;
 
-const switchX = (centre: number): number => centre - CARD_WIDTH.switchWide / 2;
+const switchX = (centre: number): number => centre - CARD_WIDTH.switch / 2;
 const routerX = (centre: number): number => centre - CARD_WIDTH.router / 2;
 const hostX = (centre: number): number => centre - CARD_WIDTH.host / 2;
 

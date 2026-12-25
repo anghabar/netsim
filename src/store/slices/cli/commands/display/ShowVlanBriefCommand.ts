@@ -8,6 +8,7 @@ import { formatCiscoVlanBrief } from '../../formatters.js';
 export class ShowVlanBriefCommand extends Command {
   readonly name = 'show vlan brief';
   readonly description = 'Display VLAN information in brief format';
+  readonly purpose = 'vlan-table';
   readonly aliases = ['show vlan'];
   readonly vendor = 'cisco';
 

@@ -16,17 +16,17 @@ export function SidebarItem({ label, sub, icon, onClick, disabled }: SidebarItem
       disabled={disabled}
       aria-label={`${label}: ${sub}`}
       aria-disabled={disabled}
-      className={`w-full flex justify-between items-center bg-[#15171a] p-4 rounded-xl border ${
+      className={`w-full flex justify-between items-center bg-panel p-4  border ${
         disabled
-          ? 'border-zinc-900 opacity-50 cursor-not-allowed'
-          : 'border-zinc-800 hover:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0c0d]'
-      } transition-all group shadow-lg`}
+          ? 'border-line opacity-50 cursor-not-allowed'
+          : 'border-line hover:border-line focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)]'
+      } transition-all group `}
     >
       <div className="text-left">
-        <div className="text-xs font-black text-zinc-100 uppercase tracking-tighter">{label}</div>
-        <div className="text-[9px] text-zinc-500 font-mono">{sub}</div>
+        <div className="text-[14px] font-bold text-fg  ">{label}</div>
+        <div className="text-[13px] text-dim font-mono">{sub}</div>
       </div>
-      <div className="p-1.5 bg-zinc-800 rounded-lg group-hover:bg-blue-600 transition-colors flex items-center justify-center">
+      <div className="p-1.5 bg-panel group-hover:bg-hover group-hover:text-fg transition-colors flex items-center justify-center">
         {icon ?? <Plus size={14} />}
       </div>
     </button>

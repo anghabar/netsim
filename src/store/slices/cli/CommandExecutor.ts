@@ -6,6 +6,7 @@ import { NetworkDevice, NetworkCable } from '../../../types/NetworkTypes.js';
 import { getVendorProfile } from '../../../utils/cliProfiles.js';
 import { CommandContext, CommandResult, globalCommandRegistry } from './commands/index.js';
 import { normalizeCommand, getPrompt } from './formatters.js';
+import { vendorCommandHelp } from './vendorCommandHelp.js';
 import { generateUUID } from '../../../utils/common';
 import {
   getNetworkAddress,
@@ -55,11 +56,13 @@ import {
 import { SaveCommand, ResetSavedConfigCommand, BannerCommand, MotdCommand, HelpCommand, CopyRunningConfigCommand } from './commands/system/index';
 import { NetconfCommand, DisplayNetconfStatusCommand } from './commands/system/NetconfCommand';
 import { ShutdownCommand } from './commands/interface/ShutdownCommand';
+import { Dot1qCommand } from './commands/interface/Dot1qCommand';
 import { IpAddressCommand } from './commands/interface/IpAddressCommand';
 import { LacpModeCommand } from './commands/interface/LacpModeCommand';
+import { VrrpCommand } from './commands/interface/VrrpCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
 import { ArubaIpRouteCommand, ArubaNoIpRouteCommand } from './commands/system/ArubaIpRouteCommand';
-import { IosIpRouteCommand } from './commands/system/IosIpRouteCommand';
+import { IosIpRouteCommand, IosNoIpRouteCommand } from './commands/system/IosIpRouteCommand';
 import { ArubaRouterOspfCommand, ArubaOspfNetworkCommand, ArubaOspfRouterIdCommand } from './commands/system/ArubaOspfCommand';
 import { MikroTikIpRouteAddCommand, MikroTikIpRoutePrintCommand, MikroTikIpRouteRemoveCommand } from './commands/system/MikroTikIpRouteCommand';
 import { MikroTikOspfInstanceAddCommand, MikroTikOspfNetworkAddCommand, MikroTikOspfInstancePrintCommand, MikroTikOspfNeighborPrintCommand, MikroTikOspfInterfaceAddCommand } from './commands/system/MikroTikOspfCommand';
@@ -102,7 +105,9 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new DisplayInterfaceCommand());
     globalCommandRegistry.register(new ShutdownCommand());
     globalCommandRegistry.register(new IpAddressCommand());
+    globalCommandRegistry.register(new Dot1qCommand());
     globalCommandRegistry.register(new LacpModeCommand());
+    globalCommandRegistry.register(new VrrpCommand());
     globalCommandRegistry.register(new CommitCommand());
     globalCommandRegistry.register(new AbortCommand());
     globalCommandRegistry.register(new DisplayCandidateCommand());
@@ -118,6 +123,7 @@ export function initializeCommandRegistry(): void {
 
     // Register Aruba CX commands
     globalCommandRegistry.register(new IosIpRouteCommand());
+    globalCommandRegistry.register(new IosNoIpRouteCommand());
     globalCommandRegistry.register(new ArubaIpRouteCommand());
     globalCommandRegistry.register(new ArubaNoIpRouteCommand());
     globalCommandRegistry.register(new ArubaRouterOspfCommand());
@@ -170,9 +176,10 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new NetconfCommand());
     globalCommandRegistry.register(new DisplayNetconfStatusCommand());
 
-    console.log('CLI Command registry initialized with all features');
   } catch (error) {
-    console.error('Failed to initialize command registry:', error);
+    // The app goes on, but the commands after the failing one are missing: say so once.
+    // eslint-disable-next-line no-console
+    console.error('A console command failed to register:', error);
   }
 }
 
@@ -249,10 +256,12 @@ export async function executeCliCommand(
   const command = globalCommandRegistry.findCommand(context);
 
   if (!command) {
+    const help = vendorCommandHelp(baseCmdRaw, context);
     return {
       output: [
         `${getPrompt(device)} ${cmdInput}`,
-        `Error: Unrecognized command. Type '?' for help.`
+        `Error: Unrecognized command. Type '?' for help.`,
+        ...(help ? [help] : []),
       ]
     };
   }

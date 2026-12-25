@@ -10,6 +10,7 @@ import { dhcpConfigLines } from '../pool/dhcpConfig';
 export class DisplayConfigurationCommand extends Command {
   readonly name = 'display current-configuration';
   readonly description = 'Display the current configuration';
+  readonly purpose = 'running-config';
 
   canHandle(context: CommandContext): boolean {
     const cmd = context.normalizedCommand.toLowerCase();

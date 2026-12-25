@@ -26,15 +26,15 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
       {/* Icon */}
-      <div className="inline-flex items-center justify-center w-20 h-20 bg-zinc-800/50 border border-zinc-700 rounded-2xl mb-6">
-        {icon || <FolderOpen size={32} className="text-zinc-500" />}
+      <div className="inline-flex items-center justify-center w-20 h-20 bg-panel border border-line mb-6">
+        {icon || <FolderOpen size={32} className="text-dim" />}
       </div>
 
       {/* Title */}
-      <h3 className="text-lg font-bold text-white mb-2">{title}</h3>
+      <h3 className="text-lg font-bold text-fg mb-2">{title}</h3>
 
       {/* Description */}
-      <p className="text-sm text-zinc-400 max-w-sm mb-6 leading-relaxed">
+      <p className="text-sm text-dim max-w-sm mb-6 leading-relaxed">
         {description}
       </p>
 
@@ -44,9 +44,9 @@ export function EmptyState({
           {action && (
             <button
               onClick={action.onClick}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 ${action.variant === 'secondary'
-                  ? 'bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700'
-                  : 'bg-blue-600 hover:bg-blue-500 text-white'
+              className={`flex items-center gap-2 px-4 py-2  font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${action.variant === 'secondary'
+                  ? 'bg-panel hover:bg-mauve text-fg border border-line'
+                  : 'bg-select text-fg hover:bg-hover hover:text-fg text-fg'
                 }`}
             >
               {action.label}
@@ -55,7 +55,7 @@ export function EmptyState({
           {secondaryAction && (
             <button
               onClick={secondaryAction.onClick}
-              className="text-sm text-zinc-400 hover:text-white underline underline-offset-4 transition-colors"
+              className="text-sm text-dim hover:text-fg underline underline-offset-4 transition-colors"
             >
               {secondaryAction.label}
             </button>
@@ -73,7 +73,7 @@ export function EmptyTopology({ onAddDevice, onLoadPreset }: {
 }) {
   return (
     <EmptyState
-      icon={<Network size={32} className="text-blue-400" />}
+      icon={<Network size={32} className="text-link" />}
       title="Your canvas is empty"
       description="Drag devices from the sidebar or load a predefined topology to start designing your network."
       action={{
@@ -91,7 +91,7 @@ export function EmptyTopology({ onAddDevice, onLoadPreset }: {
 export function EmptyLabs({ onRefresh }: { onRefresh: () => void }) {
   return (
     <EmptyState
-      icon={<Beaker size={32} className="text-purple-400" />}
+      icon={<Beaker size={32} className="text-link" />}
       title="Loading labs..."
       description="Preparing the learning environment. If this takes too long, try refreshing."
       action={{
@@ -106,7 +106,7 @@ export function EmptyLabs({ onRefresh }: { onRefresh: () => void }) {
 export function EmptySnapshots({ onCreate }: { onCreate: () => void }) {
   return (
     <EmptyState
-      icon={<FolderOpen size={32} className="text-emerald-400" />}
+      icon={<FolderOpen size={32} className="text-ok" />}
       title="No snapshots found"
       description="Snapshots allow you to save and restore the state of your topology."
       action={{
@@ -120,7 +120,7 @@ export function EmptySnapshots({ onCreate }: { onCreate: () => void }) {
 export function EmptySearch({ query }: { query: string }) {
   return (
     <EmptyState
-      icon={<Network size={32} className="text-zinc-500" />}
+      icon={<Network size={32} className="text-dim" />}
       title="No results"
       description={`No devices found matching "${query}".`}
     />
@@ -130,13 +130,13 @@ export function EmptySearch({ query }: { query: string }) {
 export function EmptyAlarms() {
   return (
     <div className="text-center py-6">
-      <div className="inline-flex items-center justify-center w-12 h-12 bg-emerald-500/10 border border-emerald-500/30 rounded-xl mb-3">
-        <svg className="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div className="inline-flex items-center justify-center w-12 h-12 bg-raised border border-ok mb-3">
+        <svg className="w-6 h-6 text-ok" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
         </svg>
       </div>
-      <p className="text-sm text-zinc-400">No active alarms</p>
-      <p className="text-xs text-zinc-600 mt-1">Everything working correctly</p>
+      <p className="text-sm text-dim">No active alarms</p>
+      <p className="text-[14px] text-dim mt-1">Everything working correctly</p>
     </div>
   );
 }

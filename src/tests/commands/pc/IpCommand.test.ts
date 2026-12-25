@@ -5,7 +5,7 @@ import { createMockContext, createMockDevice } from '../testUtils';
 import { NetworkDevice, DhcpPool } from '../../../types/NetworkTypes';
 
 vi.mock('../../../store/slices/cli/validators/index', () => ({
-    validateArgumentCount: vi.fn((args, min, max) => ({ valid: true })),
+    validateArgumentCount: vi.fn((_args, _min, _max) => ({ valid: true })),
     validateIpAddress: vi.fn(() => ({ valid: true })),
     validateSubnetMask: vi.fn(() => ({ valid: true }))
 }));

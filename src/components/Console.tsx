@@ -3,13 +3,12 @@ import { FEW_COMMANDS_LABEL, hasFewCommands } from '../utils/fewCommands';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNetworkStore } from '../store/useNetworkStore';
 import { getVendorBaseSuggestions, getVendorProfile } from '../utils/cliProfiles';
-import {
-  X, Terminal, Sparkles, Copy, Check,
-  GripVertical, Trash2, Download, Maximize2, Minimize2, Monitor
-} from 'lucide-react';
+import { UiIcon } from './UI/Icon';
+import { consoleWidth } from '../utils/consoleWidth';
 import { cn } from '../utils/cn';
 import { enterTakesSuggestion, recallHistory } from '../utils/consoleKeys';
-import { Badge } from './UI/Badge';
+import { pickedIndex, type PickedLine } from '../utils/consoleLine';
+import { useMediaQuery } from '../hooks/useResponsive';
 
 // Syntax highlighting for CLI output
 function highlightSyntax(text: string): React.ReactNode {
@@ -34,7 +33,7 @@ function highlightSyntax(text: string): React.ReactNode {
     const tokens = line.split(/(\s+)/);
 
     return (
-      <div key={lineIndex} className="leading-tight break-words whitespace-pre-wrap py-0.5">
+      <div key={lineIndex} className="leading-snug break-words whitespace-pre-wrap py-0.5">
         {tokens.map((token, tokenIndex) => {
           if (!token) return null;
           if (/^\s+$/.test(token)) return <span key={tokenIndex}>{token}</span>;
@@ -44,30 +43,30 @@ function highlightSyntax(text: string): React.ReactNode {
           );
 
           if (keywords.test(token)) {
-            return whole('text-netsim-cyan font-bold drop-shadow-[0_0_8px_rgba(41,217,255,0.3)]');
+            return whole('text-straw font-medium');
           }
           if (ipPattern.test(token)) {
-            return whole('text-netsim-purple font-medium');
+            return whole('text-sky');
           }
           if (interfaces.test(token)) {
-            return whole('text-blue-400 font-semibold');
+            return whole('text-[var(--sky-light)]');
           }
           if (statusUp.test(token)) {
-            return whole('text-emerald-400 font-bold bg-emerald-500/10 px-1 rounded');
+            return whole('text-[var(--green-light)] font-medium underline underline-offset-4');
           }
           if (statusDown.test(token)) {
-            return whole('text-rose-400 font-bold bg-rose-500/10 px-1 rounded');
+            return whole('text-[var(--red-light)] font-medium');
           }
           if (token.startsWith('#') || token.startsWith('!')) {
-            return whole('text-zinc-600 italic');
+            return whole('text-sky italic');
           }
           if (token.toLowerCase().includes('error')) {
-            return whole('text-white font-black bg-rose-600 px-1 rounded animate-pulse');
+            return whole('text-cream font-medium bg-[var(--red-dark)] px-1');
           }
           if (token.toLowerCase().includes('warning')) {
-            return whole('text-amber-400 border-b border-amber-400/30');
+            return whole('text-orange');
           }
-          return whole('text-zinc-300');
+          return whole('text-screen-fg');
         })}
       </div>
     );
@@ -123,13 +122,25 @@ export default function Console() {
   const [history, setHistory] = useState<string[]>([]);
   const [historyLoadedFor, setHistoryLoadedFor] = useState<string | null | undefined>(undefined);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [panelWidth, setPanelWidth] = useState(600);
+  const [panelWidth, setPanelWidth] = useState(() => consoleWidth(window.innerWidth));
   const [isResizing, setIsResizing] = useState(false);
   const [isFullHeight, setIsFullHeight] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const tabStripRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Without a pointer that hovers, a line is picked first and one button copies it.
+  const noHover = useMediaQuery('(hover: none)');
+  const [pickedLine, setPickedLine] = useState<PickedLine | null>(null);
+  const copyRef = useRef<HTMLButtonElement>(null);
+  // Picked with the keyboard: the focus moves on to the button.
+  const focusCopy = useRef(false);
+
+  useEffect(() => {
+    if (!focusCopy.current) return;
+    focusCopy.current = false;
+    copyRef.current?.focus();
+  }, [pickedLine]);
 
   const activeDevice = devices.find(d => d.id === activeConsoleId);
 
@@ -240,7 +251,12 @@ export default function Console() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Tab' || e.key === 'ArrowRight') {
+    // Escape hides the suggestions first; the next one closes the console.
+    if (e.key === 'Escape' && showDropdown) {
+      e.preventDefault();
+      setDismissed(true);
+      setPicked(false);
+    } else if (e.key === 'Tab' || e.key === 'ArrowRight') {
       if (ghostSuggestion) {
         e.preventDefault();
         setInput(input + ghostSuggestion);
@@ -275,7 +291,21 @@ export default function Console() {
     }
   };
 
+  const selected = noHover ? pickedIndex(pickedLine, activeConsoleId, activeDevice?.consoleLogs ?? []) : null;
+
+  const copyLine = (index: number, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(index);
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
+  const toggleLine = (index: number, text: string) => {
+    if (!activeConsoleId) return;
+    setPickedLine(selected === index ? null : { device: activeConsoleId, index, text });
+  };
+
   const clearLogs = () => {
+    setPickedLine(null);
     if (activeConsoleId) {
       clearConsoleLogs(activeConsoleId);
     }
@@ -296,32 +326,24 @@ export default function Console() {
     setIsResizing(true);
   };
 
+  const prompt = activeDevice
+    ? isIosStyle(activeDevice) ? '#' : activeDevice.cliState.view === 'user-view' ? '>' : ']'
+    : '';
+
   return (
     <div
-      className={cn(
-        "flex flex-col min-w-0 max-w-full bg-[#0b0c0d]/95 backdrop-blur-xl font-mono text-[13px] border-l border-white/[0.08] relative shadow-[-10px_0_30px_rgba(0,0,0,0.5)] transition-all",
-        isFullHeight ? "h-screen" : "h-full"
-      )}
-      style={{ width: panelWidth, maxWidth: '100%' }}
+      className="relative flex h-full min-w-0 max-w-full flex-col gap-0 bg-screen font-mono text-screen-fg text-[13px]"
+      style={{ width: isFullHeight ? '100vw' : panelWidth, maxWidth: '100%' }}
     >
-      {/* Network Cable Background Decorator */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-netsim-cyan/5 blur-[120px] pointer-events-none rounded-full -mr-32 -mt-32" />
-
-      {/* Resize Handle */}
+      {/* Resize handle */}
       <div
-        className={cn(
-          "absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize group z-50 hover:bg-netsim-cyan/50 transition-colors",
-          isResizing && "bg-netsim-cyan"
-        )}
+        className={cn('absolute bottom-0 left-0 top-0 z-50 w-2 cursor-ew-resize hover:bg-blue', isResizing && 'bg-blue')}
         onMouseDown={handleResizeStart}
-      >
-        <div className="absolute top-1/2 -left-3 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-1 items-center bg-netsim-cyan/20 p-1 rounded-full backdrop-blur-md">
-          <GripVertical size={14} className="text-netsim-cyan" />
-        </div>
-      </div>
+        title="Drag to change the width"
+      />
 
-      {/* Tabs Header */}
-      <div ref={tabStripRef} className="flex bg-black/[0.15] border-b border-white/[0.05] overflow-x-auto no-scrollbar backdrop-blur-md">
+      {/* One tab for each open console */}
+      <div ref={tabStripRef} className="no-scrollbar flex shrink-0 items-end gap-1 overflow-x-auto border-b border-screen-raised pl-2 font-sans">
         {openConsoleIds.map(id => {
           const dev = devices.find(d => d.id === id);
           if (!dev) return null;
@@ -333,239 +355,199 @@ export default function Console() {
               data-active={isActive || undefined}
               onClick={() => openConsole(id)}
               className={cn(
-                "flex items-center gap-2 px-3 md:px-4 py-3 min-w-[104px] md:min-w-[150px] max-w-[220px] cursor-pointer border-r border-white/[0.05] transition-all relative group",
-                isActive
-                  ? "bg-white/[0.05] text-white"
-                  : "text-zinc-500 hover:bg-white/[0.02] hover:text-zinc-300"
+                'flex min-h-[40px] max-w-[200px] shrink-0 cursor-pointer items-center gap-1 pl-3 pr-1 max-md:min-h-[44px]',
+                isActive ? 'text-screen-fg shadow-[inset_0_-2px_0_var(--blue-light)]' : 'text-screen-fg hover:bg-screen-raised',
               )}
             >
-              {isActive && (
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-netsim-cyan shadow-[0_0_10px_rgba(41,217,255,0.5)]" />
-              )}
-              <div className={cn(
-                "w-2 h-2 rounded-full",
-                isActive ? "bg-netsim-cyan animate-pulse shadow-[0_0_8px_rgba(41,217,255,0.8)]" : "bg-zinc-700"
-              )} />
-              <span className={cn("truncate flex-1 font-bold tracking-tight text-[11px] uppercase", isActive ? "text-white" : "text-zinc-500")}>
+              <button type="button" className="min-w-0 self-stretch truncate font-bold" aria-current={isActive || undefined}>
                 {dev.hostname}
-              </span>
+              </button>
               <button
+                type="button"
                 onClick={(e) => { e.stopPropagation(); closeConsole(id); }}
                 aria-label={`Close console of ${dev.hostname}`}
-                // Always shown on the open console: a touch screen cannot hover to find it.
-                className={cn('group-hover:opacity-100 hover:text-rose-400 p-1 rounded-lg hover:bg-white/5 transition-all', isActive ? 'opacity-100' : 'opacity-0')}
+                className="btn-icon !min-h-[32px] !min-w-[32px] max-md:!min-h-[44px] max-md:!min-w-[44px]"
               >
-                <X size={12} />
+                <UiIcon name="close" size={14} />
               </button>
             </div>
           );
         })}
       </div>
 
-      {/* Breadcrumbs & Actions Area */}
-      {activeDevice && (
-        <div className="flex flex-wrap justify-between items-center gap-2 px-5 py-3 bg-white/[0.02] border-b border-white/[0.05] relative overflow-hidden">
-          <div className="flex items-center gap-3 text-[10px] z-10">
-            <div className="flex items-center gap-2 px-2 py-1 bg-black/40 rounded-lg border border-white/[0.05]">
-              <Monitor size={10} className="text-netsim-cyan" />
-              <span className="text-zinc-400 font-bold uppercase tracking-wider">{activeDevice.hostname}</span>
+      <div className="flex min-h-0 flex-1 flex-col bg-screen text-screen-fg">
+        {/* Where the console is, and what can be done with it */}
+        {activeDevice && (
+          <div className={cn('flex shrink-0 items-center justify-between gap-x-2 gap-y-1 border-b border-screen-raised px-3 py-1 font-sans text-[13px]', noHover ? 'flex-nowrap' : 'flex-wrap')}>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <span className="font-bold">{activeDevice.hostname}</span>
+              <span className="text-sky" aria-hidden="true">/</span>
+              <span className="text-straw">{viewName(activeDevice, activeDevice.cliState.view)}</span>
+              {interfaceName && (
+                <>
+                  <span className="text-sky" aria-hidden="true">/</span>
+                  <span className="text-sky">{interfaceName}</span>
+                </>
+              )}
+              <span className="ml-1 border border-screen-raised px-1.5 text-[12px]">
+                {activeDevice.vendor === 'PC' ? 'PC terminal' : (vendorProfile?.label ?? 'Console')}
+              </span>
             </div>
-            <span className="text-zinc-700 font-black">/</span>
-            <div className="flex items-center px-2 py-1 bg-netsim-cyan/5 rounded-lg border border-netsim-cyan/10">
-              <span className="text-netsim-cyan font-black uppercase">{viewName(activeDevice, activeDevice.cliState.view)}</span>
-            </div>
-            {interfaceName && (
-              <>
-                <span className="text-zinc-700 font-black">/</span>
-                <div className="flex items-center px-2 py-1 bg-netsim-purple/5 rounded-lg border border-netsim-purple/10">
-                  <span className="text-netsim-purple font-black uppercase">{interfaceName}</span>
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 z-10 min-w-0">
-            <Badge variant="cyan" size="sm" dot glow className="bg-netsim-cyan/10 border-netsim-cyan/20">
-              {activeDevice.vendor === 'PC' ? 'PC terminal' : (vendorProfile?.label ?? 'Console')}
-            </Badge>
-
-            <div className="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/5">
-              <button onClick={clearLogs} className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all" title="Clear session">
-                <Trash2 size={14} />
-              </button>
-              <button onClick={() => setIsFullHeight(!isFullHeight)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/10 transition-all" title="Full screen">
-                {isFullHeight ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-              </button>
-              <button onClick={downloadConfig} className="p-1.5 rounded-lg text-zinc-500 hover:text-netsim-cyan hover:bg-netsim-cyan/10 transition-all" title="Export logs">
-                <Download size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Output Area */}
-      <div
-        ref={scrollRef}
-        className="flex-1 p-3 md:p-6 overflow-y-auto space-y-1 custom-scrollbar scroll-smooth relative"
-      >
-        {!activeDevice ? (
-          <div className="h-full flex flex-col items-center justify-center text-zinc-600 gap-6 animate-fade-in">
-            <div className="w-24 h-24 rounded-full bg-white/[0.02] border border-white/[0.05] flex items-center justify-center relative">
-              <div className="absolute inset-0 rounded-full animate-pulse bg-netsim-cyan/5 blur-xl" />
-              <Terminal size={48} className="text-netsim-cyan drop-shadow-[0_0_15px_rgba(41,217,255,0.4)]" />
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <p className="text-sm font-black tracking-[0.2em] uppercase text-zinc-400">No console open</p>
-              <p className="text-[10px] text-zinc-600 font-bold uppercase">Press the terminal button of a device to open its console</p>
-            </div>
-          </div>
-        ) : (
-          <div className="reveal-animation">
-            <div className="text-[11px] text-zinc-500 mb-8 p-4 glass-card border-l-netsim-cyan/50 bg-netsim-cyan/5">
-              <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
-                <span className="text-netsim-cyan font-black tracking-widest text-xs">NETSIM CONSOLE</span>
-                <span className="text-[9px] font-bold border border-white/10 px-2 py-0.5 rounded-full">{activeDevice.vendor.toUpperCase()} PLATFORM</span>
-              </div>
-              <div className="flex flex-col gap-1 text-[10px]">
-                {hasFewCommands(activeDevice) && (
-                  <p className="text-amber-400 font-bold">{FEW_COMMANDS_LABEL}: this console accepts only a few commands. Use a Huawei or Cisco device to practise.</p>
-                )}
-                <p className="opacity-80">CONNECTED: <span className="text-white">{new Date().toLocaleString()}</span></p>
-                <p className="mt-2 text-zinc-300">Type &quot;?&quot; for help.</p>
-              </div>
-            </div>
-
-            {activeDevice.consoleLogs.map((log, i) => (
-              <div key={i} className="group relative animate-fade-in-up hover:bg-white/[0.02] transition-colors rounded px-2 -mx-2">
+            <div className="ml-auto flex items-center">
+              {noHover && (
+                // Hidden rather than removed: the header keeps its height when a line is picked.
                 <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(log);
-                    setCopiedIndex(i);
-                    setTimeout(() => setCopiedIndex(null), 2000);
-                  }}
-                  className="absolute -left-3 top-1 opacity-0 group-hover:opacity-100 transition-all text-zinc-600 hover:text-netsim-cyan p-1 bg-[#0b0c0d] rounded border border-white/10 shadow-xl"
+                  ref={copyRef}
+                  type="button"
+                  onClick={() => { if (selected !== null) copyLine(selected, activeDevice.consoleLogs[selected]); }}
+                  className={cn('btn-icon !min-h-[44px] !min-w-[44px] !transition-none border border-straw text-straw', selected === null && 'invisible')}
+                  title="Copy the selected line"
+                  aria-label="Copy the selected line"
                 >
-                  {copiedIndex === i ? <Check size={10} className="text-emerald-500" /> : <Copy size={10} />}
+                  <UiIcon name={selected !== null && copiedIndex === selected ? 'check' : 'copy'} />
                 </button>
-                <div className={cn(
-                  "pl-3 border-l-2 py-1",
-                  log.toLowerCase().includes('error') ? "border-rose-900/50" : "border-transparent"
-                )}>
-                  {highlightSyntax(log)}
-                </div>
-              </div>
-            ))}
-
-            {/* Input Form Floating at bottom */}
-            <div className="mt-12 mb-8 glass-panel !bg-[#101217] p-2 md:p-4 sticky bottom-2 z-20">
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                <div className="flex items-center gap-2 md:gap-4">
-                  <div className="flex flex-col items-center">
-                    <span className="text-netsim-cyan font-black text-lg leading-none">
-                      {isIosStyle(activeDevice) ? '#' : activeDevice.cliState.view === 'user-view' ? '>' : ']'}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 relative flex items-center">
-                    <input
-                      ref={inputRef}
-                      autoFocus
-                      className="w-full bg-transparent border-none outline-none text-white focus:ring-0 placeholder:text-zinc-500 py-2 text-[12px] md:text-[14px] font-bold tracking-tight"
-                      placeholder="Type a command, or ? for help"
-                      value={input}
-                      onChange={(e) => {
-                        setInput(e.target.value);
-                        setHistoryIndex(null);
-                        setPicked(false);
-                      }}
-                      onKeyDown={handleKeyDown}
-                      autoComplete="off"
-                    />
-
-                    {/* Ghost Suggestion */}
-                    {ghostSuggestion && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-700 py-2 text-[14px] font-bold tracking-tight">
-                        <span className="invisible">{input}</span>
-                        <span>{ghostSuggestion}</span>
-                        <span className="ml-3 text-[9px] bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-zinc-500">TAB</span>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                    </div>
-                  </div>
-                </div>
-
-                {/* Suggestion Dropdown (Enhanced) */}
-                {showDropdown && (
-                  <div className="absolute bottom-full left-0 right-0 mb-4 glass-panel overflow-hidden z-50 animate-scale-in">
-                    <div className="bg-netsim-cyan/10 px-4 py-2 text-[9px] uppercase font-black text-netsim-cyan tracking-widest border-b border-netsim-cyan/20 flex justify-between">
-                      <span>Command Matches</span>
-                      <span className="text-[8px]">Arrows to select, then Enter • Tab completes</span>
-                    </div>
-                    <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
-                      {matches.map((m, idx) => (
-                        <div
-                          key={idx}
-                          className={cn(
-                            "flex justify-between items-center px-4 py-3 cursor-pointer transition-all border-l-2",
-                            idx === matchIndex
-                              ? "bg-netsim-cyan/10 border-netsim-cyan text-white translate-x-1"
-                              : "border-transparent text-zinc-500 hover:bg-white/[0.02] hover:text-zinc-300"
-                          )}
-                          onClick={() => {
-                            setInput(m.command);
-                            setDismissed(true);
-                            inputRef.current?.focus();
-                          }}
-                        >
-                          <div className="flex items-center gap-3">
-                            {idx === matchIndex && <Sparkles size={12} className="text-netsim-cyan animate-pulse" />}
-                            <span className="font-black text-sm">{m.command}</span>
-                          </div>
-                          <span className={cn(
-                            "text-[10px] font-bold uppercase px-2 py-0.5 rounded",
-                            idx === matchIndex ? "bg-netsim-cyan text-black" : "bg-white/5 text-zinc-600"
-                          )}>
-                            {m.description || 'Native'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Action Bar (Enhanced) */}
-                <div className="flex items-center gap-3 border-t border-white/[0.05] pt-3">
-                  <div className="ml-auto flex items-center gap-4 text-[9px] text-zinc-600 font-bold tracking-widest uppercase">
-                    <span className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
-                      Ready
-                    </span>
-                  </div>
-                </div>
-              </form>
+              )}
+              <button type="button" onClick={clearLogs} className="btn-icon" title="Clear session" aria-label="Clear session">
+                <UiIcon name="trash" />
+              </button>
+              <button type="button" onClick={() => setIsFullHeight(!isFullHeight)} className="btn-icon max-md:hidden" title="Full screen" aria-label="Full screen" aria-pressed={isFullHeight}>
+                <UiIcon name={isFullHeight ? 'square' : 'grow'} />
+              </button>
+              <button type="button" onClick={downloadConfig} className="btn-icon" title="Export logs" aria-label="Export logs">
+                <UiIcon name="download" />
+              </button>
             </div>
           </div>
         )}
-      </div>
 
-      {/* Footer / Status Bar */}
-      <div className="px-5 py-2 gap-3 bg-black/40 backdrop-blur-xl border-t border-white/[0.05] flex justify-between items-center text-[9px] text-zinc-500 font-black uppercase tracking-[0.15em]">
-        <div className="flex flex-wrap gap-x-6 gap-y-1 items-center">
-          <div className="flex items-center gap-2">
-            <div className="animate-traffic-flow bg-netsim-cyan h-[2px] w-8 rounded-full" />
-            <span className="whitespace-nowrap">Session in this browser</span>
-          </div>
-          <span className="hidden md:inline text-zinc-800">|</span>
-          <span className="whitespace-nowrap">Buffer: <span className="text-zinc-300">{activeDevice?.consoleLogs.length || 0}</span> / 1000</span>
+        {/* Output */}
+        <div ref={scrollRef} className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto px-3 py-2">
+          {!activeDevice ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center font-sans">
+              <UiIcon name="terminal" size={42} />
+              <p className="title text-lg">No console open</p>
+              <p className="text-[14px]">Press the terminal button of a device to open its console</p>
+            </div>
+          ) : (
+            <div>
+              <div className="mb-3 border border-screen-raised p-2 text-[12px] leading-relaxed">
+                <p className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-straw">NETSIM CONSOLE</span>
+                  <span>{activeDevice.vendor.toUpperCase()} PLATFORM</span>
+                </p>
+                {hasFewCommands(activeDevice) && (
+                  <p className="text-orange">{FEW_COMMANDS_LABEL}: this console accepts only a few commands. Use a Huawei or Cisco device to practise.</p>
+                )}
+                <p>CONNECTED: <span>{new Date().toLocaleString()}</span></p>
+                <p className="text-sky">Type &quot;?&quot; for help.</p>
+              </div>
+
+              {activeDevice.consoleLogs.map((log, i) => (
+                <div key={i} className="group relative">
+                  {!noHover && (
+                    <button
+                      type="button"
+                      aria-label="Copy this output"
+                      onClick={() => copyLine(i, log)}
+                      className="absolute right-0 top-0 flex items-center justify-center bg-screen-raised p-1.5 text-screen-fg opacity-0 pointer-events-none max-md:h-11 max-md:w-11 focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                    >
+                      <UiIcon name={copiedIndex === i ? 'check' : 'copy'} />
+                    </button>
+                  )}
+                  <div
+                    {...(noHover && {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-pressed': selected === i,
+                      onClick: () => toggleLine(i, log),
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        focusCopy.current = selected !== i;
+                        toggleLine(i, log);
+                      },
+                    })}
+                    className={cn(
+                      'border-l py-0.5 pl-2',
+                      log.toLowerCase().includes('error') ? 'border-red' : 'border-transparent',
+                      selected === i && 'bg-screen-raised outline outline-1 outline-straw',
+                    )}
+                  >
+                    {highlightSyntax(log)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-        {/* A phone has no Ctrl key, and no room for the hint. */}
-        <div className="hidden md:flex gap-5 whitespace-nowrap">
-          <span className="hover:text-white cursor-pointer transition-colors group">
-            Ctrl+L <span className="text-zinc-800 group-hover:text-zinc-500 transition-colors">Clear</span>
-          </span>
+
+        {/* Command line */}
+        {activeDevice && (
+          <form onSubmit={handleSubmit} className="relative flex shrink-0 items-center gap-2 p-2">
+            <span className="min-w-[1ch] text-[16px] font-medium text-straw">{prompt}</span>
+            <div className="relative flex min-w-0 flex-1 items-center bg-screen-raised">
+              <input
+                ref={inputRef}
+                autoFocus
+                aria-label="Command"
+                className="min-h-[44px] w-full min-w-0 border-none bg-transparent px-2 text-[14px] text-screen-fg placeholder:text-screen-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-straw"
+                placeholder="Type a command, or ? for help"
+                value={input}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  setHistoryIndex(null);
+                  setPicked(false);
+                }}
+                onKeyDown={handleKeyDown}
+                autoComplete="off"
+              />
+              {ghostSuggestion && (
+                <div aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 whitespace-pre px-2 text-[14px] text-sky">
+                  <span className="invisible">{input}</span>
+                  <span>{ghostSuggestion}</span>
+                  <span className="ml-3 border border-line-strong px-1 text-[11px]">TAB</span>
+                </div>
+              )}
+            </div>
+
+            {showDropdown && (
+              <div className="absolute bottom-full left-2 right-2 z-50 border border-screen-raised bg-screen">
+                <div className="flex flex-wrap justify-between gap-x-3 bg-screen-raised px-3 py-1 text-[11px]">
+                  <span className="font-medium text-straw">Command Matches</span>
+                  <span>Arrows to select, then Enter • Tab completes</span>
+                </div>
+                <div className="custom-scrollbar max-h-[240px] overflow-y-auto">
+                  {matches.map((m, idx) => (
+                    <div
+                      key={idx}
+                      className={cn(
+                        'flex min-h-[40px] cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-1',
+                        idx === matchIndex ? 'bg-select text-fg' : 'text-screen-fg hover:bg-screen-raised',
+                      )}
+                      onClick={() => {
+                        setInput(m.command);
+                        setDismissed(true);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <span className="flex items-center gap-2">
+                        {idx === matchIndex && <UiIcon name="right" />}
+                        <span className="font-medium">{m.command}</span>
+                      </span>
+                      <span className="font-sans text-[12px]">{m.description || 'Native'}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </form>
+        )}
+
+        {/* Status line */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-screen-raised px-3 py-1 text-[11px]">
+          <span>Session in this browser</span>
+          <span>Buffer: {activeDevice?.consoleLogs.length || 0} / 1000</span>
+          <span className="hidden md:inline">Ctrl+L Clear</span>
         </div>
       </div>
     </div>

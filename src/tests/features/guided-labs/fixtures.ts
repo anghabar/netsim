@@ -9,6 +9,7 @@ import type { GuidedLab } from '../../../features/guided-labs/domain/types';
 import type { NetworkCable, NetworkDevice } from '../../../types/NetworkTypes';
 
 export const LAB_FILE_IDS = [
+  'two-pcs-one-switch',
   'vlans-and-trunks',
   'spanning-tree-root',
   'ospf-single-area',
@@ -26,6 +27,9 @@ export const LAB_FILE_IDS = [
   'troubleshoot-wrong-prefix',
   'troubleshoot-access-port-vlan',
   'troubleshoot-missing-return-route',
+  'troubleshoot-trunk-missing-vlan',
+  'troubleshoot-wrong-gateway',
+  'troubleshoot-duplicate-address',
   'same-subnet-hosts',
   'switch-management-address',
   'ipv6-static-route',
@@ -36,6 +40,8 @@ export const LAB_FILE_IDS = [
   'cli-static-and-default',
   'cli-ospf-single-area',
   'cli-access-list',
+  'router-on-a-stick',
+  'vrrp-gateway',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -78,6 +84,36 @@ export function buildLab(lab: GuidedLab): Built {
     device.macAddress = `50:50:00:00:00:${String(index + 16).padStart(2, '0')}`;
   });
   return built.value;
+}
+
+
+/** Joins two free ports the way the canvas does. */
+export function cablePorts(built: Built, aHost: string, aPort: string, bHost: string, bPort: string): void {
+  const a = built.devices.find((device) => device.hostname === aHost);
+  const b = built.devices.find((device) => device.hostname === bHost);
+  if (!a || !b) throw new Error(`missing device ${aHost} or ${bHost}`);
+  const pa = a.ports.find((port) => port.name === aPort);
+  const pb = b.ports.find((port) => port.name === bPort);
+  if (!pa || !pb) throw new Error(`missing port ${aHost}:${aPort} or ${bHost}:${bPort}`);
+  const link = {
+    id: `cable-${aHost}-${bHost}`,
+    type: 'copper' as const,
+    sourceDeviceId: a.id,
+    sourcePortId: pa.id,
+    targetDeviceId: b.id,
+    targetPortId: pb.id,
+  };
+  built.cables.push(link);
+  pa.status = 'up';
+  pa.connectedCableId = link.id;
+  pb.status = 'up';
+  pb.connectedCableId = link.id;
+}
+
+/** Cables the first lab, which starts with no links so the learner joins the ports. */
+export function cableTwoPcsOneSwitch(built: Built): void {
+  cablePorts(built, 'PC1', 'eth0', 'SW1', 'GE0/0/1');
+  cablePorts(built, 'PC2', 'eth0', 'SW1', 'GE0/0/2');
 }
 
 /** Types commands into the console of one device, as a learner would. */
@@ -184,6 +220,20 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   'troubleshoot-missing-return-route': [
     ['R2', ['system-view', 'ip route-static 192.0.2.0 24 198.51.100.1', 'return']],
   ],
+  'troubleshoot-trunk-missing-vlan': [
+    ['SW1', ['system-view', 'interface GE0/0/24', 'port trunk allow-pass vlan 10', 'quit', 'return']],
+    ['SW2', ['system-view', 'interface GE0/0/24', 'port trunk allow-pass vlan 10', 'quit', 'return']],
+  ],
+  'troubleshoot-wrong-gateway': [
+    ['PC1', ['ip gateway 192.0.2.1']],
+  ],
+  'troubleshoot-duplicate-address': [
+    ['PC2', ['ip set 192.0.2.12 24']],
+  ],
+  'two-pcs-one-switch': [
+    ['PC1', ['ip set 192.0.2.11 24']],
+    ['PC2', ['ip set 192.0.2.12 24']],
+  ],
   'same-subnet-hosts': [
     ['PC2', ['ip set 192.0.2.12 24']],
     ['PC3', ['ip set 198.51.100.13 24']],
@@ -210,8 +260,18 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
     ['R2', ['configure terminal', 'router ospf 1', 'router-id 2.2.2.2', 'network 198.51.100.0 0.0.0.3 area 0', 'network 198.51.100.4 0.0.0.3 area 0', 'end']],
     ['R3', ['configure terminal', 'router ospf 1', 'router-id 3.3.3.3', 'network 198.51.100.4 0.0.0.3 area 0', 'network 203.0.113.0 0.0.0.255 area 0', 'end']],
   ],
+  'vrrp-gateway': [
+    ['SW3', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface GE0/0/23', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'return']],
+    ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'interface vlanif10', 'ip address 192.0.2.2 24', 'vrrp vrid 1 virtual-ip 192.0.2.1', 'vrrp vrid 1 priority 120', 'quit', 'interface vlanif20', 'ip address 198.51.100.2 24', 'vrrp vrid 1 virtual-ip 198.51.100.1', 'vrrp vrid 1 priority 120', 'return']],
+    ['SW2', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'interface vlanif10', 'ip address 192.0.2.3 24', 'vrrp vrid 1 virtual-ip 192.0.2.1', 'quit', 'interface vlanif20', 'ip address 198.51.100.3 24', 'vrrp vrid 1 virtual-ip 198.51.100.1', 'return']],
+    ['SW3', ['system-view', 'interface GE0/0/23', 'shutdown', 'return']],
+  ],
   'cli-access-list': [
     ['R1', ['configure terminal', 'access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255', 'access-list 110 permit ip any any', 'interface GigabitEthernet0/0/0', 'ip access-group 110 in', 'end']],
+  ],
+  'router-on-a-stick': [
+    ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'return']],
+    ['R1', ['system-view', 'interface GE0/0/0.10', 'dot1q termination vid 10', 'ip address 192.0.2.1 24', 'quit', 'interface GE0/0/0.20', 'dot1q termination vid 20', 'ip address 198.51.100.1 24', 'quit', 'return']],
   ],
 };
 

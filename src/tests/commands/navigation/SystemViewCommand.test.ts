@@ -1,5 +1,5 @@
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { SystemViewCommand, ReturnCommand } from '../../../store/slices/cli/commands/navigation/SystemViewCommand';
 import { createMockContext, createMockDevice } from '../testUtils';
 import { NetworkDevice } from '../../../types/NetworkTypes';

@@ -85,7 +85,7 @@ describe('ArubaIpRouteCommand', () => {
             device.cliState.view = 'system-view';
             const context = createMockArubaContext(device, 'ip route 10.0.0.0/24 192.168.1.1');
 
-            const result = command.execute(context);
+            command.execute(context);
 
             expect(device.routingTable).toHaveLength(1);
             const route = device.routingTable[0];

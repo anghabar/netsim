@@ -1,0 +1,542 @@
+/*
+ * Frames, buttons, fields and the shell of the app: 1 px lines, one filled button on a screen.
+ * (The file keeps its name from the earlier look; the colours are in variables.css.)
+ */
+
+@layer components {
+  /* A box that floats over the map. */
+  .px {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    margin: 2px;
+    padding: 4px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+
+  .btn:hover {
+    background: var(--hover);
+  }
+
+  /* In the top bar: no frame. */
+  .btn-bar {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-color: transparent;
+    background: transparent;
+    font-weight: 400;
+  }
+
+  .btn-go,
+  .btn-go:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .btn-go:hover {
+    filter: brightness(1.08);
+  }
+
+  .btn-danger,
+  .btn-danger:hover {
+    border-color: var(--red-dark);
+    background: var(--red-dark);
+    color: var(--cream);
+  }
+
+  /* The chosen one of a group: a tint, and a line below so that it is not colour alone. */
+  .btn[aria-pressed='true'] {
+    background: var(--select);
+    color: var(--text);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  /* A square button with only a drawing in it; its name is in aria-label. */
+  .btn-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .btn-icon:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  .btn-icon:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .field {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--raised);
+    color: var(--text);
+  }
+
+  .field::placeholder {
+    color: var(--muted);
+  }
+
+  /* A block inside a panel, divided by one line. */
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--raised);
+    color: var(--text);
+    padding: 12px;
+  }
+
+  /* What to do now: a tint and a rule on the left. */
+  .note {
+    border-left: 2px solid var(--accent);
+    background: var(--select);
+    color: var(--text);
+    padding: 12px;
+  }
+
+  .title {
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  /* Class names of the earlier looks, still used by some components. */
+  .glass-panel {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+  }
+
+  .glass-panel-dark {
+    background: var(--screen);
+    color: var(--screen-text);
+    border: 1px solid var(--screen-line);
+  }
+
+  .glass-card,
+  .glass-button,
+  .glass-input {
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+  }
+
+  .premium-button {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .custom-scrollbar,
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mauve) transparent;
+  }
+
+  .scrollbar-hide,
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+/* ===== The shell ===== */
+
+/* The console window drawn by the canvas starts at the top of the map, under the bar, and is as wide as the console. */
+.canvas-area [data-map-panel].glass-panel-dark {
+  top: 0;
+  width: auto;
+  max-width: 100%;
+  border-width: 0 0 0 1px;
+  box-shadow: none;
+}
+
+/* The guided labs window is wide while it shows the map of the labs, narrow beside a lab. */
+[data-tool-panel]:has([data-lab-map]) {
+  max-width: min(1100px, 100%);
+}
+
+/* On a phone every button of the app is at least 44 px high. */
+@media (max-width: 767px) {
+  .btn,
+  .btn-icon,
+  .field {
+    min-height: 44px;
+  }
+
+  .btn-icon {
+    min-width: 44px;
+  }
+
+  /* Six buttons and the mark fit in 390 px. */
+  .btn-bar {
+    min-width: 44px;
+    margin: 2px 0;
+    padding: 4px 8px;
+  }
+
+  .canvas-area [data-map-panel].glass-panel-dark {
+    width: 100%;
+  }
+}
+
+/* ===== The canvas: paper with dots, devices as front panels, their sockets ===== */
+
+/* No blurred shadows on the cards, so that many stay fast. The outline is a flat ring: it takes no room. */
+/* Set on each element that draws with it: inherited, a change restyled every socket of every device. */
+@property --hair {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 1.5px;
+}
+
+.net-card {
+  border-radius: 6px;
+  box-shadow: 0 0 0 var(--hair, 1.5px) var(--line-strong);
+}
+
+.net-card:hover {
+  box-shadow: 0 0 0 var(--hair, 1.5px) var(--text);
+}
+
+.net-card-selected,
+.net-card-selected:hover {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.net-plate {
+  color: var(--text);
+}
+
+/* A host: a screen on its stand. */
+.net-screen {
+  border: var(--hair, 1.5px) solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.net-host:hover .net-screen {
+  border-color: var(--text);
+}
+
+.net-host-selected .net-screen {
+  border: 3px solid var(--accent);
+}
+
+.net-screen-lines {
+  width: 84px;
+  height: 34px;
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 0 / 46px 2px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 16px / 72px 2px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 0 32px / 18px 2px no-repeat;
+}
+
+.net-screen-cross {
+  width: 34px;
+  height: 34px;
+  background:
+    linear-gradient(45deg, transparent 47%, var(--bad) 47% 53%, transparent 53%),
+    linear-gradient(-45deg, transparent 47%, var(--bad) 47% 53%, transparent 53%);
+}
+
+.net-stand {
+  width: 64px;
+  height: 12px;
+  border-bottom: 2px solid var(--line-strong);
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 14px 100% no-repeat;
+}
+
+/*
+ * A socket, with no extra elements: the button holds the state light (a background
+ * drawing in its top 8 px), ::before is the RJ45 outline and ::after its inside.
+ */
+/*
+ * The socket is drawn with background layers of the button itself: with two
+ * extra boxes and a clip per socket, restyling 50 devices took a fifth longer.
+ * Layers: the state light, the inside of the jack and of its tab, the outline.
+ */
+.net-port {
+  --face: var(--panel);
+  --edge: var(--line-strong);
+  --light: linear-gradient(transparent, transparent);
+  --light-2: linear-gradient(transparent, transparent);
+  --light-size: 0 0;
+  --light-at: 0 0;
+  --top: 9px;
+  --tall: 11px;
+  --tab: 4px;
+  border-radius: 2px;
+  cursor: pointer;
+  background-image: var(--light), var(--light-2),
+    linear-gradient(var(--face), var(--face)), linear-gradient(var(--face), var(--face)),
+    linear-gradient(var(--edge), var(--edge)), linear-gradient(var(--edge), var(--edge));
+  background-size: var(--light-size), var(--light-size),
+    calc(100% - 3px) calc(var(--tall) - 3px), 5px var(--tab),
+    100% var(--tall), 8px var(--tab);
+  background-position: var(--light-at), var(--light-at),
+    50% calc(var(--top) + 1.5px), 50% calc(var(--top) + var(--tall) - 1.5px),
+    50% var(--top), 50% calc(var(--top) + var(--tall));
+  background-repeat: no-repeat;
+}
+
+/* No cable: an empty outline and no light. */
+.net-port[data-state='idle'] {
+  --face: var(--panel);
+}
+
+/* Link up: a filled socket and a round light. */
+.net-port[data-state='up'] {
+  --face: var(--green);
+  --edge: var(--ok);
+  --light: radial-gradient(circle at 50% 4px, var(--ok) 3.5px, transparent 4px);
+  --light-size: 100% 9px;
+}
+
+/* A cable that does not work: a cross for a light. */
+.net-port[data-state='down'] {
+  --face: var(--red-light);
+  --edge: var(--bad);
+  --light: linear-gradient(45deg, transparent 39%, var(--bad) 39% 61%, transparent 61%);
+  --light-2: linear-gradient(-45deg, transparent 39%, var(--bad) 39% 61%, transparent 61%);
+  --light-size: 8px 8px;
+  --light-at: 50% 0;
+}
+
+/* Shut down by a command: a bar. */
+.net-port[data-state='shut'] {
+  --face: var(--orange);
+  --edge: var(--warn);
+  --light: linear-gradient(var(--warn), var(--warn));
+  --light-size: 10px 3px;
+  --light-at: 50% 3px;
+}
+
+/* No power over the cable: a triangle. */
+.net-port[data-state='nopower'] {
+  --face: var(--orange);
+  --edge: var(--warn);
+  --light: conic-gradient(from 150deg at 50% 0, var(--warn) 60deg, transparent 0);
+  --light-size: 10px 8px;
+  --light-at: 50% 0;
+}
+
+/* An SFP cage is a plain rectangle, so it is told apart from a copper socket. */
+.net-port[data-sfp] {
+  --top: 11px;
+  --tab: 0px;
+}
+
+.net-port[data-sfp='empty'][data-state='idle'],
+.net-port[data-sfp='module'][data-state='idle'] {
+  --edge: var(--accent);
+}
+
+.net-port[data-sfp='module'][data-state='idle'] {
+  --face: var(--select);
+}
+
+.net-port[data-sfp='pending'] {
+  --face: var(--sky);
+  --edge: var(--accent);
+  animation: pulse 2s infinite;
+}
+
+.net-port:hover {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.net-port[aria-pressed='true'] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.net-port:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* A device or a cable reached with the keyboard shows where the focus is. */
+.react-flow__node:focus-visible,
+.react-flow__node.selectable:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 6px;
+}
+
+.react-flow__edge:focus-visible path.react-flow__edge-path {
+  stroke-width: 6px !important;
+}
+
+/* On a phone the inspector covers the map: its button must not peek out behind it. */
+body:has([data-inspector]) [data-whole-map] {
+  display: none;
+}
+
+/* The card of a phone that shows the whole map: the name and the kind, nothing else. */
+.net-simple {
+  position: absolute;
+  /* At least the card, and wider when the name needs it. */
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 0 0.3em;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  white-space: nowrap;
+  background: var(--raised);
+  border: var(--hair, 2px) solid var(--line-strong);
+  color: var(--text);
+}
+
+.net-is-simple > :not(.net-simple) {
+  visibility: hidden;
+}
+
+/* Cable names would lie over the small cards. */
+.react-flow:has(.net-simple) .net-cable-name {
+  display: none;
+}
+
+/* The dots of the grid. */
+.react-flow__background circle {
+  fill: color-mix(in srgb, var(--line-strong) 60%, var(--floor));
+}
+
+/* A cable: 2 px in its colour, on a casing of the paper so that two that cross stay two. */
+.net-cable-casing {
+  fill: none;
+  stroke: var(--floor);
+  stroke-width: 6px;
+}
+
+.net-cable-halo {
+  fill: none;
+  stroke: var(--select);
+  stroke-width: 10px;
+}
+
+.net-cable-cross {
+  stroke: var(--bad);
+  stroke-width: 2px;
+}
+
+.react-flow__edgelabel-renderer {
+  z-index: 1001;
+}
+
+.net-cable-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--floor) 85%, transparent);
+  color: var(--text);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.react-flow__connection-path {
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+}
+
+.react-flow__selection,
+.react-flow__nodesselection-rect {
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.react-flow__controls {
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  width: 36px;
+  height: 36px;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: 0 !important;
+}
+
+.react-flow__controls-button svg {
+  max-width: 14px;
+  max-height: 14px;
+  fill: currentColor;
+}
+
+.react-flow__controls-button:focus-visible {
+  outline-offset: -3px;
+}
+
+.react-flow__minimap-mask {
+  fill: color-mix(in srgb, var(--mauve) 22%, transparent);
+  stroke: var(--accent);
+}
+
+@media (max-width: 767px) {
+  .react-flow__controls-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .net-host button[aria-label^='Open console'] {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* A phone held sideways, with the device dock open, leaves the map about 170px: four 40px buttons fit. */
+@media (max-height: 500px) {
+  .react-flow__panel.react-flow__controls { margin: 1px 8px; }
+  .react-flow .react-flow__controls-button { box-sizing: border-box; width: 40px; height: 40px; }
+}

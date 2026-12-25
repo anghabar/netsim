@@ -1,4 +1,4 @@
-import { err, isRecord, ok, readArray, readEnum, readNumber, readString, type Result } from '../../../utils/guards';
+import { err, isRecord, ok, readArray, readBoolean, readEnum, readNumber, readString, type Result } from '../../../utils/guards';
 import { parseIpv4 } from '../../../utils/ipv4';
 import { parseIpv6, parsePrefix } from '../../ipv6/domain/address';
 import {
@@ -189,6 +189,26 @@ export function parseCriterion(value: unknown): Criterion | null {
         ? { type, label, device, vlan, address, prefix }
         : null;
     }
+    case 'subif-address': {
+      const iface = text(value, 'iface', 32);
+      const address = text(value, 'address', 15);
+      const prefix = readNumber(value, 'prefix', { min: 1, max: 32, integer: true });
+      return device !== undefined && iface !== undefined && vlan !== undefined && address !== undefined && parseIpv4(address) !== null && prefix !== undefined
+        ? { type, label, device, iface, vlan, address, prefix }
+        : null;
+    }
+    case 'vrrp-virtual-ip': {
+      const group = readNumber(value, 'group', { min: 1, max: 255, integer: true });
+      const address = text(value, 'address', 15);
+      if (device === undefined || vlan === undefined || group === undefined || address === undefined || parseIpv4(address) === null) {
+        return null;
+      }
+      if (!Object.prototype.hasOwnProperty.call(value, 'priority')) {
+        return { type, label, device, vlan, group, address };
+      }
+      const priority = readNumber(value, 'priority', { min: 1, max: 254, integer: true });
+      return priority !== undefined ? { type, label, device, vlan, group, address, priority } : null;
+    }
     case 'eth-trunk-mode': {
       const trunk = readString(value, 'trunk', { maxLength: 4, pattern: /^\d{1,4}$/ });
       const mode = readEnum(value, 'mode', TRUNK_MODE_CHECKS);
@@ -269,6 +289,11 @@ function parsePortInit(value: unknown): LabPortInit | null {
     const list = vlanList(value, 'allowedVlans');
     if (list === undefined) return null;
     init.allowedVlans = list;
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'enabled')) {
+    const enabled = readBoolean(value, 'enabled');
+    if (enabled === undefined) return null;
+    init.enabled = enabled;
   }
   return init;
 }

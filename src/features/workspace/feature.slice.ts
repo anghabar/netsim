@@ -17,7 +17,6 @@ export type WorkspaceExportSource = { kind: 'current'; name: string } | { kind: 
 export interface WorkspaceImportOutcome {
   snapshot: WorkspaceSnapshot;
   ignoredFields: number;
-  unknownModels: number;
   containerSettingsLeftOut: number;
 }
 
@@ -112,7 +111,6 @@ export const featureSlice: FeatureSliceDefinition = {
         return ok({
           snapshot: added.value,
           ignoredFields: file.value.ignoredFields,
-          unknownModels: file.value.unknownModels,
           containerSettingsLeftOut: file.value.containerSettingsLeftOut,
         });
       },

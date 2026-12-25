@@ -9,6 +9,8 @@ interface ToggleProps {
     size?: 'sm' | 'md' | 'lg';
     disabled?: boolean;
     className?: string;
+    'aria-label'?: string;
+    'aria-labelledby'?: string;
 }
 
 export const Toggle: React.FC<ToggleProps> = ({
@@ -19,11 +21,13 @@ export const Toggle: React.FC<ToggleProps> = ({
     size = 'md',
     disabled = false,
     className,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
 }) => {
     const variants = {
-        cyan: 'bg-netsim-cyan shadow-[0_0_10px_rgba(41,217,255,0.4)]',
-        purple: 'bg-netsim-purple shadow-[0_0_10px_rgba(168,85,247,0.4)]',
-        pink: 'bg-netsim-pink shadow-[0_0_10px_rgba(236,72,153,0.4)]',
+        cyan: 'bg-green',
+        purple: 'bg-green',
+        pink: 'bg-green',
     };
 
     const sizes = {
@@ -39,25 +43,31 @@ export const Toggle: React.FC<ToggleProps> = ({
             className
         )}>
             {label && (
-                <span className="text-sm font-medium text-zinc-300 group-hover:text-white transition-colors">
+                <span className="text-sm font-medium text-fg group-hover:text-fg transition-colors">
                     {label}
                 </span>
             )}
-            <div
-                className="relative inline-flex items-center"
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabelledBy}
+                disabled={disabled}
+                className="relative inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                 onClick={() => !disabled && onChange(!checked)}
             >
                 <div className={cn(
-                    'rounded-full transition-all duration-300 border border-white/10 backdrop-blur-md',
+                    'transition-all duration-300 border border-line',
                     sizes[size].track,
-                    checked ? variants[variant] : 'bg-white/5 group-hover:bg-white/10'
+                    checked ? variants[variant] : 'bg-raised group-hover:bg-raised'
                 )} />
                 <div className={cn(
-                    'absolute left-0.5 bg-white rounded-full transition-all duration-300 shadow-lg',
+                    'absolute left-0.5 bg-fg transition-all duration-300',
                     sizes[size].thumb,
                     checked ? sizes[size].translate : 'translate-x-0'
                 )} />
-            </div>
+            </button>
         </label>
     );
 };

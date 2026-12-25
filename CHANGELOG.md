@@ -5,7 +5,51 @@ All notable changes to NetSim will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.3.0] - 2026-12-26
+
+### Added
+
+- **A new look**, with a light and a dark theme: flat panels with thin lines, devices drawn as front panels with their sockets, and a map of the guided labs by topic.
+- A search box for the guided labs: by command, topic or level.
+- Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
+- A button on the empty canvas that opens the first lab.
+- A console command typed in the style of another vendor answers with the matching command.
+- On a phone every network opens as the whole map, with simple cards that show name and kind; "Zoom to devices" goes to the close view.
+- VRRP is typed and shown as on Huawei VRP: `vrrp vrid 1 virtual-ip` and `vrrp vrid 1 priority`. Saved networks keep their VRRP.
+- The key `I` opens the Inspector of the selected device.
+- On a touch screen, a tap on a line of console output selects it and one button copies it.
+- A hosted copy can show where its source code is, in the dock and on the first screen (`VITE_SOURCE_URL`, `VITE_LICENSE_URL`, `VITE_SITE_URL`).
+- A device is deleted in the Inspector with a button that names it, such as "Delete SW1"; a deleted device or cable can be brought back with "Undo".
+- The licence of each font ships beside its files.
+- The inspector shows the MAC address of a device.
+- A command reference in `docs/command-reference.md`, generated from the command registry.
+
+### Changed
+
+- One notice at a time; devices added in a row are counted in it.
+- Devices added by hand get short names such as SW1, R1 and PC1. Saved networks keep their names.
+- A file or link that uses a device model the app does not have is refused.
+
+### Fixed
+
+- Where a panel on the right leaves part of the map free, "Open Inspector" and its window stay in that part instead of under the panel.
+- The console button on a device works with a hand that moves a little during the press.
+- The map no longer moves by itself under a press made right after a panel or console closes.
+- On a phone the console button of a switch is at the left of its header, so it is on the screen after "Zoom to devices".
+- On a phone the foot of the app, with the links to the source, is no longer under the browser's own bar.
+- The zoom buttons and the overview are not drawn on an empty map, where they lay over the first steps. On a short screen, such as a phone held sideways, the buttons are a little smaller, the overview is left out and the Inspector header is lower, so nothing is cut off.
+- A broken file or share link says what is wrong with it.
+- The switches of the inspector have names for screen readers.
+- Devices and cables show the keyboard focus, and Escape closes the tools menu, the panels, the inspector and the console, one per press.
+- The rack view says when part of the rack is off to the right.
+
 ## [1.2.1] - 2026-12-25
+
+### Added
+
+- **Two PCs and a switch.** A first guided lab for somebody who has never used a switch: cable two PCs, give each one an address, ping, and look at the MAC address table. It is first in the lab list.
 
 ### Fixed
 

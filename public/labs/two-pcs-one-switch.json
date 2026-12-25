@@ -1,0 +1,82 @@
+{
+  "formatVersion": 1,
+  "id": "two-pcs-one-switch",
+  "title": "Two PCs and a switch",
+  "level": "beginner",
+  "minutes": 15,
+  "summary": "Cable two PCs to a switch, give each PC an address, ping, and look at the MAC address table.",
+  "objectives": [
+    "Cable two PCs to a switch",
+    "Give each PC an address in the same network",
+    "Ping from one PC to the other",
+    "Read the MAC address table of the switch"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "SW1", "model": "Huawei-S5700-28TP" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "PC2", "model": "PC" }
+    ],
+    "links": [],
+    "ports": []
+  },
+  "tasks": [
+    {
+      "id": "cable-the-pcs",
+      "title": "Cable the two PCs to the switch",
+      "description": "A switch is a box that joins several devices so they can send frames to each other. A port is a socket on a device where a cable plugs in. Join PC1 port eth0 to SW1 port GE0/0/1, and PC2 port eth0 to SW1 port GE0/0/2. Click a port, then the other port, or drag from one port to the other. The switch needs no configuration for this lab.",
+      "hints": [
+        "Each PC has one port, named eth0. The switch ports used here are GE0/0/1 and GE0/0/2.",
+        "A cable joins one free port to another free port. Each port takes only one cable.",
+        "Join PC1 eth0 to SW1 GE0/0/1, then join PC2 eth0 to SW1 GE0/0/2."
+      ],
+      "criteria": [
+        { "type": "l2-reachable", "a": "PC1", "b": "SW1", "expected": true, "label": "PC1 is cabled to SW1" },
+        { "type": "l2-reachable", "a": "PC2", "b": "SW1", "expected": true, "label": "PC2 is cabled to SW1" },
+        { "type": "l2-reachable", "a": "PC1", "b": "PC2", "expected": true, "label": "PC1 and PC2 can send frames through SW1" }
+      ]
+    },
+    {
+      "id": "give-addresses",
+      "title": "Give each PC an address",
+      "description": "An address is the number a PC uses so other devices can send packets to it. Open the console of PC1 and give it 192.0.2.11 with a /24 mask. Give PC2 the address 192.0.2.12 with a /24 mask.",
+      "hints": [
+        "Both PCs must be in the same network, so they use the same mask and the same network part.",
+        "Use ip set on each PC. The format is: ip set <address> <prefix length>.",
+        "On PC1: ip set 192.0.2.11 24. On PC2: ip set 192.0.2.12 24."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.11", "label": "PC1 has its address (192.0.2.11)" },
+        { "type": "ip-reachable", "from": "PC2", "address": "192.0.2.12", "label": "PC2 has its address (192.0.2.12)" }
+      ]
+    },
+    {
+      "id": "ping-each-other",
+      "title": "Ping from one PC to the other",
+      "description": "A ping is a short test that asks another address to answer. From PC1, ping 192.0.2.12. From PC2, ping 192.0.2.11. The lab does not pass until each PC can reach the other.",
+      "hints": [
+        "A ping needs a cable path and an address on each PC.",
+        "Open the console of a PC and type ping, then the address of the other PC.",
+        "On PC1: ping 192.0.2.12. On PC2: ping 192.0.2.11."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.12", "label": "PC1 reaches PC2 (192.0.2.12)" },
+        { "type": "ip-reachable", "from": "PC2", "address": "192.0.2.11", "label": "PC2 reaches PC1 (192.0.2.11)" }
+      ]
+    },
+    {
+      "id": "see-the-mac-table",
+      "title": "Look at the MAC address table",
+      "description": "Open the console of SW1 and type display mac-address. The table lists the MAC address of each cabled PC and the port that PC uses. The two PCs must still be able to ping each other.",
+      "hints": [
+        "The MAC address table is on the switch, not on the PCs.",
+        "Open the console of SW1. You can stay in the first prompt.",
+        "On SW1: display mac-address"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.12", "label": "PC1 still reaches PC2 after the table is read" },
+        { "type": "ip-reachable", "from": "PC2", "address": "192.0.2.11", "label": "PC2 still reaches PC1 after the table is read" }
+      ]
+    }
+  ]
+}

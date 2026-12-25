@@ -1,4 +1,5 @@
-import type { NetworkDevice, NetworkPort, RouteEntry } from '../../../types/NetworkTypes';
+import type { NetworkCable, NetworkDevice, NetworkPort, RouteEntry, Subinterface } from '../../../types/NetworkTypes';
+import { isVrrpGroupMaster } from '../../../utils/vrrpMaster';
 import { aclDecision } from '../../../store/slices/cli/helpers';
 import { isRecord } from '../../../utils/guards';
 import { vlanInterfaceUp } from '../../../utils/linkState';
@@ -34,9 +35,13 @@ const natOf = (run: NatRun, device: NetworkDevice): IpNatState | undefined =>
 
 export interface L3Context {
   devices: readonly NetworkDevice[];
+  cables: readonly NetworkCable[];
   peerOf: ReadonlyMap<string, { device: NetworkDevice; port: NetworkPort }>;
   l2Reachable: (a: NetworkDevice, b: NetworkDevice) => boolean;
   isUp: (port: NetworkPort) => boolean;
+  vlanReaches: (from: NetworkDevice, to: NetworkDevice, port: NetworkPort, vlan: number) => boolean;
+  /** Ports that spanning tree has blocked. Absent when the caller has no spanning-tree view. */
+  portBlocked?: (device: NetworkDevice, port: NetworkPort) => boolean;
   /** Routes the router learned through OSPF, with the neighbour address to send to. */
   ospfRoutes?: (device: NetworkDevice) => OspfRoute[];
 }
@@ -65,6 +70,7 @@ interface Iface {
   net: string;
   port?: NetworkPort;
   vlan?: number;
+  subif?: Subinterface;
 }
 
 const MAX_HOPS = 16;
@@ -114,6 +120,23 @@ export function createIpReachability(ctx: L3Context): IpReachability {
       if (!vlanInterfaceUp(device, v.vlanId, ctx.isUp)) continue;
       const net = networkOf(v.ipAddress, v.subnetMask);
       if (net !== null) out.push({ device, ip: v.ipAddress, prefix: v.subnetMask, net, vlan: v.vlanId });
+      for (const group of v.vrrp ?? []) {
+        if (!group.virtualIp || typeof v.subnetMask !== 'number') continue;
+        if (!isVrrpGroupMaster(device, v, group.id, group.virtualIp, ctx.devices, ctx.cables, switchesShareVlan)) continue;
+        const virtualNet = networkOf(group.virtualIp, v.subnetMask);
+        if (virtualNet !== null && virtualNet === net) {
+          out.push({ device, ip: group.virtualIp, prefix: v.subnetMask, net: virtualNet, vlan: v.vlanId });
+        }
+      }
+    }
+    for (const sub of device.subinterfaces ?? []) {
+      if (!sub.ipAddress || typeof sub.subnetMask !== 'number' || sub.enabled === false || sub.vlanId === undefined) continue;
+      const parent = device.ports.find((port) => port.id === sub.parentPortId);
+      if (!parent || parent.config.enabled === false || !ctx.isUp(parent)) continue;
+      const net = networkOf(sub.ipAddress, sub.subnetMask);
+      if (net !== null && parseIpv4(sub.ipAddress) !== null) {
+        out.push({ device, ip: sub.ipAddress, prefix: sub.subnetMask, net, vlan: sub.vlanId, subif: sub });
+      }
     }
     return out;
   };
@@ -126,20 +149,94 @@ export function createIpReachability(ctx: L3Context): IpReachability {
     return made;
   };
 
+
+  const portBlocked = (device: NetworkDevice, port: NetworkPort): boolean => ctx.portBlocked?.(device, port) === true;
+
+  const carriesVlan = (device: NetworkDevice, port: NetworkPort, vlan: number): boolean => {
+    if (!ctx.isUp(port) || portBlocked(device, port)) return false;
+    if (vlan !== 1 && !device.vlans.includes(vlan)) return false;
+    if (port.config.mode === 'access') return (port.config.vlan ?? 1) === vlan;
+    if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
+      return (port.config.vlan ?? 1) === vlan || (port.config.allowedVlans ?? []).includes(vlan);
+    }
+    return false;
+  };
+
+  /** Two switches share a VLAN when a live, unblocked path carries that VLAN between them. */
+  const switchesShareVlan = (from: NetworkDevice, to: NetworkDevice, vlan: number): boolean => {
+    if (from.id === to.id) return true;
+    const seen = new Set<string>();
+    const queue: NetworkDevice[] = [];
+    const enter = (sw: NetworkDevice): void => {
+      if (sw.type !== 'Switch' || seen.has(sw.id)) return;
+      seen.add(sw.id);
+      queue.push(sw);
+    };
+    enter(from);
+    while (queue.length > 0) {
+      const sw = queue.shift() as NetworkDevice;
+      if (sw.id === to.id) return true;
+      for (const port of sw.ports) {
+        if (!carriesVlan(sw, port, vlan)) continue;
+        const peer = ctx.peerOf.get(`${sw.id}/${port.id}`);
+        if (!peer || !carriesVlan(peer.device, peer.port, vlan)) continue;
+        if (peer.device.id === to.id) return true;
+        enter(peer.device);
+      }
+    }
+    return false;
+  };
+
+  /** A host reaches a VLAN interface when its access VLAN can travel to that switch. */
+  const reachesVlan = (from: NetworkDevice, fromPort: NetworkPort, target: NetworkDevice, vlan: number): boolean => {
+    if (!ctx.isUp(fromPort) || portBlocked(from, fromPort)) return false;
+    const first = ctx.peerOf.get(`${from.id}/${fromPort.id}`);
+    if (!first || !ctx.isUp(first.port) || portBlocked(first.device, first.port)) return false;
+    const seen = new Set<string>();
+    const queue: NetworkDevice[] = [];
+    const enter = (sw: NetworkDevice): void => {
+      if (sw.type !== 'Switch' || seen.has(sw.id)) return;
+      seen.add(sw.id);
+      queue.push(sw);
+    };
+    if (first.device.id === target.id && carriesVlan(first.device, first.port, vlan)) return true;
+    if (first.port.config.mode === 'access' && (first.port.config.vlan ?? 1) === vlan) enter(first.device);
+    else if (carriesVlan(first.device, first.port, vlan)) enter(first.device);
+    while (queue.length > 0) {
+      const sw = queue.shift() as NetworkDevice;
+      if (sw.id === target.id) return true;
+      for (const port of sw.ports) {
+        if (!carriesVlan(sw, port, vlan)) continue;
+        const peer = ctx.peerOf.get(`${sw.id}/${port.id}`);
+        if (!peer || !ctx.isUp(peer.port) || portBlocked(peer.device, peer.port)) continue;
+        if (peer.device.id === target.id && carriesVlan(peer.device, peer.port, vlan)) return true;
+        enter(peer.device);
+      }
+    }
+    return false;
+  };
+
   /** Is interface j on the same segment as interface i (direct cable, switches in between, or VLAN interface)? */
   const attached = (i: Iface, j: Iface): boolean => {
     if (i.device.id === j.device.id) return false;
+    if (i.subif || j.subif) {
+      const [portSide, subSide] = i.port ? [i, j] : [j, i];
+      if (!portSide.port || !subSide.subif || subSide.vlan === undefined) return false;
+      const parent = subSide.device.ports.find((port) => port.id === subSide.subif?.parentPortId);
+      return parent !== undefined && ctx.vlanReaches(portSide.device, subSide.device, parent, subSide.vlan);
+    }
     if (i.port && j.port) return ctx.l2Reachable(i.device, j.device);
     const [portSide, vlanSide] = i.port ? [i, j] : [j, i];
     if (!portSide.port || vlanSide.vlan === undefined) return false;
     const peer = ctx.peerOf.get(`${portSide.device.id}/${portSide.port.id}`);
-    return (
+    if (
       peer !== undefined &&
       peer.device.id === vlanSide.device.id &&
       ctx.isUp(peer.port) &&
       peer.port.config.mode === 'access' &&
       (peer.port.config.vlan ?? 1) === vlanSide.vlan
-    );
+    ) return true;
+    return vlanSide.vlan !== undefined && reachesVlan(portSide.device, portSide.port, vlanSide.device, vlanSide.vlan);
   };
 
   const neighbourWithIp = (i: Iface, ip: string, nat: NatRun): Iface | undefined => {
@@ -161,7 +258,11 @@ export function createIpReachability(ctx: L3Context): IpReachability {
 
   /** Whether some device has this address on an interface, up or down. A next hop that nobody owns is left as it was: the packet is lost. */
   const addressOwned = (ip: string): boolean =>
-    ctx.devices.some((d) => d.ports.some((p) => p.config.ipAddress === ip) || (d.vlanifs ?? []).some((v) => v.ipAddress === ip));
+    ctx.devices.some((d) =>
+      d.ports.some((p) => p.config.ipAddress === ip) ||
+      (d.vlanifs ?? []).some((v) => v.ipAddress === ip || (v.vrrp ?? []).some((g) => g.virtualIp === ip)) ||
+      (d.subinterfaces ?? []).some((s) => s.ipAddress === ip),
+    );
 
   interface Candidate {
     prefix: number;
@@ -220,7 +321,7 @@ export function createIpReachability(ctx: L3Context): IpReachability {
 
   /** The name a console prints for an interface. */
   const ifaceName = (d: NetworkDevice, i: Iface): string =>
-    i.port?.name ?? `${d.vendor === 'Cisco' ? 'Vlan' : 'Vlanif'}${i.vlan}`;
+    i.subif?.id ?? i.port?.name ?? `${d.vendor === 'Cisco' ? 'Vlan' : 'Vlanif'}${i.vlan}`;
 
   /**
    * Connected routes, worked out from the interfaces as they are now: they are

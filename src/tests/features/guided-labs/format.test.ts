@@ -98,6 +98,24 @@ describe('parseGuidedLab', () => {
     expect(parseGuidedLab(many).ok).toBe(false);
   });
 
+  it('keeps a boolean enabled flag on a port and rejects any other value', () => {
+    const lab = base();
+    (lab.setup as { ports: unknown[] }).ports = [
+      { device: 'SW1', port: 'GE0/0/24', enabled: false },
+      { device: 'SW2', port: 'GE0/0/24', enabled: true },
+    ];
+    const parsed = parseGuidedLab(lab);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value.setup.ports).toEqual([
+        { device: 'SW1', port: 'GE0/0/24', enabled: false },
+        { device: 'SW2', port: 'GE0/0/24', enabled: true },
+      ]);
+    }
+    (lab.setup as { ports: unknown[] }).ports = [{ device: 'SW1', port: 'GE0/0/24', enabled: 'no' }];
+    expect(parseGuidedLab(lab).ok).toBe(false);
+  });
+
   it('rebuilds the lab field by field and drops unknown keys', () => {
     const lab = { ...base(), extra: 'ignored' };
     const parsed = parseGuidedLab(lab);

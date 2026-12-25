@@ -10,6 +10,7 @@ import { buildNetworkView } from '../../../../../features/guided-labs/domain/net
 export class DisplayIpInterfaceBriefCommand extends Command {
     readonly name = 'display ip interface brief';
     readonly description = 'Display interface IP address and status';
+    readonly purpose = 'ip-interface-brief';
     readonly aliases = ['dis ip int br', 'dis ip int b', 'display ip int brief', 'display ip int b'];
     readonly vendor = 'huawei'; // Or generic
 

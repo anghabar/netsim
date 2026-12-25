@@ -51,7 +51,7 @@ describe('InterfaceCommand', () => {
         device.cliState.view = 'system-view';
         const context = createMockContext(device, 'interface vlanif10');
 
-        const result = command.execute(context);
+        command.execute(context);
         expect(device.cliState.view).toBe('interface-view');
         expect(device.cliState.currentInterfaceId).toBe('vlanif10');
 
@@ -64,7 +64,7 @@ describe('InterfaceCommand', () => {
         device.cliState.view = 'system-view';
         const context = createMockContext(device, 'interface eth-trunk 1');
 
-        const result = command.execute(context);
+        command.execute(context);
         expect(device.cliState.view).toBe('interface-view');
         expect(device.cliState.currentInterfaceId).toBe('eth-trunk1');
 

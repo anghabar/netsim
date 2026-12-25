@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createFitGate } from '../../utils/fitGate';
 import { useReactFlow, useStore, useStoreApi } from 'reactflow';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { panelInsets, viewportInArea, type Box } from '../../utils/canvasFit';
-import { FIT_REQUEST, mapMoved, resetMapMoved } from '../../utils/mapView';
+import { panelInsets } from '../../utils/canvasFit';
+import { MAP_FLOAT, clearView } from '../../utils/mapFit';
+import { nodeBounds } from '../../utils/nodeBounds';
+import { useInspectorBox } from '../../utils/inspectorBox';
+import { FIT_REQUEST, MAP_DRAG_END, mapDragging, mapMoved, resetMapMoved } from '../../utils/mapView';
 import { topologyGrew } from '../../utils/topology/replaced';
 
 /** Panels carry this attribute while they lie over the map. */
@@ -19,29 +23,54 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
   const { getNodes, setViewport } = useReactFlow();
   const store = useStoreApi();
   const previous = useRef('');
-  const timer = useRef<number | undefined>(undefined);
+  const pendingFit = useRef(false);
   const panels = useNetworkStore(
     (state) =>
       `${state.openConsoleIds.length > 0}|${state.activeToolPanel ?? ''}|${state.currentLabSession?.labId ?? ''}`,
   );
+  const inspectorOpen = useInspectorBox((state) => (state.box ? '1' : '0'));
   const size = useStore((state) => `${state.width}x${state.height}`);
 
   const fit = useCallback(() => {
+    if (mapDragging()) {
+      pendingFit.current = true;
+      return;
+    }
     const nodes = getNodes();
     const { width, height, domNode } = store.getState();
-    if (!domNode || nodes.length === 0 || !nodes.every((node) => node.width && node.height)) return;
-    const left = Math.min(...nodes.map((node) => node.position.x));
-    const top = Math.min(...nodes.map((node) => node.position.y));
-    const bounds: Box = {
-      x: left,
-      y: top,
-      width: Math.max(...nodes.map((node) => node.position.x + (node.width ?? 0))) - left,
-      height: Math.max(...nodes.map((node) => node.position.y + (node.height ?? 0))) - top,
-    };
+    const bounds = domNode ? nodeBounds(nodes) : null;
+    if (!domNode || bounds === null) return;
     const covering = [...document.querySelectorAll(MAP_PANEL)].map((panel) => panel.getBoundingClientRect());
-    const viewport = viewportInArea(bounds, width, height, panelInsets(domNode.getBoundingClientRect(), covering));
+    const canvas = domNode.getBoundingClientRect();
+    const insets = panelInsets(canvas, covering);
+    const floats = [...document.querySelectorAll(MAP_FLOAT)].map((button) => {
+      const box = button.getBoundingClientRect();
+      return { x: box.x - canvas.x, y: box.y - canvas.y, width: box.width, height: box.height };
+    });
+    const cards = nodes.map((node) => ({ ...node.position, width: node.width ?? 0, height: node.height ?? 0 }));
+    const viewport = clearView(bounds, width, height, insets, floats, cards);
     if (viewport) setViewport(viewport);
   }, [getNodes, setViewport, store]);
+
+  const [gate] = useState(() => createFitGate(SETTLE_MS));
+
+  useEffect(() => {
+    const onMap = (event: Event) => !!store.getState().domNode?.contains(event.target as Node);
+    const press = (event: PointerEvent) => { if (onMap(event)) gate.press(event.pointerId); };
+    const release = (event: PointerEvent) => gate.release(event.pointerId);
+    const wheel = (event: WheelEvent) => { if (onMap(event)) gate.touched(); };
+    window.addEventListener('pointerdown', press, true);
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
+    window.addEventListener('wheel', wheel, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', press, true);
+      window.removeEventListener('pointerup', release, true);
+      window.removeEventListener('pointercancel', release, true);
+      window.removeEventListener('wheel', wheel, true);
+      gate.cancel();
+    };
+  }, [gate, store]);
 
   // New devices are always shown; removing one leaves the map where it is.
   useEffect(() => {
@@ -51,11 +80,23 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
     if (grew) resetMapMoved();
     else if (changed) return;
     if (mapMoved()) return;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(fit, SETTLE_MS);
-  }, [ids, panels, size, fit]);
+    if (mapDragging()) {
+      pendingFit.current = true;
+      return;
+    }
+    gate.schedule(fit, grew);
+  }, [ids, panels, inspectorOpen, size, fit, gate]);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    const onDragEnd = () => {
+      if (!pendingFit.current) return;
+      pendingFit.current = false;
+      if (mapMoved()) return;
+      gate.schedule(fit);
+    };
+    window.addEventListener(MAP_DRAG_END, onDragEnd);
+    return () => window.removeEventListener(MAP_DRAG_END, onDragEnd);
+  }, [fit, gate]);
 
   useEffect(() => {
     window.addEventListener(FIT_REQUEST, fit);

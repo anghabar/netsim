@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { CheckCircle, Clock, Play } from 'lucide-react';
+import { UiIcon } from '../../../components/UI/Icon';
 import type { Lab, LabProgress } from '../../../types/NetworkTypes';
 import { isSuccessfulAttempt } from '../domain/labHistory';
 import { scorePercent } from '../domain/labRules';
 import { StarRow } from './StarRow';
 
 const DIFFICULTY_STYLES = new Map<string, string>([
-  ['basic', 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'],
-  ['intermediate', 'border-blue-500/20 bg-blue-500/10 text-blue-400'],
-  ['advanced', 'border-purple-500/20 bg-purple-500/10 text-purple-400'],
+  ['basic', 'bg-green'],
+  ['intermediate', 'bg-sky'],
+  ['advanced', 'bg-orange'],
 ]);
-const DEFAULT_DIFFICULTY_STYLE = 'border-zinc-500/20 bg-zinc-500/10 text-zinc-400';
+const DEFAULT_DIFFICULTY_STYLE = 'bg-straw';
 
 interface LabCardProps {
   lab: Lab;
@@ -45,39 +45,34 @@ export function LabCard({ lab, best, replacesCanvas, onStart }: LabCardProps) {
         : 'Start lab';
 
   return (
-    <article
-      aria-label={`Lab: ${lab.title}`}
-      className="flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 hover:border-blue-500/50"
-    >
-      <div className="flex-1 space-y-3 p-5">
+    <article aria-label={`Lab: ${lab.title}`} className="flex h-full flex-col overflow-hidden border border-line bg-raised">
+      <div className="flex-1 space-y-3 p-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-bold text-white">{lab.title}</h3>
+          <h3 className="text-base font-bold leading-tight">{lab.title}</h3>
           <StarRow count={best?.stars ?? 0} />
         </div>
-        <p className="line-clamp-2 text-sm text-zinc-400">{lab.description}</p>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-          <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${difficultyStyle}`}>
-            {lab.difficulty}
-          </span>
+        <p className="line-clamp-2 text-sm">{lab.description}</p>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className={`border border-line-strong px-2 text-[13px] font-bold text-ink ${difficultyStyle}`}>{lab.difficulty}</span>
           <span className="inline-flex items-center gap-1">
-            <Clock size={12} aria-hidden="true" />
+            <UiIcon name="clock" />
             {lab.estimatedTime} min
           </span>
           <span>{lab.certification.toUpperCase()}</span>
         </div>
         <ul className="space-y-1">
           {lab.objectives.slice(0, 2).map((objective, index) => (
-            <li key={index} className="flex items-start gap-2 text-xs text-zinc-400">
-              <CheckCircle size={12} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-500/70" />
-              <span className="line-clamp-1">{objective}</span>
+            <li key={index} className="flex items-start gap-2 text-sm">
+              <UiIcon name="right" className="mt-1" />
+              <span className="line-clamp-2">{objective}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="space-y-3 border-t border-zinc-800 bg-black/20 p-4">
+      <div className="space-y-2 border-t border-line p-3">
         {best && (
-          <p className="flex justify-between text-[10px] text-zinc-400">
+          <p className="flex justify-between text-[13px]">
             <span>Best attempt</span>
             <span>{percent}%</span>
           </p>
@@ -88,16 +83,16 @@ export function LabCard({ lab, best, replacesCanvas, onStart }: LabCardProps) {
           role="switch"
           aria-checked={examMode}
           onClick={() => setExamMode((value) => !value)}
-          className="flex items-center gap-2 text-xs text-zinc-400 hover:text-zinc-200"
+          className="flex min-h-[32px] items-center gap-2 text-sm max-md:min-h-[44px]"
         >
-          <span className={`h-4 w-8 rounded-full p-0.5 ${examMode ? 'bg-red-600' : 'bg-zinc-700'}`}>
-            <span className={`block h-3 w-3 rounded-full bg-white ${examMode ? 'translate-x-4' : ''}`} />
+          <span className={`flex h-5 w-10 items-center border border-line px-0.5 ${examMode ? 'justify-end bg-orange' : 'justify-start'}`}>
+            <span className="block h-3 w-3 bg-fg" />
           </span>
           Exam mode (timed, no hints)
         </button>
 
         {confirming && (
-          <p className="text-xs text-amber-300" role="status">
+          <p className="text-sm font-bold text-warn" role="status">
             Starting this lab replaces the devices currently on the canvas.
           </p>
         )}
@@ -105,11 +100,9 @@ export function LabCard({ lab, best, replacesCanvas, onStart }: LabCardProps) {
         <button
           type="button"
           onClick={handleStart}
-          className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white ${
-            examMode || confirming ? 'bg-red-600 hover:bg-red-500' : 'bg-blue-600 hover:bg-blue-500'
-          }`}
+          className={`btn w-[calc(100%-8px)] ${examMode || confirming ? 'btn-danger' : 'btn-go'}`}
         >
-          <Play size={14} aria-hidden="true" className="fill-current" />
+          <UiIcon name="play" />
           {startLabel}
         </button>
       </div>

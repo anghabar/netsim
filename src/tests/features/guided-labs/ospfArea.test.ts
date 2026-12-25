@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateLab } from '../../../features/guided-labs/domain/criteria';
-import { buildLab, readLab, solve, typeCommands } from './fixtures';
+import { buildLab, readLab, solve } from './fixtures';
 
 /** The single-area lab must be solved in area 0; a network put in area 1 must not pass. */
 describe('ospf-single-area: area check', () => {

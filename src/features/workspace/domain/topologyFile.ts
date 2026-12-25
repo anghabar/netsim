@@ -9,6 +9,7 @@ import {
   type Result,
 } from '../../../utils/guards';
 import type { Clock, IdSource } from '../../../utils/runtime';
+import { topologyImportProblem } from './importProblem';
 import { rebuildTopology } from './topologyRebuild';
 import { cleanName, toIsoDate, WORKSPACE_LIMITS, type TopologyData, type WorkspaceError } from './workspaceModel';
 
@@ -35,8 +36,6 @@ export interface TopologyFileImport {
   topology: TopologyData;
   /** Fields of the file that the simulator does not know and left out. */
   ignoredFields: number;
-  /** Devices whose model is not in the catalog. */
-  unknownModels: number;
   /** Devices whose container settings (image, command, mounts) were left out. */
   containerSettingsLeftOut: number;
 }
@@ -108,18 +107,21 @@ export function readTopologyFile(text: string, deps: { ids: IdSource }): Result<
   if (!isRecord(doc)) return err('unsupported-format');
   const format = readString(doc, 'format', { maxLength: 64 });
   const version = readNumber(doc, 'version', { min: 0, max: 1000000, integer: true });
-  if (format !== TOPOLOGY_FILE_FORMAT || version !== TOPOLOGY_FILE_VERSION) return err('unsupported-format');
+  if (format !== TOPOLOGY_FILE_FORMAT) return err('unsupported-format');
+  if (version === undefined) return err('unsupported-format');
+  if (version > TOPOLOGY_FILE_VERSION) return err('newer-version');
+  if (version !== TOPOLOGY_FILE_VERSION) return err('unsupported-format');
 
   const topology: unknown = Object.prototype.hasOwnProperty.call(doc, 'topology') ? doc.topology : undefined;
+  const problem = topologyImportProblem(topology);
+  if (problem !== null) return err(problem);
   const rebuilt = rebuildTopology(topology, { ids: deps.ids, resetSession: true, removeSensitive: false });
   if (!rebuilt.ok) return rebuilt;
   if (rebuilt.value.devices.length === 0) return err('empty-topology');
 
   let ignoredFields = 0;
-  let unknownModels = 0;
   for (const warning of rebuilt.value.warnings) {
-    if (warning.code === 'unknown-model') unknownModels += 1;
-    else if (warning.code === 'dropped-field') ignoredFields += 1;
+    if (warning.code === 'dropped-field') ignoredFields += 1;
   }
   let containerSettingsLeftOut = 0;
   for (const device of rebuilt.value.devices) {
@@ -133,7 +135,6 @@ export function readTopologyFile(text: string, deps: { ids: IdSource }): Result<
     name: cleanName(readString(doc, 'name', { maxLength: 400 }) ?? '') || 'Imported topology',
     topology: { devices: rebuilt.value.devices, cables: rebuilt.value.cables },
     ignoredFields,
-    unknownModels,
     containerSettingsLeftOut,
   });
 }

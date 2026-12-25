@@ -62,7 +62,8 @@ export class PingCommand extends Command {
     const known = devices.some(
       (d) =>
         d.ports.some((p) => p.config.ipAddress === targetIp) ||
-        (d.vlanifs ?? []).some((v) => v.ipAddress === targetIp),
+        (d.vlanifs ?? []).some((v) => v.ipAddress === targetIp) ||
+        (d.subinterfaces ?? []).some((s) => s.ipAddress === targetIp),
     );
     // Same subnet with no answer: the host sends an ARP request, nobody replies, and the ping fails at that step.
     const sameSubnetPort = device.ports.find(

@@ -65,8 +65,8 @@ export function AccordionItem({ id, title, children, icon, disabled = false, cla
     return (
         <div
             className={cn(
-                'rounded-xl overflow-hidden border border-white/5 bg-black/20 transition-colors',
-                isOpen && 'border-accent-500/20 bg-accent-500/5',
+                'overflow-hidden border border-line bg-raised transition-colors',
+                isOpen && 'border-line bg-raised',
                 className
             )}
         >
@@ -77,20 +77,20 @@ export function AccordionItem({ id, title, children, icon, disabled = false, cla
                 disabled={disabled}
                 className={cn(
                     'w-full flex items-center gap-3 px-4 py-3 text-left text-sm font-medium transition-colors',
-                    isOpen ? 'text-white' : 'text-zinc-300',
-                    'hover:text-white hover:bg-white/5',
+                    isOpen ? 'text-fg' : 'text-fg',
+                    'hover:text-fg hover:bg-raised',
                     disabled && 'opacity-50 cursor-not-allowed'
                 )}
             >
-                {icon && <span className="text-accent-400 flex-shrink-0">{icon}</span>}
+                {icon && <span className="text-link flex-shrink-0">{icon}</span>}
                 <span className="flex-1">{title}</span>
-                <ChevronDown className={cn('w-4 h-4 text-zinc-500 transition-transform duration-200', isOpen && 'rotate-180 text-accent-400')} />
+                <ChevronDown className={cn('w-4 h-4 text-dim transition-transform duration-200', isOpen && 'rotate-180 text-link')} />
             </button>
             <div
                 ref={contentRef}
                 className={cn('overflow-hidden transition-all duration-200 ease-out', isOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0')}
             >
-                <div className="px-4 pb-4 pt-1 text-sm text-zinc-400">{children}</div>
+                <div className="px-4 pb-4 pt-1 text-sm text-dim">{children}</div>
             </div>
         </div>
     );

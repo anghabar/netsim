@@ -17,6 +17,7 @@ const huaweiHelp: VendorHelpMap = {
     'display eth-trunk',
     'display mac-address',
     'ping <ip>',
+    'system-view',
     'return',
     'sysname <name>'
   ],
@@ -52,6 +53,10 @@ const huaweiHelp: VendorHelpMap = {
     'undo loopback-detect',
     'eth-trunk <name>',
     'lacp mode <static|active|passive>',
+    'vrrp vrid <id> virtual-ip <ip>',
+    'vrrp vrid <id> priority <n>',
+    'vrrp vrid <id> preempt-mode',
+    'vrrp vrid <id> timer advertise <sec>',
     'qos limit <Mbps}',
     'qos shape <pct}',
     'qos queue add <name} weight <n} dscp <n>',
@@ -443,6 +448,8 @@ export const getVendorProfile = (vendor?: Vendor, model?: SwitchModel): CliVendo
   const rule = vendorDetectionRules.find(r => r.matches(vendor, model));
   return rule ? vendorProfiles[rule.id] : vendorProfiles.huawei;
 };
+
+export const getVendorProfileById = (id: CliVendorProfileId): CliVendorProfile => vendorProfiles[id];
 
 export const getVendorHelpLines = (profile: CliVendorProfile, view: CliView): string[] => {
   return profile.help[view] ?? profile.help['user-view'] ?? [];

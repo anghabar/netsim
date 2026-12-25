@@ -135,7 +135,7 @@ describe('readTopologyFile', () => {
     expect(imported.ok).toBe(true);
     if (!imported.ok) return;
     expect(imported.value.name).toBe('Shared lab');
-    expect(Object.keys(imported.value).sort()).toEqual(['containerSettingsLeftOut', 'ignoredFields', 'name', 'topology', 'unknownModels']);
+    expect(Object.keys(imported.value).sort()).toEqual(['containerSettingsLeftOut', 'ignoredFields', 'name', 'topology']);
   });
 
   it('counts fields it does not know', () => {
@@ -152,7 +152,7 @@ describe('readTopologyFile', () => {
     ['{not json', 'invalid-json'],
     ['[]', 'unsupported-format'],
     [JSON.stringify({ format: 'other', version: 1, topology: {} }), 'unsupported-format'],
-    [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 2, topology: {} }), 'unsupported-format'],
+    [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 2, topology: {} }), 'newer-version'],
     [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 1 }), 'invalid-topology'],
     [JSON.stringify({ format: TOPOLOGY_FILE_FORMAT, version: 1, topology: { devices: [], cables: [] } }), 'empty-topology'],
     [
@@ -169,7 +169,7 @@ describe('readTopologyFile', () => {
     doc.topology = { devices: [a], cables: [cable] };
     expect(readTopologyFile(JSON.stringify(doc), { ids: sequentialIds('new') })).toEqual({
       ok: false,
-      error: 'invalid-topology',
+      error: 'missing-port',
     });
   });
 

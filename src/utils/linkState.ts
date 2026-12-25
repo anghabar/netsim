@@ -44,13 +44,15 @@ export function carriesVlan(
   port: NetworkPort,
   vlan: number,
   isUp: (p: NetworkPort) => boolean,
+  // Sets of the VLANs of the device and of the trunk, for a caller that asks about many.
+  known?: { vlans: ReadonlySet<number>; allowed: ReadonlySet<number> },
 ): boolean {
   if (!isUp(port)) return false;
-  if (vlan !== 1 && !device.vlans.includes(vlan)) return false;
+  if (vlan !== 1 && !(known ? known.vlans.has(vlan) : device.vlans.includes(vlan))) return false;
   const native = port.config.vlan ?? 1;
   if (port.config.mode === 'access') return native === vlan;
   if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
-    return native === vlan || (port.config.allowedVlans ?? []).includes(vlan);
+    return native === vlan || (known ? known.allowed.has(vlan) : (port.config.allowedVlans ?? []).includes(vlan));
   }
   return false;
 }

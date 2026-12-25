@@ -6,7 +6,7 @@ import { ReactFlowProvider } from 'reactflow';
 import { describe, expect, it } from 'vitest';
 import { NetworkNode } from '../components/NetworkNode';
 import { createNetworkStore } from '../store/useNetworkStore';
-import { panelInsets, viewportInArea } from '../utils/canvasFit';
+import { PHONE_MIN_ZOOM, panelInsets, viewportInArea } from '../utils/canvasFit';
 import { boxesOverlap } from '../utils/inspectorBox';
 import { menuLeft } from '../utils/menuPlace';
 import { hasPortAlarm, portState } from '../utils/portState';
@@ -73,7 +73,9 @@ describe('the colours of a map card', () => {
     const data = store.getState().devices.find((device) => device.id === id)!;
     data.ports[0] = { ...data.ports[0], connectedCableId: 'c1', status: 'up' };
     const html = renderToStaticMarkup(createElement(ReactFlowProvider, null, createElement(NetworkNode, { data })));
-    expect(html).toContain('bg-green-500');
+    // The socket takes its green from the state (styles/pixel.css), no longer from a Tailwind class.
+    expect(html).toContain('data-state="up"');
+    expect(source('styles/pixel.css')).toMatch(/\.net-port\[data-state='up'\] \{\s*--face: var\(--green\);/);
     expect(html).not.toMatch(/(?<!:)bg-amber-400/);
     expect(html).not.toContain('text-rose-500');
   });
@@ -95,5 +97,68 @@ describe('names, buttons and text', () => {
   it('keeps the tools menu inside a 390 px screen', () => {
     expect(menuLeft(254, 192, 390)).toBe(190);
     expect(menuLeft(700, 192, 1440)).toBe(700);
+  });
+});
+
+describe('the map fits again when a panel opens or closes', () => {
+  it('counts the inspector as a panel on the right of a 1440 canvas', () => {
+    const canvas = { x: 352, y: 0, width: 1088, height: 900 };
+    const inspector = { x: 1060, y: 80, width: 360, height: 760 };
+    expect(panelInsets(canvas, [inspector])).toEqual({ left: 0, right: 380 });
+  });
+
+  it('treats the inspector window as a map panel', () => {
+    expect(source('components/Inspector.tsx')).toContain('data-map-panel');
+  });
+
+  it('fits again when the inspector opens or closes', () => {
+    const fit = source('components/UI/FitOnNewDevice.tsx');
+    expect(fit).toContain('useInspectorBox');
+  });
+
+  it('does not fit while the map is being dragged', () => {
+    const fit = source('components/UI/FitOnNewDevice.tsx');
+    expect(fit).toContain('mapDragging');
+    const canvas = source('components/UI/SimulatorCanvas.tsx');
+    expect(canvas).toContain('setMapDragging(true)');
+    expect(canvas).toContain('setMapDragging(false)');
+  });
+
+  it('keeps the top tool bar clear of the tools side panel', () => {
+    const panel = source('components/tools/FeaturePanelHost.tsx');
+    expect(panel).not.toMatch(/fixed top-0/);
+    expect(panel).toMatch(/top-20|top-24/);
+  });
+});
+describe('the map on a phone', () => {
+  it('opens a wide topology whole on a 390 px canvas', () => {
+    const bounds = { x: 0, y: 0, width: 1880, height: 1400 };
+    const view = viewportInArea(bounds, 390, 844)!;
+    expect(view.zoom * bounds.width).toBeLessThanOrEqual(390);
+    // The close view that "Zoom to devices" goes to stays at a readable size.
+    expect(PHONE_MIN_ZOOM).toBe(1);
+  });
+
+  it('makes each terminal button at least 44 px and keeps the side bar at the bottom', () => {
+    const canvas = source('components/UI/SimulatorCanvas.tsx');
+    expect(canvas).toMatch(/Open console[\s\S]*44px|44px[\s\S]*Open console/);
+    expect(source('App.tsx')).toContain('flex-col-reverse');
+    expect(source('components/UI/Sidebar.tsx')).toContain('SIDEBAR_FRAME_PHONE');
+    expect(source('components/UI/Sidebar.tsx')).toContain('foldsToBottom');
+  });
+});
+
+
+describe('a phone browser', () => {
+  it('has the console button of a switch at the left end of its header', () => {
+    expect(source('components/NetworkNode.tsx')).toContain("'flex items-center max-md:order-first'");
+  });
+
+  it('gets the height it shows, so its own bar does not cover the foot', () => {
+    expect(source('index.css')).toContain('--screen-h: 100dvh');
+    for (const file of ['App.tsx', 'main.tsx', 'components/ErrorBoundary.tsx']) {
+      expect(source(file)).not.toMatch(/(?<![\w[-])(min-)?h-screen/);
+    }
+    expect(source('components/Inspector.tsx')).not.toContain('100vh');
   });
 });

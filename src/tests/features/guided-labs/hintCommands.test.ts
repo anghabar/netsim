@@ -24,6 +24,12 @@ const gi1 = 'interface GigabitEthernet0/0/1';
 const VRP_PORT = [sys, 'interface GE0/0/1'];
 
 const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
+  'two-pcs-one-switch': {
+    'cable-the-pcs': [null, null, null],
+    'give-addresses': [null, null, on('PC1', ['ip set 192.0.2.11 24'])],
+    'ping-each-other': [null, null, on('PC1', ['ping 192.0.2.12'])],
+    'see-the-mac-table': [null, null, on('SW1', ['display mac-address'])],
+  },
   'vlans-and-trunks': {
     'create-vlans': [null, null, on('SW1', [sys, 'vlan batch 10 20'])],
     'assign-access-ports': [null, null, on('SW1', [...VRP_PORT, 'port link-type access', 'port default vlan 10'], [sys, 'vlan batch 10 20', 'return'])],
@@ -135,6 +141,18 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     'return-route': [null, null, on('R2', [sys, 'ip route-static 192.0.2.0 24 198.51.100.1'])],
     'verify': [null],
   },
+  'troubleshoot-trunk-missing-vlan': {
+    'carry-vlan-10': [null, on('SW1', [sys, 'interface GE0/0/24', 'port trunk allow-pass vlan 10'])],
+    'verify': [null],
+  },
+  'troubleshoot-wrong-gateway': {
+    'fix-gateway': [on('PC1', ['ip show']), on('PC1', ['ip gateway 192.0.2.1'])],
+    'verify': [null],
+  },
+  'troubleshoot-duplicate-address': {
+    'free-address': [on('PC1', ['ip show']), on('PC2', ['ip set 192.0.2.12 24'])],
+    'verify': [null],
+  },
   'same-subnet-hosts': {
     'same-network': [null, null, on('PC2', ['ip set 192.0.2.12 24'])],
     'other-network': [null, on('PC3', ['ip set 198.51.100.13 24'])],
@@ -222,6 +240,12 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     'learn-routes': [on('R1', ['show ip route'])],
     'verify-ping': [null],
   },
+  'vrrp-gateway': {
+    'carry-vlans': [null, on('SW3', [sys, 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10'])],
+    'vlan-interfaces': [null, on('SW1', [sys, 'interface vlanif10', 'ip address 192.0.2.2 24'])],
+    'shared-gateway': [null, on('SW1', [sys, 'interface vlanif10', 'vrrp vrid 1 virtual-ip 192.0.2.1', 'vrrp vrid 1 priority 120'])],
+    'backup-answers': [null, on('SW3', [sys, 'interface GE0/0/23', 'shutdown'])],
+  },
   'cli-access-list': {
     'block-pc1': [
       on('R1', [conf, 'access-list 110 deny ip host 192.0.2.10 198.51.100.0 0.0.0.255']),
@@ -229,6 +253,13 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
       on('R1', [conf, gi0, 'ip access-group 110 in'], [conf, 'access-list 110 permit ip any any', 'end']),
     ],
     'keep-other-traffic': [null, null],
+  },
+  'router-on-a-stick': {
+    'create-vlans': [null, on('SW1', [sys, 'vlan batch 10 20'])],
+    'assign-ports': [null, on('SW1', [...VRP_PORT, 'port link-type access', 'port default vlan 10'], [sys, 'vlan batch 10 20', 'return'])],
+    'trunk-to-router': [null, on('SW1', [sys, 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20'], [sys, 'vlan batch 10 20', 'return'])],
+    'subinterfaces': [null, on('R1', [sys, 'interface GE0/0/0.10', 'dot1q termination vid 10', 'ip address 192.0.2.1 24', 'quit'])],
+    'verify-routing': [null],
   },
 };
 

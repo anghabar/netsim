@@ -16,6 +16,7 @@ import { cryptoIdSource, mathRandomSource, type IdSource, type RandomSource } fr
 import { isModelLabel, parseTopology, withLink } from '../../utils/topology/topologyGuards';
 import { isLabInProgress, loadTopology, saveTopology, type AutosaveError } from '../topologyAutosave';
 import type { NetworkState } from '../useNetworkStore';
+import { defaultHostname } from '../../utils/topology/defaultHostname';
 
 // Placeholders kept for the CLI layer; the routing engine recomputes these.
 export const recomputeOspf = <T>(devices: T[], _cables: readonly unknown[]) => ({ devices });
@@ -191,7 +192,8 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
   },
 
   addDevice: (model, position = { x: 100, y: 100 }) => {
-    const newDev = deviceFactory(model, position, get().runtime);
+    const made = deviceFactory(model, position, get().runtime);
+    const newDev = { ...made, hostname: defaultHostname(made.model, made.type, get().devices.map((d) => d.hostname)) };
     set((state) => ({ devices: [...state.devices, newDev] }));
     return newDev;
   },

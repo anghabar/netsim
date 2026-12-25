@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { useVoiceRecognition } from '../../hooks/useVoiceRecognition';
 import { cn } from '../../utils/cn';
@@ -52,17 +52,17 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
                 type="button"
                 onClick={toggleListening}
                 className={cn(
-                    "relative p-2 rounded-xl transition-all duration-300",
+                    "relative p-2 transition-all duration-300",
                     isListening
-                        ? "bg-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)] scale-110"
-                        : "text-zinc-500 hover:text-white hover:bg-white/5",
-                    hasPermissionError && "text-amber-500 bg-amber-500/10",
+                        ? "bg-raised text-bad scale-110"
+                        : "text-dim hover:text-fg hover:bg-raised",
+                    hasPermissionError && "text-warn bg-raised",
                     className
                 )}
             >
                 {/* Visual Pulse Animation when listening */}
                 {isListening && (
-                    <span className="absolute inset-0 rounded-xl bg-red-500/20 animate-ping opacity-75" />
+                    <span className="absolute inset-0 bg-raised animate-ping opacity-75" />
                 )}
 
                 {isListening ? (

@@ -33,6 +33,8 @@ export interface LabPortInit {
   mode?: 'access' | 'trunk';
   /** VLANs a trunk port carries besides its native VLAN. */
   allowedVlans?: number[];
+  /** When false, the port starts administratively shut. Default true. */
+  enabled?: boolean;
 }
 
 /** VLANs that already exist on a switch when the lab starts. */
@@ -88,6 +90,15 @@ export type Criterion =
       expected: boolean;
     })
   | (CriterionBase & { type: 'vlanif-address'; device: string; vlan: number; address: string; prefix: number })
+  | (CriterionBase & { type: 'subif-address'; device: string; iface: string; vlan: number; address: string; prefix: number })
+  | (CriterionBase & {
+      type: 'vrrp-virtual-ip';
+      device: string;
+      vlan: number;
+      group: number;
+      address: string;
+      priority?: number;
+    })
   | (CriterionBase & { type: 'eth-trunk-mode'; device: string; trunk: string; mode: TrunkModeCheck })
   | (CriterionBase & { type: 'eth-trunk-members'; device: string; trunk: string; count: number })
   | (CriterionBase & { type: 'eth-trunk-up'; a: string; b: string; trunk: string; count: number })
@@ -130,6 +141,8 @@ export const CRITERION_TYPES: readonly CriterionType[] = [
   'dhcp-excluded',
   'service-reachable',
   'vlanif-address',
+  'subif-address',
+  'vrrp-virtual-ip',
   'eth-trunk-mode',
   'eth-trunk-members',
   'eth-trunk-up',

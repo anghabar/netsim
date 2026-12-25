@@ -1,37 +1,53 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNetworkStore } from '../../../store/useNetworkStore';
+import { UiIcon } from '../../UI/Icon';
 import { DeviceFaceplate } from './DeviceFaceplate';
-import { Server } from 'lucide-react';
+import { DeviceSprite } from '../../UI/DeviceSprite';
 
 export const RackView = () => {
     // @ts-ignore
     const devices = useNetworkStore(s => s.devices);
 
-    // Fills the view and scrolls; the top padding leaves the rack label clear of the control hub.
-    // The frame is as tall as its 42 units of 40 px. It is centred by its margins, so that on a
-    // narrow window it scrolls sideways from its left edge instead of being cut on both sides.
+    // On a narrow window part of the rack is off to the right: say so until the end is reached.
+    const scroller = useRef<HTMLDivElement>(null);
+    const [more, setMore] = useState(false);
+    const measure = useCallback(() => {
+        const box = scroller.current;
+        if (box) setMore(box.scrollLeft + box.clientWidth < box.scrollWidth - 4);
+    }, []);
+    useEffect(() => {
+        measure();
+        window.addEventListener('resize', measure);
+        return () => window.removeEventListener('resize', measure);
+    }, [measure, devices.length]);
+
+    // Fills the view and scrolls. The frame is as tall as its 42 units of 40 px. It is centred by
+    // its margins, so that on a narrow window it scrolls sideways from its left edge instead of
+    // being cut on both sides.
     return (
-        <div className="absolute inset-0 bg-[#121212] flex items-start px-8 pt-28 pb-16 overflow-auto">
-            <div className="w-[800px] mx-auto bg-[#000] border-x-[12px] border-[#222] shadow-2xl relative shrink-0 min-h-[1680px] flex flex-col pt-4">
+        <>
+        <div ref={scroller} onScroll={measure} tabIndex={0} role="region" aria-label="Rack" className="absolute inset-0 bg-floor flex items-start px-4 md:px-8 pt-12 pb-16 overflow-auto">
+            <div className="w-[800px] mx-auto bg-panel border-x-[12px] border-line relative shrink-0 min-h-[1680px] flex flex-col pt-4 outline outline-1 outline-line-strong">
                 {/* Rack Top Header */}
-                <div className="absolute -top-6 left-0 right-0 h-6 bg-[#222] rounded-t-lg flex items-center justify-center border-b border-black">
-                    <span className="text-[10px] text-zinc-500 font-mono tracking-widest">NETSIM RACK UNIT 01</span>
+                <div className="absolute -top-7 -left-4 -right-4 h-7 bg-panel border border-line-strong flex items-center justify-center">
+                    <span className="text-[12px] text-fg font-mono font-bold tracking-widest">NETSIM RACK UNIT 01</span>
                 </div>
 
                 {/* Empty U markers background */}
-                <div className="absolute inset-0 pointer-events-none opacity-20 flex flex-col" style={{ backgroundSize: '100% 40px' }}>
+                <div className="absolute inset-0 pointer-events-none flex flex-col" style={{ backgroundSize: '100% 40px' }}>
                     {Array.from({ length: 42 }).map((_, i) => (
-                        <div key={i} className="h-[40px] border-b border-zinc-800 w-full flex items-center px-2">
-                            <span className="text-zinc-600 text-xs font-mono">{42 - i}U</span>
-                            <span className="ml-auto text-zinc-600 text-xs font-mono">{42 - i}U</span>
+                        <div key={i} className="h-[40px] border-b border-line w-full flex items-center px-2">
+                            <span className="text-dim text-xs font-mono">{42 - i}U</span>
+                            <span className="ml-auto text-dim text-xs font-mono">{42 - i}U</span>
                         </div>
                     ))}
                 </div>
 
                 {/* Devices Stack */}
-                <div className="z-10 flex flex-col gap-0.5 px-1 py-4">
+                <div className="z-10 flex flex-col gap-[2px] px-1 pt-6 pb-4">
                     {devices.length === 0 && (
-                        <div className="flex flex-col items-center justify-center h-[400px] text-zinc-600">
-                            <Server size={48} className="mb-4 opacity-50" />
+                        <div className="px mx-auto mt-24 flex max-w-sm flex-col items-center gap-3 p-5 text-center">
+                            <DeviceSprite kind="switch" />
                             <p>Rack is empty. Add devices to the topology first.</p>
                         </div>
                     )}
@@ -42,10 +58,13 @@ export const RackView = () => {
                         </div>
                     ))}
                 </div>
-
-                {/* Floor Shadow */}
-                <div className="absolute -bottom-12 left-4 right-4 h-12 bg-black/50 blur-xl rounded-[100%]"></div>
             </div>
         </div>
+        {more && (
+            <p className="px pointer-events-none absolute bottom-2 right-2 z-20 flex items-center gap-1 px-3 py-1 text-[13px]">
+                Scroll sideways to see the whole rack <UiIcon name="right" />
+            </p>
+        )}
+        </>
     );
 };

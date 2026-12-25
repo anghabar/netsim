@@ -3,8 +3,7 @@ import { useNetworkStore } from '../../store/useNetworkStore';
 import { QUESTION_BANK } from './data/questionBank';
 import { DEFAULT_QUIZ_CONFIG, summarize } from './domain/engine';
 
-const button =
-  'rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40';
+const button = 'btn';
 
 function formatClock(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
@@ -53,10 +52,10 @@ export default function PracticeQuizPanel() {
   const result = session !== null && session.finishedAt !== null ? summarize(session) : null;
 
   return (
-    <div className="flex flex-col gap-4 text-white">
+    <div className="flex flex-col gap-4 text-fg">
       {session === null && (
         <>
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-fg">
             {DEFAULT_QUIZ_CONFIG.length} questions picked from a built-in bank of {QUESTION_BANK.length}. The order
             adapts to your answers. The quiz is a self-assessment that runs entirely in this browser: the score is the
             plain percentage of correct answers and is not a prediction for any exam.
@@ -69,11 +68,11 @@ export default function PracticeQuizPanel() {
 
       {session !== null && question !== null && (
         <>
-          <p className="text-xs text-zinc-400">
+          <p className="text-[14px] text-dim">
             Question {session.answers.length + 1} of {session.total}
             {remaining !== null ? ` · ${formatClock(remaining)} left` : ''}
           </p>
-          <p className="text-[11px] uppercase tracking-wide text-zinc-500">
+          <p className="text-[13px] text-dim">
             {question.category} · level {question.level}
             {multiple ? ` · choose ${question.correctOptionIds.length}` : ''}
           </p>
@@ -87,7 +86,7 @@ export default function PracticeQuizPanel() {
                     type="button"
                     aria-pressed={checked}
                     onClick={() => toggle(option.id)}
-                    className={`${button} w-full text-left ${checked ? 'border-cyan-400/60 bg-cyan-500/10' : ''}`}
+                    className={`${button} w-full text-left ${checked ? 'border-line bg-raised' : ''}`}
                   >
                     {option.text}
                   </button>
@@ -108,13 +107,13 @@ export default function PracticeQuizPanel() {
         <>
           <div>
             <p className="text-3xl font-bold">{result.percent}%</p>
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-fg">
               {result.correct} of {result.total} correct · {result.passed ? 'at or above' : 'below'} the{' '}
               {session.config.passPercent}% practice threshold
               {result.timedOut ? ' · time ran out' : ''}
             </p>
           </div>
-          <ul className="text-sm text-zinc-300">
+          <ul className="text-sm text-fg">
             {result.byCategory.map((score) => (
               <li key={score.category}>
                 {score.category}: {score.correct}/{score.total}
@@ -122,12 +121,12 @@ export default function PracticeQuizPanel() {
             ))}
           </ul>
           {result.weakTags.length > 0 && (
-            <p className="text-sm text-amber-200">Review next: {result.weakTags.join(', ')}</p>
+            <p className="text-sm text-warn">Review next: {result.weakTags.join(', ')}</p>
           )}
           {result.missed.map((item) => (
-            <article key={item.id} className="rounded-lg border border-white/10 bg-white/5 p-3">
+            <article key={item.id} className="border border-line bg-raised p-3">
               <p className="text-sm font-medium">{item.prompt}</p>
-              <p className="mt-2 text-sm text-zinc-300">{item.explanation}</p>
+              <p className="mt-2 text-sm text-fg">{item.explanation}</p>
             </article>
           ))}
           <button type="button" onClick={begin} className={button}>

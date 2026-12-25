@@ -41,7 +41,7 @@ export const Port = memo(({ port, deviceId }: PortProps) => {
     e.preventDefault(); e.stopPropagation();
     if (isSFP) {
       if (!hasModule) insertSfp(deviceId, port.id, '10G-LR');
-      else alert(`Info SFP: ${port.sfpModule?.model}`);
+      else addToast(`Info SFP: ${port.sfpModule?.model}`, 'info');
     }
   };
 

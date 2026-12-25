@@ -54,7 +54,7 @@ at the commands the learner typed, so any correct way to reach the goal passes.
 | `level` | `beginner`, `intermediate` or `advanced`. |
 | `setup.devices` | Up to 12; `name` is the host name on the canvas and is unique; `model` is a catalog model (`PC` for hosts). |
 | `setup.links` | Up to 24 cables, `"<device>:<port>"` on both ends. Port names match as written in the console (`GE0/0/1`, `GigabitEthernet 0/0/1`). |
-| `setup.ports` | Initial settings: `ip` with `prefix`, an access `vlan`, a `gateway` (hosts), a port `mode` (`access` or `trunk`) and, for a trunk, `allowedVlans`. |
+| `setup.ports` | Initial settings: `ip` with `prefix`, an access `vlan`, a `gateway` (hosts), a port `mode` (`access` or `trunk`), for a trunk `allowedVlans`, and `enabled`. `enabled` is a boolean; `false` starts the port shut, the same state as `shutdown` on the interface. The default is up. |
 | `setup.vlans` | Optional. VLANs that already exist on a switch: `{ "device", "vlans": [10, 20] }`. For labs that start from a prebuilt (broken) network. |
 | `setup.routes` | Optional. Static routes that already exist: `{ "device", "prefix": "203.0.113.0/24", "nextHop" }`. |
 | `tasks` | Up to 12, in order. Each has up to 6 `hints` (gentle first) and 1 to 16 `criteria`. A task passes when all its criteria pass. |
@@ -89,6 +89,8 @@ When it fails, the checker adds a short observation such as "SW2 has no VLAN 10"
 | `ip-reachable` | `from`, `address`, `expected` (default `true`) | A ping from the device to the address works, request and reply, following connected networks, static routes, default gateways, VLAN interfaces and access lists. |
 | `service-reachable` | `from`, `address`, `protocol` (`tcp` or `udp`), `port`, `expected` (default `true`) | Like `ip-reachable`, but the request is a TCP or UDP flow to that port (from a high source port) and the reply comes back from it, so access list rules that match a protocol or port apply. |
 | `vlanif-address` | `device`, `vlan`, `address`, `prefix` | The VLAN interface has that address. |
+| `subif-address` | `device`, `iface` (`GE0/0/0.10`), `vlan`, `address`, `prefix` | The router subinterface has that 802.1Q VLAN and that address. |
+| `vrrp-virtual-ip` | `device`, `vlan`, `group`, `address`, optional `priority` | The VLAN interface has that VRRP group and virtual address. With `priority`, the group must use that priority. |
 | `eth-trunk-mode` | `device`, `trunk`, `mode` (`static`, `active`, `passive` or `lacp` for either LACP mode) | The Eth-Trunk is in that mode. |
 | `eth-trunk-members` | `device`, `trunk`, `count` | The Eth-Trunk has at least that many member ports. |
 | `eth-trunk-up` | `a`, `b`, `trunk`, `count` | At least that many cables are bundled between the two switches: the far ports are members of an Eth-Trunk on the other switch whose mode can negotiate (static with static, or LACP with at least one active side). |

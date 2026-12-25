@@ -76,7 +76,6 @@ export class PersistenceManager {
     } catch (error) {
       // Handle localStorage quota exceeded
       if (error instanceof DOMException && error.code === 22) {
-        console.warn('localStorage quota exceeded, attempting cleanup...');
         this.handleQuotaExceeded(key);
         // Retry after cleanup
         try {
@@ -108,7 +107,6 @@ export class PersistenceManager {
 
       // Legacy data without schemaVersion = version 1
       if (!parsed.schemaVersion) {
-        console.log(`Detected legacy data (v1) at key: ${key}. Migrating...`);
         return migrateWorkspaceData(parsed, 1, SCHEMA_VERSION);
       }
 
@@ -119,19 +117,13 @@ export class PersistenceManager {
 
       // Older version - needs migration
       if (parsed.schemaVersion < SCHEMA_VERSION) {
-        console.log(`Detected v${parsed.schemaVersion} data at key: ${key}. Migrating to v${SCHEMA_VERSION}...`);
         const data = parsed.data || parsed;
         return migrateWorkspaceData(data, parsed.schemaVersion, SCHEMA_VERSION);
       }
 
       // Future version (app is older than data)
-      console.warn(
-        `⚠ Data is from future schema version: v${parsed.schemaVersion}. ` +
-        `Current app version: v${SCHEMA_VERSION}. Returning as-is without migration.`
-      );
       return parsed as VersionedWorkspaceData;
-    } catch (error) {
-      console.error(`Failed to load from localStorage (${key}):`, error);
+    } catch {
       return null;
     }
   }
@@ -161,9 +153,8 @@ export class PersistenceManager {
               timestamp
             });
           }
-        } catch (e) {
+        } catch {
           // Skip corrupted entries
-          console.warn(`Skipping corrupted localStorage entry: ${key}`);
         }
       }
     }
@@ -186,17 +177,14 @@ export class PersistenceManager {
     const data = localStorage.getItem(key);
 
     if (!data) {
-      console.warn(`Cannot create backup: source key not found (${key})`);
       return '';
     }
 
     try {
       localStorage.setItem(backupKey, data);
       this.logMigration(`Backup created: ${backupKey}`, reason);
-      console.log(`✓ Backup created: ${backupKey}`);
       return backupKey;
-    } catch (error) {
-      console.warn(`Failed to create backup: ${backupKey}`, error);
+    } catch {
       return '';
     }
   }
@@ -212,16 +200,13 @@ export class PersistenceManager {
     try {
       const backup = localStorage.getItem(backupKey);
       if (!backup) {
-        console.warn(`Backup not found: ${backupKey}`);
         return false;
       }
 
       localStorage.setItem(key, backup);
       this.logMigration(`Recovered from backup: ${backupKey}`, 'recovery');
-      console.log(`✓ Recovered from backup: ${backupKey}`);
       return true;
-    } catch (error) {
-      console.error(`Failed to recover from backup:`, error);
+    } catch {
       return false;
     }
   }
@@ -234,10 +219,8 @@ export class PersistenceManager {
   static deleteBackup(backupKey: string): boolean {
     try {
       localStorage.removeItem(backupKey);
-      console.log(`✓ Backup deleted: ${backupKey}`);
       return true;
-    } catch (error) {
-      console.warn(`Failed to delete backup: ${backupKey}`, error);
+    } catch {
       return false;
     }
   }
@@ -261,10 +244,6 @@ export class PersistenceManager {
       }
     }
 
-    if (deleted > 0) {
-      console.log(`✓ Cleaned up ${deleted} old backups`);
-    }
-
     return deleted;
   }
 
@@ -275,8 +254,6 @@ export class PersistenceManager {
    * @param excludeKey Key to preserve during cleanup
    */
   private static handleQuotaExceeded(excludeKey: string): void {
-    console.warn('Handling localStorage quota exceeded...');
-
     // Strategy 1: Clean up old backups
     this.cleanupOldBackups('netsim-session', 3);
 
@@ -285,20 +262,15 @@ export class PersistenceManager {
       .filter(v => v.key !== excludeKey);
 
     const toRemove = sessions.slice(5);
-    let removed = 0;
 
     for (const session of toRemove) {
       try {
         localStorage.removeItem(session.key);
-        removed++;
-      } catch (e) {
-        console.warn(`Failed to remove session: ${session.key}`);
+      } catch {
+        // Keep going if one old session cannot be removed.
       }
     }
 
-    if (removed > 0) {
-      console.log(`✓ Removed ${removed} old sessions to free space`);
-    }
   }
 
   /**
@@ -323,8 +295,8 @@ export class PersistenceManager {
 
       const limited = logs.slice(-100);
       localStorage.setItem(LOG_KEY, JSON.stringify(limited));
-    } catch (error) {
-      console.warn('Failed to log migration:', error);
+    } catch {
+      // The workspace save itself already succeeded.
     }
   }
 
@@ -337,8 +309,7 @@ export class PersistenceManager {
     try {
       const logRaw = localStorage.getItem(LOG_KEY);
       return logRaw ? JSON.parse(logRaw) : [];
-    } catch (error) {
-      console.warn('Failed to read migration log:', error);
+    } catch {
       return [];
     }
   }
@@ -349,9 +320,8 @@ export class PersistenceManager {
   static clearMigrationLog(): void {
     try {
       localStorage.removeItem(LOG_KEY);
-      console.log('✓ Migration log cleared');
-    } catch (error) {
-      console.warn('Failed to clear migration log:', error);
+    } catch {
+      // Clearing the log is optional.
     }
   }
 

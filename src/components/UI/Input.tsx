@@ -12,12 +12,12 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 }
 
 const variantStyles = {
-    default: 'focus:border-netsim-cyan/50 focus:shadow-[0_0_20px_rgba(41,217,255,0.1)]',
-    cyan: 'focus:border-netsim-cyan/50 focus:shadow-[0_0_20px_rgba(41,217,255,0.1)]',
-    purple: 'focus:border-netsim-purple/50 focus:shadow-[0_0_20px_rgba(168,85,247,0.1)]',
-    pink: 'focus:border-netsim-pink/50 focus:shadow-[0_0_20px_rgba(236,72,153,0.1)]',
-    error: 'border-red-500/50 focus:border-red-500 focus:shadow-[0_0_20px_rgba(239,68,68,0.2)]',
-    success: 'border-green-500/50 focus:border-green-500 focus:shadow-[0_0_20px_rgba(34,197,94,0.2)]',
+    default: 'focus:border-line ',
+    cyan: 'focus:border-line ',
+    purple: 'focus:border-line ',
+    pink: 'focus:border-line ',
+    error: 'border-bad focus:border-bad ',
+    success: 'border-ok focus:border-ok ',
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
@@ -44,14 +44,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                 {label && (
                     <label
                         htmlFor={inputId}
-                        className="block text-sm font-medium text-zinc-300 mb-1.5 ml-1"
+                        className="block text-sm font-medium text-fg mb-1.5 ml-1"
                     >
                         {label}
                     </label>
                 )}
                 <div className="relative group">
                     {leftIcon && (
-                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 transition-colors group-focus-within:text-netsim-cyan">
+                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dim transition-colors group-focus-within:text-link">
                             {leftIcon}
                         </div>
                     )}
@@ -60,9 +60,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         id={inputId}
                         className={cn(
                             'glass-input w-full transition-all duration-300',
-                            'placeholder:text-zinc-600',
-                            'focus:outline-none focus:bg-white/[0.08]',
-                            size === 'sm' ? 'px-3 py-2 text-[11px]' :
+                            'placeholder:text-dim',
+                            'focus:bg-raised',
+                            size === 'sm' ? 'px-3 py-2 text-[13px]' :
                                 size === 'lg' ? 'px-5 py-4 text-base' :
                                     'px-4 py-3 text-sm',
                             leftIcon && (size === 'sm' ? 'pl-9' : size === 'lg' ? 'pl-14' : 'pl-11'),
@@ -73,13 +73,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         {...props}
                     />
                     {rightIcon && (
-                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 transition-colors group-focus-within:text-netsim-cyan">
+                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dim transition-colors group-focus-within:text-link">
                             {rightIcon}
                         </div>
                     )}
                 </div>
                 {(error || hint) && (
-                    <p className={cn('mt-1.5 text-xs ml-1', error ? 'text-red-400' : 'text-zinc-500')}>
+                    <p className={cn('mt-1.5 text-[14px] ml-1', error ? 'text-bad' : 'text-dim')}>
                         {error || hint}
                     </p>
                 )}

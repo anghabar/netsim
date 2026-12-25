@@ -22,81 +22,88 @@ export default {
 
       // ===== TYPOGRAPHY =====
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
-        display: ['Inter', 'sans-serif'],
+        sans: ['"Atkinson Hyperlegible"', '"Segoe UI"', 'system-ui', 'sans-serif'],
+        mono: ['"DM Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        display: ['"Pixelify Sans"', 'Consolas', 'monospace'],
       },
 
-      // ===== BORDER RADIUS =====
+      // ===== CORNERS: 4 px on buttons and fields, 6 px on dialogs; panels have none =====
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
-        'premium': '18px',
-        'xl': '1rem',
-        '2xl': '1.25rem',
-        '3xl': '1.5rem',
-        '4xl': '2rem',
+        DEFAULT: '4px',
+        sm: '2px',
+        md: '4px',
+        lg: '6px',
+        xl: '6px',
+        '2xl': '6px',
+        '3xl': '6px',
+        '4xl': '6px',
+        premium: '6px',
       },
 
       // ===== COLORS =====
       colors: {
-        // shadcn/ui base
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-        },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
+        // Names by use. The values are in src/styles/variables.css.
+        page: 'var(--bg)',
+        panel: 'var(--panel)',
+        raised: 'var(--raised)',
+        fg: 'var(--text)',
+        dim: 'var(--muted)',
+        line: { DEFAULT: 'var(--line)', strong: 'var(--line-strong)' },
+        hover: 'var(--hover)',
+        select: 'var(--select)',
+        'on-accent': 'var(--on-accent)',
+        floor: 'var(--floor)',
+        ok: 'var(--ok)',
+        bad: 'var(--bad)',
+        warn: 'var(--warn)',
+        link: 'var(--link)',
+        logo: 'var(--logo)',
+        screen: { DEFAULT: 'var(--screen)', raised: 'var(--screen-raised)', fg: 'var(--screen-text)' },
+
+        // The palette.
+        ink: 'var(--ink)',
+        plum: 'var(--plum)',
+        mauve: 'var(--mauve)',
+        brick: 'var(--brick)',
+        straw: 'var(--straw)',
+        cream: 'var(--cream)',
+        pine: 'var(--pine)',
+        orange: { DEFAULT: 'var(--orange)' },
+        green: { DEFAULT: 'var(--green)' },
+        blue: { DEFAULT: 'var(--blue)' },
+        sky: { DEFAULT: 'var(--sky)', light: 'var(--sky-light)' },
+        red: { DEFAULT: 'var(--red)', dark: 'var(--red-dark)' },
+
+        // shadcn/ui names, mapped onto the same colours.
+        border: 'var(--line)',
+        input: 'var(--line-strong)',
+        ring: 'var(--focus)',
+        background: 'var(--bg)',
+        foreground: 'var(--text)',
+        primary: { DEFAULT: 'var(--accent)', foreground: 'var(--on-accent)' },
+        secondary: { DEFAULT: 'var(--panel)', foreground: 'var(--text)' },
+        destructive: { DEFAULT: 'var(--red)', foreground: 'var(--cream)' },
+        muted: { DEFAULT: 'var(--panel)', foreground: 'var(--muted)' },
+        popover: { DEFAULT: 'var(--panel)', foreground: 'var(--text)' },
+        card: { DEFAULT: 'var(--panel)', foreground: 'var(--text)' },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
-        },
-        popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
-        },
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+          DEFAULT: 'var(--accent)',
+          foreground: 'var(--on-accent)',
+          400: 'var(--link)',
+          500: 'var(--blue)',
         },
 
         // ===== NETSIM BRAND COLORS =====
         'netsim': {
-          primary: '#29d9ff',
-          'primary-light': '#7ae7ff',
-          'primary-dark': '#00b8e6',
-          cyan: '#29d9ff',
-          'cyan-light': '#7ae7ff',
-          purple: '#8b5cf6',
-          violet: '#a855f7',
-          pink: '#ec4899',
-          indigo: '#6366f1',
+          primary: 'var(--blue)',
+          'primary-light': 'var(--sky)',
+          'primary-dark': 'var(--blue-dark)',
+          cyan: 'var(--sky)',
+          'cyan-light': 'var(--sky-light)',
+          purple: 'var(--mauve)',
+          violet: 'var(--mauve)',
+          pink: 'var(--brick)',
+          indigo: 'var(--plum)',
         },
 
         // ===== BACKGROUND SCALE =====
@@ -148,68 +155,14 @@ export default {
         'card-bg': 'rgba(20, 25, 40, 0.4)',
       },
 
-      // ===== BACKGROUND IMAGES =====
-      backgroundImage: {
-        // Mesh Gradients
-        'mesh-gradient': 'linear-gradient(-45deg, #030303, #0d1f3c, #1a0a2e, #030303)',
-        'mesh-gradient-subtle': 'radial-gradient(circle at 50% -20%, rgba(120, 119, 198, 0.1), transparent)',
-        'mesh-gradient-hero': 'linear-gradient(-45deg, #030303 0%, #0d1f3c 25%, #1a0a2e 50%, #0d1f3c 75%, #030303 100%)',
-
-        // Glass Gradients
-        'glass-gradient': 'linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.00) 100%)',
-        'glass-shine': 'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%, transparent 100%)',
-
-        // Button Gradients
-        'gradient-primary': 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-        'gradient-secondary': 'linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)',
-        'gradient-cyan': 'linear-gradient(135deg, #06b6d4 0%, #29d9ff 100%)',
-        'gradient-success': 'linear-gradient(135deg, #10b981 0%, #22c55e 100%)',
-        'gradient-danger': 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-
-        // Premium Effects
-        'radial-glow-cyan': 'radial-gradient(circle at center, rgba(41, 217, 255, 0.15), transparent 70%)',
-        'radial-glow-purple': 'radial-gradient(circle at center, rgba(139, 92, 246, 0.15), transparent 70%)',
-        'radial-glow-pink': 'radial-gradient(circle at center, rgba(236, 72, 153, 0.15), transparent 70%)',
-
-        // Particle Field
-        'particles': 'radial-gradient(circle, rgba(41,217,255,0.15) 1px, transparent 1px)',
-        'particles-subtle': 'radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px)',
-
-        // Noise Texture
-        'noise': "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E\")",
-      },
-
-      // ===== BOX SHADOWS =====
+      // ===== BOX SHADOWS: none but a small soft one for what floats =====
       boxShadow: {
-        // Neon Glows
-        'neon-blue': '0 0 12px rgba(41, 217, 255, 0.18)',
-        'neon-blue-lg': '0 0 18px rgba(41, 217, 255, 0.22)',
-        'neon-purple': '0 0 12px rgba(139, 92, 246, 0.18)',
-        'neon-purple-lg': '0 0 18px rgba(139, 92, 246, 0.22)',
-        'neon-pink': '0 0 12px rgba(236, 72, 153, 0.18)',
-        'neon-cyan': '0 0 12px rgba(6, 182, 212, 0.18)',
-        'neon-green': '0 0 12px rgba(34, 197, 94, 0.18)',
-
-        // Glass Shadows
-        'glass': '0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05)',
-        'glass-lg': '0 12px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-        'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.03)',
-
-        // Elevation
-        'elevation-1': '0 2px 4px rgba(0, 0, 0, 0.3)',
-        'elevation-2': '0 4px 8px rgba(0, 0, 0, 0.3)',
-        'elevation-3': '0 8px 16px rgba(0, 0, 0, 0.4)',
-        'elevation-4': '0 16px 32px rgba(0, 0, 0, 0.5)',
-        'elevation-5': '0 24px 48px rgba(0, 0, 0, 0.6)',
-
-        // Inner shadows
-        'inner-glow': 'inset 0 0 20px rgba(99, 102, 241, 0.1)',
-        'inner-highlight': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-
-        // Button shadows
-        'btn-primary': '0 4px 14px rgba(99, 102, 241, 0.4)',
-        'btn-primary-hover': '0 6px 20px rgba(99, 102, 241, 0.5)',
-        'btn-glow': '0 0 20px rgba(99, 102, 241, 0.4), 0 0 40px rgba(99, 102, 241, 0.2)',
+        'neon-blue': '0 0 0 1px var(--accent)',
+        'neon-purple': '0 0 0 1px var(--line-strong)',
+        'neon-cyan': '0 0 0 1px var(--accent)',
+        'neon-green': '0 0 0 1px var(--ok)',
+        frame: '0 0 0 1px var(--line-strong)',
+        lifted: '0 4px 16px color-mix(in srgb, var(--ink) 14%, transparent)',
       },
 
       // ===== KEYFRAMES =====
