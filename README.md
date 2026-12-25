@@ -35,7 +35,7 @@ The guided-lab panel also lists 7 scenario labs (more OSPF, static routing
 between areas, Eth-Trunk load balancing, route redistribution and RIPv2). They
 are not guided labs: the checker described here does not check them.
 
-Not there today: VRRP, BGP sessions (they stay Idle), LLDP, QoS, DHCP relay,
+Not there today: VRRP, BGP route exchange, QoS, DHCP relay,
 OSPF for IPv6 and native VLAN configuration.
 
 The console also has a `diagnose` command for the topology, and the app has
