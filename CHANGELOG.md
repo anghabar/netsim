@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VRRP is typed and shown as on Huawei VRP: `vrrp vrid 1 virtual-ip` and `vrrp vrid 1 priority`. Saved networks keep their VRRP.
 - The key `I` opens the Inspector of the selected device.
 - On a touch screen, a tap on a line of console output selects it and one button copies it.
+- A hosted copy can show where its source code is, in the dock and on the first screen (`VITE_SOURCE_URL`, `VITE_LICENSE_URL`, `VITE_SITE_URL`).
 - A device is deleted in the Inspector with a button that names it, such as "Delete SW1"; a deleted device or cable can be brought back with "Undo".
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
@@ -34,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Where a panel on the right leaves part of the map free, "Open Inspector" and its window stay in that part instead of under the panel.
 - The console button on a device works with a hand that moves a little during the press.
 - The map no longer moves by itself under a press made right after a panel or console closes.
+- The zoom buttons are not drawn on an empty map, where they lay over the first steps on a phone.
 - A broken file or share link says what is wrong with it.
 - The switches of the inspector have names for screen readers.
 - Devices and cables show the keyboard focus, and Escape closes the tools menu, the panels, the inspector and the console, one per press.

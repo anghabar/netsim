@@ -7,6 +7,7 @@ import { cn } from '../../utils/cn';
 import { foldsToBottom, isActivationKey, SIDEBAR_FRAME, SIDEBAR_FRAME_PHONE, startsCollapsed } from '../../utils/sidebarRules';
 import { DeviceSprite, type SpriteKind } from './DeviceSprite';
 import { UiIcon } from './Icon';
+import { HostedLinks } from './HostedLinks';
 import { FEW_COMMANDS_LABEL, hasFewCommands } from '../../utils/fewCommands';
 import type { SwitchModel } from '../../types/NetworkTypes';
 
@@ -278,7 +279,7 @@ export default function Sidebar(props: SidebarProps) {
           </button>
         </div>
       ) : (
-        <div className={cn('flex min-h-0', phone ? 'h-full flex-col' : 'items-stretch')}>
+        <div className={cn('flex min-h-0', phone ? 'flex-1 flex-col' : 'items-stretch')}>
           {/* Tabs, filter and the labs button */}
           <div className={cn('flex shrink-0 gap-2 p-2', phone ? 'flex-wrap items-center' : 'w-56 flex-col justify-center border-r border-line')}>
             <div className="flex min-w-0 items-center gap-1">
@@ -397,6 +398,8 @@ export default function Sidebar(props: SidebarProps) {
           )}
         </div>
       )}
+      {/* The last line of the bar, open or shut, so it lies over nothing. */}
+      <HostedLinks className="shrink-0 justify-center border-t border-line px-2 md:justify-end" />
     </aside>
   );
 }

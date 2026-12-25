@@ -214,7 +214,8 @@ export default function SimulatorCanvas({
                     {devices.length === 0 && <EmptyCanvasHint />}
                     <Background variant={BackgroundVariant.Dots} gap={24} size={2} />
 
-                    <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} />
+                    {/* An empty map has nothing to zoom, and the start card needs the room. */}
+                    {devices.length > 0 && <Controls onZoomIn={markMapMoved} onZoomOut={markMapMoved} onFitView={requestMapFit} />}
 
                     {shouldRenderMiniMap && (
                         <CanvasMiniMap

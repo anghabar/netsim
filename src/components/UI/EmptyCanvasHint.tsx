@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FIRST_GUIDED_LAB_ID, openFirstGuidedLab } from '../../features/guided-labs/openFirstLab';
 import { useNetworkStore } from '../../store/useNetworkStore';
+import { HostedLinks } from './HostedLinks';
 
 /** First screen: says what to do while there is nothing on the canvas. */
 export function EmptyCanvasHint() {
@@ -41,6 +42,7 @@ export function EmptyCanvasHint() {
         >
           Open the first lab
         </button>
+        <HostedLinks className="mt-3" />
       </div>
     </div>
   );
