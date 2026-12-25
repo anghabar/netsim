@@ -217,6 +217,13 @@
 /* ===== The canvas: paper with dots, devices as front panels, their sockets ===== */
 
 /* No blurred shadows on the cards, so that many stay fast. The outline is a flat ring: it takes no room. */
+/* Set on each element that draws with it: inherited, a change restyled every socket of every device. */
+@property --hair {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 1.5px;
+}
+
 .net-card {
   border-radius: 6px;
   box-shadow: 0 0 0 var(--hair, 1.5px) var(--line-strong);

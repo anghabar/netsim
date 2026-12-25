@@ -48,6 +48,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   const zoom = useSettledZoomStore((state) => state.zoom);
   // Lines and the console button keep a usable size on screen when the map is zoomed out.
   const hair = Math.max(1.5, 1.1 / zoom);
+  const line = { ['--hair' as string]: `${hair}px` };
   const button = Math.min(40, Math.max(32, Math.ceil(24 / zoom)));
   const name = (data?.hostname || 'anonymous').toUpperCase();
   const showAlarm = showsAlarmBadge(hasAlarm, tier, isPC);
@@ -109,18 +110,18 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
     const face = pcFace(ports);
     return (
       <div
-        style={{ width: nodeWidth, ['--hair' as string]: `${hair}px` }}
+        style={{ width: nodeWidth, ...line }}
         data-kind={kind}
         className={cn('net-host drag-handle relative flex h-[184px] cursor-move flex-col items-center text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-host-selected')}
       >
         <div className="flex h-[28px] items-start justify-center">{ports[0] && port(ports[0])}</div>
-        <div className="net-screen relative flex h-[100px] w-full items-center justify-center" data-face={face}>
-          {face === 'down' ? <span className="net-screen-cross" aria-hidden="true" /> : <span className="net-screen-lines" aria-hidden="true" />}
+        <div className="net-screen relative flex h-[100px] w-full items-center justify-center" style={line} data-face={face}>
+          {face === 'down' ? <span className="net-screen-cross" style={line} aria-hidden="true" /> : <span className="net-screen-lines" style={line} aria-hidden="true" />}
           <div className="absolute left-1 top-1">{deleteButton}</div>
           <div className="absolute bottom-1 right-1">{consoleButton}</div>
           {poeBadge && <div className="absolute bottom-2 left-2">{poeBadge}</div>}
         </div>
-        <span className="net-stand" aria-hidden="true" />
+        <span className="net-stand" style={line} aria-hidden="true" />
         <div data-name-overlay className="flex w-full flex-col items-center">
           <h3 className="net-plate whitespace-nowrap font-bold leading-tight" style={{ fontSize: tier === 'near' ? 18 : Math.min(44, nameFontSize(tier, name, HOST_NAME_ROOM)) }}>
             {name}
@@ -136,7 +137,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
 
   return (
     <div
-      style={{ width: nodeWidth, ['--hair' as string]: `${hair}px` }}
+      style={{ width: nodeWidth, ...line }}
       data-kind={kind}
       className={cn('net-card relative bg-panel text-fg', hideDetail && 'node-zoomed-out', data.selected && 'net-card-selected')}
     >
