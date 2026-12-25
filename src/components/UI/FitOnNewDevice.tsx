@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useReactFlow, useStore, useStoreApi } from 'reactflow';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { panelInsets, viewportInArea, type Box } from '../../utils/canvasFit';
+import { PHONE_CONTROLS_WIDTH, panelInsets, showsMiniMap, viewportInArea } from '../../utils/canvasFit';
+import { nodeBounds } from '../../utils/nodeBounds';
 import { useInspectorBox } from '../../utils/inspectorBox';
 import { FIT_REQUEST, MAP_DRAG_END, mapDragging, mapMoved, resetMapMoved } from '../../utils/mapView';
 import { topologyGrew } from '../../utils/topology/replaced';
@@ -36,17 +37,13 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
     }
     const nodes = getNodes();
     const { width, height, domNode } = store.getState();
-    if (!domNode || nodes.length === 0 || !nodes.every((node) => node.width && node.height)) return;
-    const left = Math.min(...nodes.map((node) => node.position.x));
-    const top = Math.min(...nodes.map((node) => node.position.y));
-    const bounds: Box = {
-      x: left,
-      y: top,
-      width: Math.max(...nodes.map((node) => node.position.x + (node.width ?? 0))) - left,
-      height: Math.max(...nodes.map((node) => node.position.y + (node.height ?? 0))) - top,
-    };
+    const bounds = domNode ? nodeBounds(nodes) : null;
+    if (!domNode || bounds === null) return;
     const covering = [...document.querySelectorAll(MAP_PANEL)].map((panel) => panel.getBoundingClientRect());
-    const viewport = viewportInArea(bounds, width, height, panelInsets(domNode.getBoundingClientRect(), covering));
+    const insets = panelInsets(domNode.getBoundingClientRect(), covering);
+    // On a phone the zoom buttons stand over the left edge of the map.
+    if (!showsMiniMap(width)) insets.left = Math.max(insets.left, PHONE_CONTROLS_WIDTH);
+    const viewport = viewportInArea(bounds, width, height, insets);
     if (viewport) setViewport(viewport);
   }, [getNodes, setViewport, store]);
 

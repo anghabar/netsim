@@ -19,6 +19,9 @@ const MAX_ZOOM = 1.15;
 
 export const showsMiniMap = (canvasWidth: number): boolean => canvasWidth >= MINIMAP_MIN_CANVAS_WIDTH;
 
+/** The room the zoom buttons take at the left edge of the map on a phone. */
+export const PHONE_CONTROLS_WIDTH = 60;
+
 export interface Box {
   x: number;
   y: number;
@@ -55,6 +58,7 @@ export function viewportInArea(
   canvasHeight: number,
   insets: Insets = { left: 0, right: 0 },
   miniMap = true,
+  phoneMinZoom = PHONE_MIN_ZOOM,
 ): { x: number; y: number; zoom: number } | null {
   if (!(bounds.width > 0) || !(bounds.height > 0) || !(canvasWidth > 0) || !(canvasHeight > 0)) return null;
   // Panels that leave almost nothing (a phone) are ignored: the learner closes them to see the map.
@@ -79,7 +83,7 @@ export function viewportInArea(
   const { width, height, zoom: fitted } = chosen;
   if (height <= 0) return null;
   // A phone keeps the cards large; the learner pans to the rest of the topology.
-  const zoom = canvasWidth < MINIMAP_MIN_CANVAS_WIDTH ? Math.max(fitted, PHONE_MIN_ZOOM) : fitted;
+  const zoom = canvasWidth < MINIMAP_MIN_CANVAS_WIDTH ? Math.max(fitted, phoneMinZoom) : fitted;
   return {
     x: free.left + (width - bounds.width * zoom) / 2 - bounds.x * zoom,
     y: top + (height - bounds.height * zoom) / 2 - bounds.y * zoom,
