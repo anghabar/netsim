@@ -75,6 +75,11 @@ export function buildGuidedLabTopology(
     if (init.gateway !== undefined) found.device.defaultGateway = init.gateway;
     if (init.mode !== undefined) found.port.config.mode = init.mode;
     if (init.allowedVlans !== undefined) found.port.config.allowedVlans = [...init.allowedVlans];
+    if (init.enabled !== undefined) {
+      found.port.config.enabled = init.enabled;
+      if (!init.enabled) found.port.status = 'down';
+      else if (found.port.connectedCableId) found.port.status = 'up';
+    }
   }
   for (const init of lab.setup.vlans ?? []) {
     const device = byName.get(init.device);

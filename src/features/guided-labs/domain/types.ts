@@ -33,6 +33,8 @@ export interface LabPortInit {
   mode?: 'access' | 'trunk';
   /** VLANs a trunk port carries besides its native VLAN. */
   allowedVlans?: number[];
+  /** When false, the port starts administratively shut. Default true. */
+  enabled?: boolean;
 }
 
 /** VLANs that already exist on a switch when the lab starts. */
