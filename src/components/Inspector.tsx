@@ -1,3 +1,4 @@
+import { isPlainKey } from '../utils/plainKey';
 import { deleteCables, deleteDevice } from '../store/undoableDelete';
 import { useEscapeClose } from '../hooks/useEscapeClose';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
@@ -302,6 +303,19 @@ export function Inspector() {
   const left = consoleOpen ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
 
   const close = useCallback(() => { setClosed(true); setAsked(false); }, []);
+  const open = useCallback(() => { takeFocus.current = true; setClosed(false); setAsked(true); }, []);
+  // The key I does what the "Open Inspector" button does, which is far down the Tab order.
+  const offered = !!dev && !noRoom && !shown;
+  useEffect(() => {
+    if (!offered) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isPlainKey(event, 'i') || document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      open();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [offered, open]);
   useEscapeClose('inspector', shown, close);
 
   useEffect(() => {
@@ -325,7 +339,8 @@ export function Inspector() {
     const bottom = `calc(${lift}px + var(--dock-h, 0px))`;
     return createPortal(
       <button
-        onClick={() => { takeFocus.current = true; setClosed(false); setAsked(true); }}
+        onClick={open}
+        aria-keyshortcuts="I"
         style={{ right, bottom }}
         data-map-float
         className="btn btn-go fixed z-[1000]"

@@ -5,6 +5,8 @@ const enter = ['system-view', 'vlan batch 10', 'interface vlanif10', 'ip address
 const groupOf = (built: ReturnType<typeof buildLab>, hostname: string) =>
   built.devices.find((d) => d.hostname === hostname)?.vlanifs?.find((v) => v.id === 'vlanif10')?.vrrp?.[0];
 
+// The form is the one in Huawei's S5700 Configuration Guide (Reliability), "Example for Configuring
+// a VRRP Group in Active/Standby Mode": vrrp vrid 1 virtual-ip, priority and preempt-mode timer delay.
 describe('the VRRP command', () => {
   const lab = readLab('vrrp-gateway');
 

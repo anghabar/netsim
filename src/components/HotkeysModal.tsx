@@ -15,7 +15,7 @@ export interface HotkeyGroup {
   }[];
 }
 
-/** Every shortcut listed here is handled in the code (Hotkeys.tsx, Console.tsx, Modal.tsx). */
+/** Every shortcut listed here is handled in the code (Hotkeys.tsx, Console.tsx, Inspector.tsx, Modal.tsx). */
 export const hotkeyGroups: HotkeyGroup[] = [
   {
     title: 'General',
@@ -38,6 +38,7 @@ export const hotkeyGroups: HotkeyGroup[] = [
     title: 'Devices',
     shortcuts: [
       { keys: ['Double-click'], description: 'Open the console of a device' },
+      { keys: ['I'], description: 'Open the inspector of the selected device (not while typing)' },
       { keys: ['Click a port'], description: 'Click a port, then a port on the other device, to join them' },
       { keys: ['Drag from a port'], description: 'Drag from one port to another to add a cable' },
     ],

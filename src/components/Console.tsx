@@ -7,6 +7,8 @@ import { UiIcon } from './UI/Icon';
 import { consoleWidth } from '../utils/consoleWidth';
 import { cn } from '../utils/cn';
 import { enterTakesSuggestion, recallHistory } from '../utils/consoleKeys';
+import { pickedIndex, type PickedLine } from '../utils/consoleLine';
+import { useMediaQuery } from '../hooks/useResponsive';
 
 // Syntax highlighting for CLI output
 function highlightSyntax(text: string): React.ReactNode {
@@ -127,6 +129,18 @@ export default function Console() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const tabStripRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Without a pointer that hovers, a line is picked first and one button copies it.
+  const noHover = useMediaQuery('(hover: none)');
+  const [pickedLine, setPickedLine] = useState<PickedLine | null>(null);
+  const copyRef = useRef<HTMLButtonElement>(null);
+  // Picked with the keyboard: the focus moves on to the button.
+  const focusCopy = useRef(false);
+
+  useEffect(() => {
+    if (!focusCopy.current) return;
+    focusCopy.current = false;
+    copyRef.current?.focus();
+  }, [pickedLine]);
 
   const activeDevice = devices.find(d => d.id === activeConsoleId);
 
@@ -277,7 +291,21 @@ export default function Console() {
     }
   };
 
+  const selected = noHover ? pickedIndex(pickedLine, activeConsoleId, activeDevice?.consoleLogs ?? []) : null;
+
+  const copyLine = (index: number, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(index);
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
+  const toggleLine = (index: number, text: string) => {
+    if (!activeConsoleId) return;
+    setPickedLine(selected === index ? null : { device: activeConsoleId, index, text });
+  };
+
   const clearLogs = () => {
+    setPickedLine(null);
     if (activeConsoleId) {
       clearConsoleLogs(activeConsoleId);
     }
@@ -366,6 +394,19 @@ export default function Console() {
               </span>
             </div>
             <div className="ml-auto flex items-center">
+              {noHover && (
+                // Hidden rather than removed: the header keeps its height when a line is picked.
+                <button
+                  ref={copyRef}
+                  type="button"
+                  onClick={() => { if (selected !== null) copyLine(selected, activeDevice.consoleLogs[selected]); }}
+                  className={cn('btn-icon !min-h-[44px] !min-w-[44px] border border-straw text-straw', selected === null && 'invisible')}
+                  title="Copy the selected line"
+                  aria-label="Copy the selected line"
+                >
+                  <UiIcon name={selected !== null && copiedIndex === selected ? 'check' : 'copy'} />
+                </button>
+              )}
               <button type="button" onClick={clearLogs} className="btn-icon" title="Clear session" aria-label="Clear session">
                 <UiIcon name="trash" />
               </button>
@@ -403,19 +444,35 @@ export default function Console() {
 
               {activeDevice.consoleLogs.map((log, i) => (
                 <div key={i} className="group relative">
-                  <button
-                    type="button"
-                    aria-label="Copy this output"
-                    onClick={() => {
-                      navigator.clipboard.writeText(log);
-                      setCopiedIndex(i);
-                      setTimeout(() => setCopiedIndex(null), 2000);
-                    }}
-                    className="absolute right-0 top-0 flex items-center justify-center bg-screen-raised p-1.5 text-screen-fg opacity-0 pointer-events-none max-md:h-11 max-md:w-11 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+                  {!noHover && (
+                    <button
+                      type="button"
+                      aria-label="Copy this output"
+                      onClick={() => copyLine(i, log)}
+                      className="absolute right-0 top-0 flex items-center justify-center bg-screen-raised p-1.5 text-screen-fg opacity-0 pointer-events-none max-md:h-11 max-md:w-11 focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                    >
+                      <UiIcon name={copiedIndex === i ? 'check' : 'copy'} />
+                    </button>
+                  )}
+                  <div
+                    {...(noHover && {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-pressed': selected === i,
+                      onClick: () => toggleLine(i, log),
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        focusCopy.current = selected !== i;
+                        toggleLine(i, log);
+                      },
+                    })}
+                    className={cn(
+                      'border-l py-0.5 pl-2',
+                      log.toLowerCase().includes('error') ? 'border-red' : 'border-transparent',
+                      selected === i && 'bg-screen-raised outline outline-1 outline-straw',
+                    )}
                   >
-                    <UiIcon name={copiedIndex === i ? 'check' : 'copy'} />
-                  </button>
-                  <div className={cn('border-l py-0.5 pl-2', log.toLowerCase().includes('error') ? 'border-red' : 'border-transparent')}>
                     {highlightSyntax(log)}
                   </div>
                 </div>
