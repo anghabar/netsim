@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react';
+import { useEffect, useState, type DragEvent } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,7 +15,7 @@ import {
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { SidebarQuickTab } from '../../features/sidebar/tabs';
 import { cn } from '../../utils/cn';
-import { isActivationKey, openCategory, SIDEBAR_FRAME, startsCollapsed } from '../../utils/sidebarRules';
+import { foldsToBottom, isActivationKey, openCategory, SIDEBAR_FRAME, SIDEBAR_FRAME_PHONE, startsCollapsed } from '../../utils/sidebarRules';
 import { Input } from './Input';
 import { FEW_COMMANDS_LABEL, hasFewCommands } from '../../utils/fewCommands';
 import type { SwitchModel } from '../../types/NetworkTypes';
@@ -180,6 +180,12 @@ const sfpModuleModels: readonly string[] = ['10G-SR', '10G-LR'];
 export default function Sidebar(props: SidebarProps) {
   const { sidebarTab, setSidebarTab, handleAddDevice } = props;
   const [isCollapsed, setIsCollapsed] = useState(() => startsCollapsed(window.innerWidth));
+  const [phone, setPhone] = useState(() => foldsToBottom(window.innerWidth));
+  useEffect(() => {
+    const onResize = () => setPhone(foldsToBottom(window.innerWidth));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [search, setSearch] = useState('');
   const [localView, setLocalView] = useState<SidebarView>('devices');
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({
@@ -218,8 +224,8 @@ export default function Sidebar(props: SidebarProps) {
 
   return (
     <aside className={cn(
-      `${SIDEBAR_FRAME} z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden`,
-      isCollapsed ? "w-20" : "w-80",
+      `${phone ? SIDEBAR_FRAME_PHONE : SIDEBAR_FRAME} z-50 transition-all duration-500 ease-premium flex flex-col overflow-hidden`,
+      phone ? (isCollapsed ? "h-16 w-full" : "h-[50vh] w-full") : (isCollapsed ? "w-20" : "w-80"),
       "glass-panel-dark border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[2rem]"
     )}>
 
@@ -227,6 +233,7 @@ export default function Sidebar(props: SidebarProps) {
       <div className="absolute top-0 left-0 right-0 h-32 bg-netsim-cyan/5 blur-[80px] pointer-events-none" />
 
       {/* Header / Brand */}
+      {!(phone && isCollapsed) && (
       <div className="p-6 pb-2 flex items-center justify-between relative">
         {!isCollapsed && (
           <div className="flex items-center gap-3 animate-fade-in-left">
@@ -253,6 +260,7 @@ export default function Sidebar(props: SidebarProps) {
           {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
       </div>
+      )}
 
       {/* Tab switch */}
       {!isCollapsed && (
@@ -300,9 +308,19 @@ export default function Sidebar(props: SidebarProps) {
       )}
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-6">
+      <div className={cn("flex-1 overflow-y-auto custom-scrollbar", phone && isCollapsed ? "p-1" : "p-4 space-y-6")}>
         {isCollapsed ? (
-          <div className="flex flex-col gap-6 items-center pt-10 animate-fade-in">
+          <div className={cn("flex items-center animate-fade-in", phone ? "flex-row gap-2 justify-center" : "flex-col gap-6 pt-10")}>
+            {phone && (
+              <button
+                type="button"
+                aria-label="Expand sidebar"
+                onClick={() => setIsCollapsed(false)}
+                className="p-2.5 rounded-2xl bg-white/[0.05] border border-white/10 text-netsim-cyan"
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
             <button
               type="button"
               title="Quick topologies"
@@ -413,6 +431,7 @@ export default function Sidebar(props: SidebarProps) {
       </div>
 
       {/* Tools Section */}
+      {!(phone && isCollapsed) && (
       <div className="p-4 bg-white/[0.02] border-t border-white/[0.05] space-y-2 relative">
         <div className="grid grid-cols-1 gap-1">
           <button type="button" onClick={() => openToolPanel('guided-labs')} aria-label="Labs: open guided labs" className="flex items-center gap-4 p-3.5 text-zinc-400 hover:text-white hover:bg-white/[0.05] rounded-2xl transition-all group overflow-hidden relative">
@@ -422,6 +441,7 @@ export default function Sidebar(props: SidebarProps) {
           </button>
         </div>
       </div>
+      )}
 
       {/* User Footer */}
       <div className="relative">

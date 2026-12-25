@@ -86,7 +86,7 @@ function Simulator() {
   }, [uiState.showMiniMap, topologyActions.devices.length]);
 
   return (
-    <div className="flex h-screen w-screen bg-transparent overflow-hidden text-white font-sans selection:bg-neon-blue/30">
+    <div className="flex flex-col-reverse md:flex-row h-screen w-screen bg-transparent overflow-hidden text-white font-sans selection:bg-neon-blue/30">
 
       {/* Floating Sidebar */}
       <Sidebar
@@ -102,7 +102,7 @@ function Simulator() {
       />
 
       {/* Main Content Area Wrapper */}
-      <main className="flex-1 relative flex flex-col bg-transparent overflow-clip ml-4 rounded-l-3xl shadow-2xl border-l border-white/5 backdrop-blur-sm">
+      <main className="flex-1 relative flex flex-col bg-transparent overflow-clip ml-0 w-full md:ml-4 md:w-auto rounded-l-3xl shadow-2xl border-l border-white/5 backdrop-blur-sm">
 
         {/* Control hub (floating, top centre) */}
         <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[4000] flex items-center gap-2 glass-panel bg-black/45 border-white/[0.1] p-1.5 rounded-[1.6rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-3xl animate-fade-in-down ring-1 ring-white/10">
