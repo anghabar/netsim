@@ -141,6 +141,18 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     'return-route': [null, null, on('R2', [sys, 'ip route-static 192.0.2.0 24 198.51.100.1'])],
     'verify': [null],
   },
+  'troubleshoot-trunk-missing-vlan': {
+    'carry-vlan-10': [null, on('SW1', [sys, 'interface GE0/0/24', 'port trunk allow-pass vlan 10'])],
+    'verify': [null],
+  },
+  'troubleshoot-wrong-gateway': {
+    'fix-gateway': [on('PC1', ['ip show']), on('PC1', ['ip gateway 192.0.2.1'])],
+    'verify': [null],
+  },
+  'troubleshoot-duplicate-address': {
+    'free-address': [on('PC1', ['ip show']), on('PC2', ['ip set 192.0.2.12 24'])],
+    'verify': [null],
+  },
   'same-subnet-hosts': {
     'same-network': [null, null, on('PC2', ['ip set 192.0.2.12 24'])],
     'other-network': [null, on('PC3', ['ip set 198.51.100.13 24'])],

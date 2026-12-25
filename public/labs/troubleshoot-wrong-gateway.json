@@ -1,0 +1,56 @@
+{
+  "formatVersion": 1,
+  "id": "troubleshoot-wrong-gateway",
+  "title": "Troubleshooting: wrong gateway on a PC",
+  "level": "beginner",
+  "minutes": 15,
+  "summary": "A workstation can reach its own network but not the server. Its default gateway is wrong. Find it and set the right one.",
+  "objectives": [
+    "Read the default gateway of a host",
+    "Explain why a wrong gateway stops a host from reaching another network",
+    "Set the gateway to the router address of the local network"
+  ],
+  "setup": {
+    "devices": [
+      { "name": "R1", "model": "Huawei-AR617" },
+      { "name": "PC1", "model": "PC" },
+      { "name": "SRV", "model": "PC" }
+    ],
+    "links": [
+      { "from": "PC1:eth0", "to": "R1:GE0/0/0" },
+      { "from": "R1:GE0/0/1", "to": "SRV:eth0" }
+    ],
+    "ports": [
+      { "device": "R1", "port": "GE0/0/0", "ip": "192.0.2.1", "prefix": 24 },
+      { "device": "R1", "port": "GE0/0/1", "ip": "203.0.113.1", "prefix": 24 },
+      { "device": "PC1", "port": "eth0", "ip": "192.0.2.11", "prefix": 24, "gateway": "192.0.2.254" },
+      { "device": "SRV", "port": "eth0", "ip": "203.0.113.10", "prefix": 24, "gateway": "203.0.113.1" }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "fix-gateway",
+      "title": "Set the right gateway on PC1",
+      "description": "PC1 has the address 192.0.2.11/24. It cannot reach the server 203.0.113.10. The router address on PC1's network is 192.0.2.1, but PC1 uses another gateway. Set the right gateway on PC1.",
+      "hints": [
+        "Use ip show on PC1 to read its default gateway. Compare it with the router address 192.0.2.1.",
+        "Example on PC1: ip gateway 192.0.2.1"
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "PC1", "address": "192.0.2.1", "label": "PC1 reaches its gateway (192.0.2.1)" },
+        { "type": "ip-reachable", "from": "PC1", "address": "203.0.113.10", "label": "PC1 reaches the server (203.0.113.10)" }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Check the reply path",
+      "description": "The server must be able to answer PC1.",
+      "hints": [
+        "If the server cannot answer, check that PC1 still uses 192.0.2.1 as its gateway."
+      ],
+      "criteria": [
+        { "type": "ip-reachable", "from": "SRV", "address": "192.0.2.11", "label": "The server reaches PC1 (192.0.2.11)" }
+      ]
+    }
+  ]
+}
