@@ -38,6 +38,8 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `ip route` — Configure static route (IOS syntax) Vendor: cisco. Labs: cli-static-and-default.
 - `ip route` — Configure static route (Aruba CX syntax) Vendor: aruba.
 - `ip route-static` — Configure static route Labs: backup-static-route, default-route, fix-the-broken-network, static-routes, troubleshoot-missing-return-route.
+- `ipv6 route` — Configure an IPv6 static route Labs: ipv6-static-route.
+- `ipv6 unicast-routing` — Enable IPv6 forwarding on the router Labs: ipv6-static-route.
 - `network` — Configure OSPF network (Aruba CX) Vendor: aruba.
 - `no ip route` — Remove static route (Aruba CX syntax) Vendor: aruba.
 - `no vlan` — Delete a VLAN Vendor: cisco.
@@ -63,6 +65,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `ip access-group` — Apply an access list to an interface Vendor: cisco. Labs: cli-access-list.
 - `ip address` — Configure IP address on interface Labs: cli-first-config, cli-routing-between-vlans, inter-vlan-routing, switch-management-address.
 - `ip nat interface` — Mark the current interface as NAT inside or outside Vendor: cisco. Labs: nat-pat-small-office.
+- `ipv6 enable` — Enable IPv6 on an interface without a global address
 - `lacp mode` — Configure LACP mode on Eth-Trunk Labs: link-aggregation.
 - `port default vlan` — Set default VLAN for port Labs: cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, troubleshoot-access-port-vlan, vlans-and-trunks.
 - `port link-type` — Configure port link type Labs: cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, vlans-and-trunks.
@@ -71,6 +74,9 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `portfast` — Configure PortFast on port Labs: edge-port-protection.
 - `shutdown` — Disable interface Labs: cli-first-config, cli-routing-between-vlans.
 - `switchport trunk allowed vlan` — Set the VLANs a trunk carries Vendor: cisco. Labs: cli-vlans-trunk.
+
+## bridge-domain
+
 - `vxlan vni` — Map Bridge Domain to VXLAN VNI
 
 ## vlan-view
@@ -115,7 +121,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `banner` — Prints a confirmation. The banner is not stored.
 - `clear ip nat translation` — Remove dynamic NAT translations Vendor: cisco.
 - `commit` — Commit candidate configuration to running configuration Vendor: yunshan.
-- `copy running-config startup-config` — Copy running configuration to startup (Cisco) Vendor: cisco.
+- `copy running-config startup-config` — Prints a confirmation and raises a version counter. It does not keep a startup copy. Vendor: cisco.
 - `dhclient` — Request an IP address from a DHCP server Labs: dhcp-basics.
 - `diagnose` — Run consistency checks on the whole topology
 - `display acl` — Display ACL rules Vendor: huawei. Also: dis acl.
@@ -129,26 +135,23 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `display ip pool` — Show DHCP pools and leases
 - `display ip routing-table` — Display IP routing table Vendor: huawei. Also: dis ip routing-table, dis ip route. Labs: backup-static-route.
 - `display lldp neighbor brief` — Prints the LLDP neighbour table. The table is not filled from the cables, so it stays empty. Vendor: huawei. Also: dis lldp nei bri, dis lldp neighbor brief.
-- `display loopback-detect` — Display loopback detection status Vendor: huawei. Also: dis loopback-detect.
+- `display loopback-detect` — Prints loopback detection status. No console command turns loopback detection on, so the table stays empty. Vendor: huawei. Also: dis loopback-detect.
 - `display mac-address` — Display MAC address entries Also: dis mac-address, show mac-address-table, show mac address-table.
 - `display ospf lsdb` — Display OSPF Link State Database Vendor: huawei. Also: dis ospf lsdb.
-- `display qos` — Display QoS configuration Also: dis qos, show qos.
+- `display qos` — Prints QoS configuration. No console command sets QoS, so the table stays empty. Also: dis qos, show qos.
 - `display snetconf server status` — Display NETCONF server status
 - `display stp` — Display STP information Vendor: huawei. Also: dis stp.
 - `display this` — Display configuration in current view Vendor: yunshan.
 - `display vlan` — Display VLAN information Vendor: huawei. Also: dis vlan.
-- `enable` — Enter privileged mode
+- `enable` — Accepted on Cisco devices. The simulator has no privilege levels, so it changes nothing.
 - `ip` — Configure IP address on PC Labs: same-subnet-hosts, troubleshoot-wrong-prefix.
-- `ipv6 address` — Configure an IPv6 address on an interface Labs: ipv6-static-route.
-- `ipv6 enable` — Enable IPv6 on an interface without a global address
+- `ipv6 address` — Configure an IPv6 address on a router interface or on a PC Labs: ipv6-static-route.
 - `ipv6 gateway` — Set the IPv6 gateway of a PC Labs: ipv6-static-route.
-- `ipv6 route` — Configure an IPv6 static route Labs: ipv6-static-route.
-- `ipv6 unicast-routing` — Enable IPv6 forwarding on the router Labs: ipv6-static-route.
 - `motd` — Prints a confirmation. The message is not stored.
 - `ping` — Send ICMP echo requests to test connectivity Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, troubleshoot-missing-return-route.
 - `reset saved-configuration` — Prints a warning and changes nothing.
 - `return` — Return to user view Also: quit, q, exit. Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, link-aggregation, nat-pat-small-office.
-- `route` — Display kernel routing table
+- `route -n` — Display kernel routing table
 - `save` — Prints that the configuration was saved. It does not keep a startup copy.
 - `show access-lists` — Show the extended access lists Vendor: cisco.
 - `show ip interface brief` — Display interface IP address and status Vendor: cisco. Also: show ip int br, show ip int brief. Labs: cli-first-config.

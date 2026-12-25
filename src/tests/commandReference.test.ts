@@ -30,6 +30,17 @@ describe('command reference', () => {
     expect(page).toContain('`motd` — Prints a confirmation. The message is not stored.');
     expect(page).toContain('Sessions stay Idle');
     expect(page).toContain('it stays empty');
+    expect(page).toContain('`enable` — Accepted on Cisco devices. The simulator has no privilege levels, so it changes nothing.');
+    expect(page).toContain(
+      '`copy running-config startup-config` — Prints a confirmation and raises a version counter. It does not keep a startup copy.',
+    );
+    expect(page).toContain('`route -n` — Display kernel routing table');
+    expect(page).toContain('## bridge-domain');
+    expect(page).toContain('`vxlan vni` — Map Bridge Domain to VXLAN VNI');
+    expect(page).toContain('No console command turns loopback detection on');
+    expect(page).toContain('No console command sets QoS');
+    expect(page).toMatch(/## system-view[\s\S]*`ipv6 unicast-routing`/);
+    expect(page).toMatch(/## interface-view[\s\S]*`ipv6 enable`/);
   });
 
   it('names the labs whose hints use a command', () => {

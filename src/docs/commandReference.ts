@@ -20,6 +20,7 @@ const MODE_ORDER = [
   'user-view',
   'system-view',
   'interface-view',
+  'bridge-domain',
   'vlan-view',
   'pool-view',
   'bgp-view',
@@ -31,6 +32,7 @@ const MODE_ORDER = [
 const TYPED_NAME: Record<string, string> = {
   'display-bgp': 'display bgp',
   'vxlan-vni': 'vxlan vni',
+  route: 'route -n',
   'ospf process': 'ospf',
   'ios router ospf': 'router ospf',
   'ios ospf router-id': 'router-id',
@@ -91,6 +93,12 @@ const NO_EFFECT: Record<string, string> = {
   'display lldp neighbor brief':
     'Prints the LLDP neighbour table. The table is not filled from the cables, so it stays empty.',
   'display-bgp': 'Prints BGP peers and the BGP routing table. Sessions stay Idle, and no BGP route is learned.',
+  enable: 'Accepted on Cisco devices. The simulator has no privilege levels, so it changes nothing.',
+  'copy running-config startup-config':
+    'Prints a confirmation and raises a version counter. It does not keep a startup copy.',
+  'display loopback-detect':
+    'Prints loopback detection status. No console command turns loopback detection on, so the table stays empty.',
+  'display qos': 'Prints QoS configuration. No console command sets QoS, so the table stays empty.',
 };
 
 export interface LabHints {
@@ -103,6 +111,9 @@ export function typedName(command: ICommand): string {
 }
 
 export function modesOf(command: ICommand): string[] {
+  if (command.name === 'vxlan-vni') return ['bridge-domain'];
+  if (command.name === 'ipv6 enable') return ['interface-view'];
+  if (command.name === 'ipv6 route' || command.name === 'ipv6 unicast-routing') return ['system-view'];
   if (!command.requiredView || command.requiredView.length === 0) return ['any view'];
   return [...command.requiredView];
 }
@@ -212,7 +223,11 @@ export function labsUsing(command: ICommand, labs: readonly LabHints[]): string[
 function lineFor(command: ICommand, labs: readonly LabHints[]): string {
   const typed = typedName(command);
   const effect = NO_EFFECT[command.name];
-  const description = effect ?? command.description;
+  const description =
+    effect ??
+    (command.name === 'ipv6 address'
+      ? 'Configure an IPv6 address on a router interface or on a PC'
+      : command.description);
   const vendor = command.vendor ? ` Vendor: ${command.vendor}.` : '';
   const used = labsUsing(command, labs);
   const labText = used.length > 0 ? ` Labs: ${used.join(', ')}.` : '';
