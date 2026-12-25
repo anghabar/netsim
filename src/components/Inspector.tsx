@@ -521,6 +521,7 @@ export function Inspector() {
                   checked={form.enabled}
                   onChange={checked => setForm(f => ({ ...f, enabled: checked }))}
                   variant="cyan"
+                  aria-label="Admin Status"
                 />
               </div>
 
@@ -531,14 +532,14 @@ export function Inspector() {
                     <ShieldCheck size={16} className={form.portSecurityEnabled ? "text-emerald-500" : "text-zinc-600"} />
                     <span className="text-[11px] font-black text-white uppercase tracking-widest">Port Security</span>
                   </div>
-                  <Toggle checked={form.portSecurityEnabled} onChange={c => setForm(f => ({ ...f, portSecurityEnabled: c }))} size="sm" />
+                  <Toggle checked={form.portSecurityEnabled} onChange={c => setForm(f => ({ ...f, portSecurityEnabled: c }))} size="sm" aria-label="Port Security" />
                 </div>
 
                 {form.portSecurityEnabled && (
                   <div className="space-y-4 pt-2 animate-scale-in">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold text-zinc-400">Apply MAC Sticky</span>
-                      <Toggle checked={form.sticky} onChange={c => setForm(f => ({ ...f, sticky: c }))} size="sm" variant="purple" />
+                      <Toggle checked={form.sticky} onChange={c => setForm(f => ({ ...f, sticky: c }))} size="sm" variant="purple" aria-label="Apply MAC Sticky" />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <Input label="Max MACs" type="number" value={form.maxMacs} onChange={(e: any) => setForm((f: any) => ({ ...f, maxMacs: parseInt(e.target.value) || 1 }))} size="sm" />
