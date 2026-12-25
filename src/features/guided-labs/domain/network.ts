@@ -204,11 +204,11 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
       while (queue.length > 0) {
         const sw = queue.shift() as NetworkDevice;
         for (const swPort of sw.ports) {
-          if (!carries(sw, swPort, vlan, isUp) || isBlocked(sw, swPort)) continue;
+          if (!carriesVlan(sw, swPort, vlan, isUp) || isBlocked(sw, swPort)) continue;
           const far = peerOf.get(key(sw, swPort));
           if (!far || !isUp(far.port)) continue;
           if (far.device.id === to.id && far.port.id === port.id) return sendsTagged(swPort, vlan);
-          if (isSwitch(far.device) && carries(far.device, far.port, vlan, isUp) && !isBlocked(far.device, far.port) && !visited.has(far.device.id)) {
+          if (isSwitch(far.device) && carriesVlan(far.device, far.port, vlan, isUp) && !isBlocked(far.device, far.port) && !visited.has(far.device.id)) {
             visited.add(far.device.id);
             queue.push(far.device);
           }
