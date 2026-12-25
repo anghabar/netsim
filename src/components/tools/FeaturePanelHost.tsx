@@ -1,4 +1,5 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useCallback, useEffect, useRef } from 'react';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { listFeatureUi } from '../../features/featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { panelSide } from '../../utils/panelSide';
@@ -12,21 +13,16 @@ export function FeaturePanelHost() {
   const feature = listFeatureUi().find((entry) => entry.id === activeToolPanel);
 
   const shown = feature !== undefined;
-  // Escape closes the panel, unless a dialog, a menu or a filled search box has it first.
+  // Escape closes the panel and gives the focus back to what opened it.
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!shown) return undefined;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (document.querySelector('[aria-modal="true"], [role="menu"]')) return;
-      const target = event.target;
-      if (target instanceof HTMLInputElement && target.type === 'search' && target.value !== '') return;
-      closeToolPanel();
-      if (opener?.isConnected) opener.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [shown, closeToolPanel]);
+    if (shown) opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }, [shown]);
+  const close = useCallback(() => {
+    closeToolPanel();
+    if (opener.current?.isConnected) opener.current.focus();
+  }, [closeToolPanel]);
+  useEscapeClose('panel', shown, close);
 
   if (!feature) return null;
   const Panel = feature.Panel;

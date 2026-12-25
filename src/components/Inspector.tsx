@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -287,6 +288,9 @@ export function Inspector() {
   const shown = !!dev && !noRoom && !closed && !waits;
   const left = consoleOpen ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
 
+  const close = useCallback(() => { setClosed(true); setAsked(false); }, []);
+  useEscapeClose('inspector', shown, close);
+
   useEffect(() => {
     useInspectorBox.setState({
       box: shown ? { x: left, y: box.top, width: box.width, height: box.maxHeight } : null,
@@ -304,6 +308,7 @@ export function Inspector() {
       <button
         onClick={() => { setClosed(false); setAsked(true); }}
         style={{ right, bottom }}
+        data-map-float
         className="btn btn-go fixed z-[1000]"
       >
         <Settings2 size={16} />
@@ -353,7 +358,7 @@ export function Inspector() {
               <ChevronRight size={16} />
             </button>
           </Tooltip>
-          <button onClick={(e) => { e.stopPropagation(); setClosed(true); setAsked(false); }} aria-label="Close inspector" className="btn-icon">
+          <button onClick={(e) => { e.stopPropagation(); close(); }} aria-label="Close inspector" className="btn-icon">
             <X size={16} />
           </button>
         </div>

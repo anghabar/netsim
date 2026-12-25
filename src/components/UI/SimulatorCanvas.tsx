@@ -3,6 +3,7 @@ import { SettleZoom } from '../canvasZoom';
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
 import { PhoneWholeMap } from './PhoneWholeMap';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { markMapMoved, requestMapFit, setMapDragging } from '../../utils/mapView';
 import { rendersOnlyVisible } from '../../utils/topology/replaced';
 import { EmptyCanvasHint } from './EmptyCanvasHint';
@@ -63,10 +64,15 @@ export default function SimulatorCanvas({
     showOnboarding, completeOnboarding, skipOnboarding,
     handleAddDevice, onNodeDoubleClick
 }: SimulatorCanvasProps) {
-    const { openConsoleIds, addCable, removeCable, devices: storeDevices } = useNetworkStore();
+    const { openConsoleIds, activeConsoleId, closeConsole, addCable, removeCable, devices: storeDevices } = useNetworkStore();
     // Removed automation/replay/flashcards state
 
     const hasOpenConsoles = openConsoleIds.length > 0;
+    const closeActiveConsole = useCallback(() => {
+        const id = activeConsoleId ?? openConsoleIds[openConsoleIds.length - 1];
+        if (id) closeConsole(id);
+    }, [activeConsoleId, openConsoleIds, closeConsole]);
+    useEscapeClose('console', hasOpenConsoles, closeActiveConsole);
     const deviceIds = devices.map((d: { id: string }) => d.id).join(' ');
     const gestureStart = useRef<{ x: number; y: number; zoom: number } | null>(null);
     const [reactFlowInstance, setReactFlowInstance] = useState<any>(null); // Store instance for project()
@@ -231,6 +237,7 @@ export default function SimulatorCanvas({
             {hasOpenConsoles && (
                 <div
                     data-map-panel
+                    data-console
                     className={cn(
                         'absolute right-0 top-20 bottom-0 z-[1100] animate-fade-in-right',
                         'w-full max-w-full md:w-[600px]',

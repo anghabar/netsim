@@ -237,7 +237,12 @@ export default function Console() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Tab' || e.key === 'ArrowRight') {
+    // Escape hides the suggestions first; the next one closes the console.
+    if (e.key === 'Escape' && showDropdown) {
+      e.preventDefault();
+      setDismissed(true);
+      setPicked(false);
+    } else if (e.key === 'Tab' || e.key === 'ArrowRight') {
       if (ghostSuggestion) {
         e.preventDefault();
         setInput(input + ghostSuggestion);
