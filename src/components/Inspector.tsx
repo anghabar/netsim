@@ -1,3 +1,4 @@
+import { coveredRight } from '../utils/panelSide';
 import { isPlainKey } from '../utils/plainKey';
 import { deleteCables, deleteDevice } from '../store/undoableDelete';
 import { useEscapeClose } from '../hooks/useEscapeClose';
@@ -37,6 +38,9 @@ import { withLineState } from '../utils/linkState';
 
 // Room for a piece of the map beside the window when it opens by itself.
 const MAP_ROOM = 336;
+
+/** The room the "Open Inspector" button needs. */
+const OFFER_WIDTH = 200;
 
 /**
  * Inspector Panel - Pure Tailwind implementation.
@@ -300,7 +304,12 @@ export function Inspector() {
   // By itself it opens only outside labs, and only where it does not cover the sidebar.
   const waits = !selectedPort && !asked && (quiet || labKey !== null || (consoleOpen && room < MAP_ROOM));
   const shown = !!dev && !noRoom && !closed && !waits;
-  const left = consoleOpen ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room)) : box.left;
+  // A tool panel, such as the guided labs, lies over whatever is under its side of the screen.
+  const panelOpen = useNetworkStore(state => state.activeToolPanel !== null);
+  const covered = coveredRight(panelOpen, consoleOpen ? 1 : 0, viewport.width);
+  const left = consoleOpen
+    ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, room))
+    : covered ? Math.max(INSPECTOR_MARGIN, Math.min(box.left, viewport.width - covered - box.width - 12)) : box.left;
 
   const close = useCallback(() => { setClosed(true); setAsked(false); }, []);
   const open = useCallback(() => { takeFocus.current = true; setClosed(false); setAsked(true); }, []);
@@ -334,7 +343,9 @@ export function Inspector() {
   const layer = document.getElementById(FLOATING_LAYER_ID) ?? document.body;
   if (!shown) {
     // Beside the console, or above the minimap.
-    const right = consoleOpen ? consoleSize + 16 : 24;
+    const right = consoleOpen ? consoleSize + 16 : covered + 24;
+    // A panel as wide as the screen leaves no place for the button.
+    if (viewport.width - right < OFFER_WIDTH) return null;
     const lift = !consoleOpen && showsMiniMap(viewport.width) ? 200 : 24;
     const bottom = `calc(${lift}px + var(--dock-h, 0px))`;
     return createPortal(

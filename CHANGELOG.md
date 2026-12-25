@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- With the guided labs or another panel open on the right, "Open Inspector" and its window stay beside the panel instead of under it.
 - A broken file or share link says what is wrong with it.
 - The switches of the inspector have names for screen readers.
 - Devices and cables show the keyboard focus, and Escape closes the tools menu, the panels, the inspector and the console, one per press.
