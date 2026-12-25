@@ -268,7 +268,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
         })}
 
         {query.trim() !== '' && visibleListings.length === 0 && (
-          <p role="status" className="text-dim">No lab matches that search.</p>
+          <p role="status" className="text-dim">No guided lab matches that search.</p>
         )}
 
         {ALL_LABS.length > 0 && (
