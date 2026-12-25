@@ -9,6 +9,7 @@ import type { GuidedLab } from '../../../features/guided-labs/domain/types';
 import type { NetworkCable, NetworkDevice } from '../../../types/NetworkTypes';
 
 export const LAB_FILE_IDS = [
+  'two-pcs-one-switch',
   'vlans-and-trunks',
   'spanning-tree-root',
   'ospf-single-area',
@@ -80,6 +81,36 @@ export function buildLab(lab: GuidedLab): Built {
     device.macAddress = `50:50:00:00:00:${String(index + 16).padStart(2, '0')}`;
   });
   return built.value;
+}
+
+
+/** Joins two free ports the way the canvas does. */
+export function cablePorts(built: Built, aHost: string, aPort: string, bHost: string, bPort: string): void {
+  const a = built.devices.find((device) => device.hostname === aHost);
+  const b = built.devices.find((device) => device.hostname === bHost);
+  if (!a || !b) throw new Error(`missing device ${aHost} or ${bHost}`);
+  const pa = a.ports.find((port) => port.name === aPort);
+  const pb = b.ports.find((port) => port.name === bPort);
+  if (!pa || !pb) throw new Error(`missing port ${aHost}:${aPort} or ${bHost}:${bPort}`);
+  const link = {
+    id: `cable-${aHost}-${bHost}`,
+    type: 'copper' as const,
+    sourceDeviceId: a.id,
+    sourcePortId: pa.id,
+    targetDeviceId: b.id,
+    targetPortId: pb.id,
+  };
+  built.cables.push(link);
+  pa.status = 'up';
+  pa.connectedCableId = link.id;
+  pb.status = 'up';
+  pb.connectedCableId = link.id;
+}
+
+/** Cables the first lab, which starts with no links so the learner joins the ports. */
+export function cableTwoPcsOneSwitch(built: Built): void {
+  cablePorts(built, 'PC1', 'eth0', 'SW1', 'GE0/0/1');
+  cablePorts(built, 'PC2', 'eth0', 'SW1', 'GE0/0/2');
 }
 
 /** Types commands into the console of one device, as a learner would. */
@@ -185,6 +216,10 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   ],
   'troubleshoot-missing-return-route': [
     ['R2', ['system-view', 'ip route-static 192.0.2.0 24 198.51.100.1', 'return']],
+  ],
+  'two-pcs-one-switch': [
+    ['PC1', ['ip set 192.0.2.11 24']],
+    ['PC2', ['ip set 192.0.2.12 24']],
   ],
   'same-subnet-hosts': [
     ['PC2', ['ip set 192.0.2.12 24']],

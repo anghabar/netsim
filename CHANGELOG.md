@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.1] - 2026-12-25
 
+### Added
+
+- **Two PCs and a switch.** A first guided lab for somebody who has never used a switch: cable two PCs, give each one an address, ping, and look at the MAC address table. It is first in the lab list.
+
 ### Fixed
 
 - **The colours of the interface are back.** Theme colours were not built into the app, so the active tab showed black text on a dark background.

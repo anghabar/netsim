@@ -24,6 +24,12 @@ const gi1 = 'interface GigabitEthernet0/0/1';
 const VRP_PORT = [sys, 'interface GE0/0/1'];
 
 const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
+  'two-pcs-one-switch': {
+    'cable-the-pcs': [null, null, null],
+    'give-addresses': [null, null, on('PC1', ['ip set 192.0.2.11 24'])],
+    'ping-each-other': [null, null, on('PC1', ['ping 192.0.2.12'])],
+    'see-the-mac-table': [null, null, on('SW1', ['display mac-address'])],
+  },
   'vlans-and-trunks': {
     'create-vlans': [null, null, on('SW1', [sys, 'vlan batch 10 20'])],
     'assign-access-ports': [null, null, on('SW1', [...VRP_PORT, 'port link-type access', 'port default vlan 10'], [sys, 'vlan batch 10 20', 'return'])],

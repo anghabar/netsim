@@ -18,7 +18,7 @@ import { SHARE_LIMITS } from '../../../features/share-link/domain/shareLink';
 import { deviceFactory } from '../../../store/slices/createTopologySlice';
 import type { Lab } from '../../../types/NetworkTypes';
 import { buildLabTopology } from '../../../utils/labTopologyBuilder';
-import { buildLab, LAB_FILE_IDS, readLab, solve, typeCommands } from '../guided-labs/fixtures';
+import { buildLab, cableTwoPcsOneSwitch, LAB_FILE_IDS, readLab, solve, typeCommands } from '../guided-labs/fixtures';
 import { BASE, canonical, linkOf, opened, sequentialIds } from './helpers';
 
 /** A link never carries DHCP leases, so they are not part of what has to survive. */
@@ -46,6 +46,7 @@ describe('round trip of the example networks', () => {
     const lab = readLab(id);
     const built = buildLab(lab);
     expectSameNetwork(built);
+    if (id === 'two-pcs-one-switch') cableTwoPcsOneSwitch(built);
     await solve(built, id);
     expectSameNetwork(built);
     const after = opened(built);

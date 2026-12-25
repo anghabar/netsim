@@ -17,6 +17,13 @@ export interface LabListing {
 
 export const LAB_LISTINGS: readonly LabListing[] = [
   {
+    id: 'two-pcs-one-switch',
+    title: 'Two PCs and a switch',
+    level: 'beginner',
+    minutes: 15,
+    summary: 'Cable two PCs to a switch, give each PC an address, ping, and look at the MAC address table.',
+  },
+  {
     id: 'vlans-and-trunks',
     title: 'VLANs and trunking',
     level: 'beginner',
