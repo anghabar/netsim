@@ -1,4 +1,5 @@
 import { CableNames } from '../edges/CableNames';
+import { SettleZoom } from '../canvasZoom';
 import { CanvasMiniMap } from './CanvasMiniMap';
 import { FitOnNewDevice } from './FitOnNewDevice';
 import { markMapMoved, requestMapFit, setMapDragging } from '../../utils/mapView';
@@ -192,6 +193,7 @@ export default function SimulatorCanvas({
                     style={{ background: 'transparent' }}
                     onMouseMove={handleMouseMove}
                 >
+                    <SettleZoom />
                     <CableNames />
                     <FitOnNewDevice ids={devices.map((d: { id: string }) => d.id).join(' ')} />
                     {devices.length === 0 && <EmptyCanvasHint />}

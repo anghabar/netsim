@@ -12,6 +12,8 @@ export interface CableEnd {
   y: number;
   /** Top edge of the card that has the port. */
   cardTop: number;
+  /** The cable leaves this end downwards, from the bottom of its card. */
+  down?: boolean;
 }
 
 export interface Point {
@@ -90,7 +92,10 @@ function betweenRows(from: CableEnd, to: CableEnd): CableRoute {
 }
 
 export const cableRoute = (from: CableEnd, to: CableEnd): CableRoute =>
-  Math.abs(from.y - to.y) < SAME_ROW ? overTheCards(from, to) : betweenRows(from, to);
+  !from.down && !to.down && Math.abs(from.y - to.y) < SAME_ROW ? overTheCards(from, to) : betweenRows(from, to);
+
+/** Room between two cards, one above the other, for a cable to turn in it. */
+const ROOM_BETWEEN = 32;
 
 /** A port and the two edges of its card. */
 export interface CardPort {
@@ -101,15 +106,15 @@ export interface CardPort {
 }
 
 /**
- * The two ends of a cable on the edges of their cards: side by side both leave
- * from the top edge; one above the other, from the bottom of the upper card to
- * the top of the lower one. So a cable never runs over a faceplate.
+ * The two ends of a cable on the edges of their cards: one card above the other,
+ * from the bottom of the upper one to the top of the lower one; side by side,
+ * both from the top edge. So a cable never runs over a faceplate. It is the
+ * cards that decide, not the heights of the ports: rows can stand close.
  */
 export function edgeEnds(from: CardPort, to: CardPort): [CableEnd, CableEnd] {
   const onTop = (p: CardPort): CableEnd => ({ x: p.x, y: p.cardTop, cardTop: p.cardTop });
-  if (Math.abs(from.y - to.y) < SAME_ROW) return [onTop(from), onTop(to)];
-  const onBottom = (p: CardPort): CableEnd => ({ x: p.x, y: p.cardBottom - PORT_SIZE, cardTop: p.cardTop });
-  const ends: [CableEnd, CableEnd] = from.y < to.y ? [onBottom(from), onTop(to)] : [onTop(from), onBottom(to)];
-  // Cards almost touching: no room for a level piece between them.
-  return Math.abs(ends[0].y - ends[1].y) < SAME_ROW ? [onTop(from), onTop(to)] : ends;
+  const onBottom = (p: CardPort): CableEnd => ({ x: p.x, y: p.cardBottom - PORT_SIZE, cardTop: p.cardTop, down: true });
+  if (to.cardTop - from.cardBottom >= ROOM_BETWEEN) return [onBottom(from), onTop(to)];
+  if (from.cardTop - to.cardBottom >= ROOM_BETWEEN) return [onTop(from), onBottom(to)];
+  return [onTop(from), onTop(to)];
 }

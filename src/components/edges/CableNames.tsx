@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
-import { EdgeLabelRenderer, useStore } from 'reactflow';
+import { EdgeLabelRenderer } from 'reactflow';
+import { useSettledZoomStore } from '../settledZoomStore';
 import { NAME_PX, placeLabels, type CableLabel } from '../../utils/topology/cableNames';
 import { useCableLabels } from './cableLabelStore';
 
 /** The names of all the cables, placed together so that none covers another. */
 export function CableNames() {
   const byCable = useCableLabels((state) => state.byCable);
-  // In steps, so that they are placed again only when the zoom changes enough to see.
-  const zoom = useStore((state) => Math.max(0.1, Math.round(state.transform[2] * 20) / 20));
+  const zoom = useSettledZoomStore((state) => state.zoom);
   const placed = useMemo(() => {
     const all: CableLabel[] = Object.values(byCable).flat();
     // The reason a cable is blocked comes first.

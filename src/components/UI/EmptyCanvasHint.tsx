@@ -6,7 +6,7 @@ export function EmptyCanvasHint() {
   const covered = useNetworkStore((state) => state.activeToolPanel === 'guided-labs');
   if (covered) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-6">
+    <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-6 max-md:items-start max-md:pt-3">
       <div className="px max-w-sm p-4 text-[15px] leading-snug">
         <p className="title mb-2 text-xl">Start here</p>
         <ol className="list-decimal space-y-1 pl-4">

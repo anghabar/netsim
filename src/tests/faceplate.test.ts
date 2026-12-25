@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNetworkStore } from '../store/useNetworkStore';
 import { cableState } from '../utils/deviceLook';
-import { edgeEnds, PORT_SIZE } from '../utils/topology/cableRoute';
+import { edgeEnds, PORT_SIZE, cableRoute } from '../utils/topology/cableRoute';
 import { faceRows, socketPlaces } from '../utils/topology/faceplate';
 
 const copper = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `GE0/0/${i + 1}`, type: 'RJ45' }));
@@ -54,5 +54,17 @@ describe('the state of a cable', () => {
     expect(pair('access', 10)).toBe('up');
     expect(pair('trunk', 1, [10, 20])).toBe('up');
     expect(pair('trunk', 1, [20])).toBe('blocked');
+  });
+
+  it('cards one above the other are joined below and above, however close the rows are', () => {
+    const upper = { x: 0, y: 60, cardTop: 0, cardBottom: 132 };
+    const lower = { x: 40, y: 180, cardTop: 180, cardBottom: 364 };
+    const [from, to] = edgeEnds(upper, lower);
+    expect(from.down).toBe(true);
+    expect(from.y + PORT_SIZE).toBe(upper.cardBottom);
+    expect(to.y).toBe(lower.cardTop);
+    const route = cableRoute(from, to);
+    expect(Math.min(...route.points.map((p) => p.y))).toBeGreaterThanOrEqual(upper.cardBottom);
+    expect(Math.max(...route.points.map((p) => p.y))).toBeLessThanOrEqual(lower.cardTop);
   });
 });

@@ -10,6 +10,7 @@ import { UiIcon } from './UI/Icon';
 import { cardWidth } from '../utils/cardSize';
 import { HEADER_FONT_MAX, HOST_NAME_ROOM, nameFontSize, nameWidthEm, showsAlarmBadge, zoomTier } from '../utils/cardName';
 import { NAME_PX } from '../utils/topology/cableNames';
+import { useSettledZoomStore } from './settledZoomStore';
 import { deviceKind, pcFace, socketState } from '../utils/deviceLook';
 import { hasPortAlarm, portState } from '../utils/portState';
 import { faceRows, PORT_PITCH, ROW_SHIFT } from '../utils/topology/faceplate';
@@ -44,7 +45,7 @@ export const NetworkNode = memo(function NetworkNode({ data }: { data: any }) {
   // A string, so the card renders again only when a threshold is crossed.
   const tier = useStore((state) => zoomTier(state.transform[2]));
   const hideDetail = tier === 'far' || tier === 'farthest';
-  const zoom = useStore((state) => Math.max(0.1, Math.round(state.transform[2] * 20) / 20));
+  const zoom = useSettledZoomStore((state) => state.zoom);
   // Lines and the console button keep a usable size on screen when the map is zoomed out.
   const hair = Math.max(1.5, 1.1 / zoom);
   const button = Math.min(40, Math.max(32, Math.ceil(24 / zoom)));
