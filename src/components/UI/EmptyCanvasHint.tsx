@@ -1,36 +1,14 @@
 import { useState } from 'react';
-import { useNetworkStore } from '../../store/useNetworkStore';
-import { setActiveLab } from '../../features/guided-labs/domain/activeLab';
-import { LAB_LISTINGS, loadGuidedLab } from '../../features/guided-labs/domain/catalog';
-import { saveActiveLab } from '../../features/guided-labs/domain/progress';
-import { buildGuidedLabTopology } from '../../features/guided-labs/domain/setup';
-
-const FIRST_LAB = LAB_LISTINGS[0];
+import { FIRST_GUIDED_LAB_ID, openFirstGuidedLab } from '../../features/guided-labs/openFirstLab';
 
 /** First screen: says what to do while there is nothing on the canvas. */
 export function EmptyCanvasHint() {
-  const openToolPanel = useNetworkStore((state) => state.openToolPanel);
   const [busy, setBusy] = useState(false);
 
   const openFirstLab = async () => {
-    if (!FIRST_LAB || busy) return;
+    if (busy) return;
     setBusy(true);
-    const state = useNetworkStore.getState();
-    const loaded = await loadGuidedLab(FIRST_LAB.id, (url, init) => fetch(url, init), import.meta.env.BASE_URL);
-    if (!loaded.ok) {
-      setBusy(false);
-      openToolPanel('guided-labs');
-      return;
-    }
-    const built = buildGuidedLabTopology(loaded.value, { ids: state.runtime.ids, random: state.runtime.random });
-    if (!built.ok || !state.replaceTopology(built.value).ok) {
-      setBusy(false);
-      openToolPanel('guided-labs');
-      return;
-    }
-    setActiveLab(loaded.value);
-    saveActiveLab(state.runtime.storage, loaded.value);
-    openToolPanel('guided-labs');
+    await openFirstGuidedLab();
     setBusy(false);
   };
 
@@ -49,7 +27,7 @@ export function EmptyCanvasHint() {
         </ol>
         <button
           type="button"
-          data-lab={FIRST_LAB?.id}
+          data-lab={FIRST_GUIDED_LAB_ID}
           onClick={() => { void openFirstLab(); }}
           className="mt-3 rounded-xl bg-netsim-cyan px-3 py-2 text-xs font-black uppercase tracking-widest text-black"
         >
