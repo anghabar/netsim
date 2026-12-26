@@ -7,6 +7,7 @@ import { PortSecurityCommand } from '../../store/slices/cli/commands/interface/P
 import { PortTrunkAllowVlanCommand } from '../../store/slices/cli/commands/interface/PortTrunkAllowVlanCommand';
 import { PortfastCommand } from '../../store/slices/cli/commands/interface/PortfastCommand';
 import { StpCommand } from '../../store/slices/cli/commands/network/StpCommand';
+import { SpanningTreeVlanCommand } from '../../store/slices/cli/commands/network/SpanningTreeVlanCommand';
 import { AclRuleDeleteCommand } from '../../store/slices/cli/commands/system/AclCommand';
 import { AclRuleAddByPortName, IpRouteStaticChecked, UndoIpRouteStatic } from './cli/LabFriendlyCommands';
 import { OspfConfigCommand, UndoOspfNetworkCommand } from './cli/OspfConfigCommand';
@@ -23,6 +24,7 @@ export const featureCommands: readonly ICommand[] = [
   new PortDefaultVlanCommand(),
   new PortTrunkAllowVlanCommand(),
   new StpCommand(),
+  new SpanningTreeVlanCommand(),
   new PortfastCommand(),
   new BpduGuardCommand(),
   new PortSecurityCommand(),

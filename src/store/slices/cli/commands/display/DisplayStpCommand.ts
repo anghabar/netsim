@@ -4,7 +4,15 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatStpFlags, formatStpCounters } from '../../formatters.js';
-import { spanningTreeView, stpPortView, stpTableLine } from '../../stpPortView.js';
+import {
+  huaweiBriefLine,
+  huaweiPortName,
+  huaweiRole,
+  huaweiState,
+  spanningTreeView,
+  stpPortView,
+  stpTableLine,
+} from '../../stpPortView.js';
 
 export class DisplayStpCommand extends Command {
   readonly name = 'display stp';
@@ -32,18 +40,22 @@ export class DisplayStpCommand extends Command {
     }
 
     if (brief) {
-      output.push('Port                 Role         State');
-    } else {
-      output.push('Port                 Role         State        Flags                     Counters');
+      output.push(' MSTID   Port                        Role  STP State     Protection');
+      device.ports.forEach((p) => {
+        if (!view.linkUp(p) || device.stpEnabled !== true) return;
+        output.push(huaweiBriefLine(p, stpPortView(view, device, p)));
+      });
+      return this.createOutput(output, device);
     }
 
+    output.push('Port                 Role         State        Flags                     Counters');
     device.ports.forEach((p) => {
       const seen = stpPortView(view, device, p);
-      const line = stpTableLine(p.name, seen);
-      if (brief) {
-        output.push(line);
-        return;
-      }
+      const shown = {
+        role: seen.role === '-' ? '-' : huaweiRole(seen.role),
+        state: seen.state === '-' || seen.state === 'down' ? seen.state : huaweiState(seen.state),
+      };
+      const line = stpTableLine(huaweiPortName(p.name), shown);
       const flags = formatStpFlags(p).padEnd(24);
       const counters = formatStpCounters(p);
       output.push(`${line.padEnd(48)} ${flags} ${counters}`);

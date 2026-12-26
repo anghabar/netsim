@@ -103,7 +103,46 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
   // ---- Spanning tree -------------------------------------------------------
   const stpSwitches = devices.filter((d) => isSwitch(d) && d.stpEnabled === true);
   const stpIds = new Set(stpSwitches.map((d) => d.id));
-  const stpLinks = links.filter((l) => stpIds.has(l.x.id) && stpIds.has(l.y.id) && isUp(l.px) && isUp(l.py));
+  const rawStpLinks = links.filter((l) => stpIds.has(l.x.id) && stpIds.has(l.y.id) && isUp(l.px) && isUp(l.py));
+  const trunkOf = (device: NetworkDevice, port: NetworkPort) => {
+    const id = port.ethTrunkId ?? port.config.ethTrunkId;
+    if (!id) return undefined;
+    return (device.ethTrunks ?? []).find((trunk) => trunk.id === id && trunk.members.includes(port.id) && trunk.enabled !== false);
+  };
+  const trunkModesCompatible = (a: string, b: string): boolean => {
+    if (a === 'static' || b === 'static') return a === b;
+    return a === 'active' || b === 'active';
+  };
+  const bundleKey = (link: Link): string | null => {
+    const mine = trunkOf(link.x, link.px);
+    const theirs = trunkOf(link.y, link.py);
+    if (!mine || !theirs || !trunkModesCompatible(mine.mode, theirs.mode)) return null;
+    const left = `${link.x.id}/${mine.id}`;
+    const right = `${link.y.id}/${theirs.id}`;
+    return left < right ? `${left}|${right}` : `${right}|${left}`;
+  };
+  const bundleMembers = new Map<string, Link[]>();
+  const stpLinks: Link[] = [];
+  for (const link of rawStpLinks) {
+    const keyOfBundle = bundleKey(link);
+    if (!keyOfBundle) {
+      stpLinks.push(link);
+      continue;
+    }
+    const members = bundleMembers.get(keyOfBundle) ?? [];
+    members.push(link);
+    bundleMembers.set(keyOfBundle, members);
+    if (members.length === 1) stpLinks.push(link);
+  }
+  const portNumber = (device: NetworkDevice, port: NetworkPort): number => {
+    const index = device.ports.findIndex((item) => item.id === port.id);
+    return index >= 0 ? index + 1 : Number.MAX_SAFE_INTEGER;
+  };
+  const memberPorts = (device: NetworkDevice, port: NetworkPort): NetworkPort[] => {
+    const trunk = trunkOf(device, port);
+    if (!trunk) return [port];
+    return device.ports.filter((item) => trunk.members.includes(item.id) && isUp(item));
+  };
   const bridgeCompare = (a: NetworkDevice, b: NetworkDevice): number => {
     const pa = a.stpPriority ?? DEFAULT_STP_PRIORITY;
     const pb = b.stpPriority ?? DEFAULT_STP_PRIORITY;
@@ -146,13 +185,15 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
         if (dy + linkCost(l.py) < dx) dist.set(l.x.id, dy + linkCost(l.py));
       }
     }
-    // Root port of every non-root switch: cheapest path, then lowest neighbour bridge, then port name.
+    // Root port of every non-root switch: cheapest path, then lowest neighbour bridge,
+    // then the neighbour port number, then the local port number.
     const rootPort = new Map<string, NetworkPort>();
     for (const d of group) {
       if (d.id === root.id) continue;
-      let best: { total: number; neighbour: NetworkDevice; port: NetworkPort } | null = null;
+      let best: { total: number; neighbour: NetworkDevice; port: NetworkPort; neighbourPort: NetworkPort } | null = null;
       for (const l of stpLinks) {
-        const mine = l.x.id === d.id ? { p: l.px, n: l.y } : l.y.id === d.id ? { p: l.py, n: l.x } : null;
+        const mine =
+          l.x.id === d.id ? { p: l.px, n: l.y, np: l.py } : l.y.id === d.id ? { p: l.py, n: l.x, np: l.px } : null;
         if (!mine || !dist.has(mine.n.id)) continue;
         const total = (dist.get(mine.n.id) as number) + linkCost(mine.p);
         const better =
@@ -160,8 +201,11 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
           total < best.total ||
           (total === best.total &&
             (bridgeCompare(mine.n, best.neighbour) < 0 ||
-              (bridgeCompare(mine.n, best.neighbour) === 0 && mine.p.name < best.port.name)));
-        if (better) best = { total, neighbour: mine.n, port: mine.p };
+              (bridgeCompare(mine.n, best.neighbour) === 0 &&
+                (portNumber(mine.n, mine.np) < portNumber(best.neighbour, best.neighbourPort) ||
+                  (portNumber(mine.n, mine.np) === portNumber(best.neighbour, best.neighbourPort) &&
+                    portNumber(d, mine.p) < portNumber(d, best.port))))));
+        if (better) best = { total, neighbour: mine.n, port: mine.p, neighbourPort: mine.np };
       }
       if (best) rootPort.set(d.id, best.port);
     }
@@ -177,9 +221,14 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
             ? bridgeCompare(l.x, l.y) < 0
             : l.px.name <= l.py.name;
       const [win, lose] = xWins ? [rx, ry] : [ry, rx];
-      stpPorts.set(key(win[1], win[2]), { role: 'designated', blocked: false });
-      const isRoot = rootPort.get(lose[1].id)?.id === lose[2].id;
-      stpPorts.set(key(lose[1], lose[2]), isRoot ? { role: 'root', blocked: false } : { role: 'alternate', blocked: true });
+      const chosen = rootPort.get(lose[1].id);
+      const isRoot =
+        chosen !== undefined &&
+        (chosen.id === lose[2].id || memberPorts(lose[1], chosen).some((port) => port.id === lose[2].id));
+      const winRole = { role: 'designated' as const, blocked: false };
+      const loseRole = isRoot ? { role: 'root' as const, blocked: false } : { role: 'alternate' as const, blocked: true };
+      for (const port of memberPorts(win[1], win[2])) stpPorts.set(key(win[1], port), winRole);
+      for (const port of memberPorts(lose[1], lose[2])) stpPorts.set(key(lose[1], port), loseRole);
     }
   }
   const blockedPorts: string[] = [];

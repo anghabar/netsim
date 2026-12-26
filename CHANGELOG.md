@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `display stp`, `display stp brief` and `show spanning-tree` show the role and state of each port.
+- Spanning tree uses the neighbour port number to break a tie, treats an Eth-Trunk as one link, and prints the Huawei and Cisco tables.
+- A Cisco switch accepts `spanning-tree vlan` to set the root or the priority, and `show spanning-tree vlan`.
 - Where a panel on the right leaves part of the map free, "Open Inspector" and its window stay in that part instead of under the panel.
 - The console button on a device works with a hand that moves a little during the press.
 - The map no longer moves by itself under a press made right after a panel or console closes.

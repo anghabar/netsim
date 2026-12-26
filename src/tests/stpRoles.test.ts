@@ -11,7 +11,8 @@ const device = (built: Built, hostname: string) => {
 };
 
 const lineOf = (lines: string[], port: string): string => {
-  const found = lines.find((line) => line.startsWith(port));
+  const names = [port, port.replace(/^GE/, 'GigabitEthernet'), port.replace(/^GE0\/0\//, 'Gi0/')];
+  const found = lines.find((line) => names.some((name) => line.includes(name)));
   if (!found) throw new Error(`no line for ${port} in:\n${lines.join('\n')}`);
   return found;
 };
@@ -21,8 +22,11 @@ const blockingPorts = async (built: Built, hosts: readonly string[], command: st
   for (const host of hosts) {
     const lines = await typeCommands(built, host, [command]);
     for (const port of device(built, host).ports) {
-      const line = lines.find((row) => row.startsWith(port.name));
-      if (line && /\bblocking\b/.test(line)) blocked.push(`${host}:${port.name}`);
+      const names = [port.name, port.name.replace(/^GE/, 'GigabitEthernet'), port.name.replace(/^GE0\/0\//, 'Gi0/')];
+      const line = lines.find((row) => names.some((name) => row.includes(name)));
+      if (line && (/\bDISCARDING\b/.test(line) || /\bBLK\b/.test(line) || /\bALTE\b/.test(line) || /\bAltn\b/.test(line))) {
+        blocked.push(`${host}:${port.name}`);
+      }
     }
   }
   return blocked.sort();
@@ -69,16 +73,20 @@ describe('spanning tree roles on the console', () => {
     expect(view.blockedPorts).toEqual(['SW3:GE0/0/2']);
 
     const sw2 = await typeCommands(built, 'SW2', ['display stp']);
-    expect(lineOf(sw2, 'GE0/0/1')).toMatch(/designated\s+forwarding/);
-    expect(lineOf(sw2, 'GE0/0/2')).toMatch(/designated\s+forwarding/);
+    expect(lineOf(sw2, 'GE0/0/1')).toMatch(/DESI\s+FORWARDING/);
+    expect(lineOf(sw2, 'GE0/0/2')).toMatch(/DESI\s+FORWARDING/);
 
     const sw3 = await typeCommands(built, 'SW3', ['display stp']);
-    expect(lineOf(sw3, 'GE0/0/1')).toMatch(/root\s+forwarding/);
-    expect(lineOf(sw3, 'GE0/0/2')).toMatch(/alternate\s+blocking/);
+    expect(lineOf(sw3, 'GE0/0/1')).toMatch(/ROOT\s+FORWARDING/);
+    expect(lineOf(sw3, 'GE0/0/2')).toMatch(/ALTE\s+DISCARDING/);
 
     const brief = await typeCommands(built, 'SW3', ['display stp brief']);
-    expect(lineOf(brief, 'GE0/0/2')).toMatch(/alternate\s+blocking/);
+    expect(brief.join('\n')).toContain('MSTID');
+    expect(brief.join('\n')).toContain('STP State');
+    expect(brief.join('\n')).toContain('Protection');
+    expect(lineOf(brief, 'GE0/0/2')).toMatch(/ALTE\s+DISCARDING/);
     expect(brief.join('\n')).not.toContain('Counters');
+    expect(brief.some((line) => line.includes('GE0/0/') && !line.includes('GigabitEthernet'))).toBe(false);
 
     expect(await blockingPorts(built, ['SW1', 'SW2', 'SW3'], 'display stp')).toEqual(['SW3:GE0/0/2']);
   });
@@ -95,7 +103,7 @@ describe('spanning tree roles on the console', () => {
     const shown = await blockingPorts(built, ['SW1', 'SW2', 'SW3'], 'display stp');
     expect(shown).toEqual(view.blockedPorts);
     const sw3 = await typeCommands(built, 'SW3', ['display stp']);
-    expect(lineOf(sw3, 'GE0/0/2')).toMatch(/forwarding/);
+    expect(lineOf(sw3, 'GE0/0/2')).toMatch(/FORWARDING/);
   });
 
   it('clears the blocked port when the loop cable is removed, and blocks again when it returns', async () => {
@@ -114,13 +122,13 @@ describe('spanning tree roles on the console', () => {
 
     expect(buildNetworkView(built.devices, built.cables).blockedPorts).toEqual([]);
     expect(await blockingPorts(built, ['SW1', 'SW2', 'SW3'], 'display stp')).toEqual([]);
-    const open = await typeCommands(built, 'SW3', ['display stp']);
-    expect(lineOf(open, 'GE0/0/2')).toMatch(/down/);
+    const open = await typeCommands(built, 'SW3', ['display stp brief']);
+    expect(open.join('\n')).not.toContain('GigabitEthernet0/0/2');
 
     cablePorts(built, 'SW1', 'GE0/0/2', 'SW3', 'GE0/0/2');
     expect(buildNetworkView(built.devices, built.cables).blockedPorts).toEqual(['SW3:GE0/0/2']);
     const again = await typeCommands(built, 'SW3', ['display stp brief']);
-    expect(lineOf(again, 'GE0/0/2')).toMatch(/alternate\s+blocking/);
+    expect(lineOf(again, 'GE0/0/2')).toMatch(/ALTE\s+DISCARDING/);
   });
 
   it('blocks one port in each of two loops', async () => {
@@ -155,7 +163,6 @@ describe('spanning tree roles on the console', () => {
     await typeCommands(built, 'SW1', ['system-view', 'stp enable', 'return']);
     await typeCommands(built, 'SW2', ['system-view', 'stp enable', 'stp root primary', 'return']);
 
-    // SW3 still forwards on every port, so the triangle is still a loop and spanning tree blocks nothing.
     const view = buildNetworkView(built.devices, built.cables);
     expect(view.blockedPorts).toEqual([]);
     expect(await blockingPorts(built, ['SW1', 'SW2'], 'display stp')).toEqual([]);
@@ -209,7 +216,7 @@ describe('spanning tree roles on the console', () => {
     }
     const saved = JSON.parse(JSON.stringify(built)) as Built;
     const lines = await typeCommands(saved, 'SW3', ['display stp']);
-    expect(lineOf(lines, 'GE0/0/2')).toMatch(/alternate\s+blocking/);
+    expect(lineOf(lines, 'GE0/0/2')).toMatch(/ALTE\s+DISCARDING/);
     expect(lineOf(lines, 'GE0/0/2')).not.toMatch(/DESI/);
   });
 
@@ -222,7 +229,7 @@ describe('spanning tree roles on the console', () => {
       }
     }
     const lines = await typeCommands(built, 'SW3', ['display stp']);
-    expect(lineOf(lines, 'GE0/0/2')).toMatch(/alternate\s+blocking/);
+    expect(lineOf(lines, 'GE0/0/2')).toMatch(/ALTE\s+DISCARDING/);
   });
 
   it('shows the same blocked port on a Cisco switch with show spanning-tree', async () => {
@@ -247,7 +254,12 @@ describe('spanning tree roles on the console', () => {
     expect(view.blockedPorts).toHaveLength(1);
     const [host, port] = view.blockedPorts[0].split(':');
     const lines = await typeCommands(built, host, ['show spanning-tree']);
-    expect(lineOf(lines, port)).toMatch(/alternate\s+blocking/);
+    expect(lines.join('\n')).toContain('VLAN0001');
+    expect(lines.join('\n')).toContain('Interface');
+    expect(lines.join('\n')).toContain('Prio.Nbr');
+    expect(lineOf(lines, port)).toMatch(/Altn\s+BLK/);
+    const vlan = await typeCommands(built, host, ['show spanning-tree vlan 1']);
+    expect(lineOf(vlan, port)).toMatch(/Altn\s+BLK/);
   });
 
   it('updates the displayed state when a port of the loop is shut', async () => {
@@ -256,6 +268,101 @@ describe('spanning tree roles on the console', () => {
     expect(buildNetworkView(built.devices, built.cables).blockedPorts).toEqual([]);
     const sw3 = await typeCommands(built, 'SW3', ['display stp']);
     expect(lineOf(sw3, 'GE0/0/2')).toMatch(/down/);
-    expect(lineOf(sw3, 'GE0/0/2')).not.toMatch(/blocking/);
+    expect(lineOf(sw3, 'GE0/0/2')).not.toMatch(/DISCARDING/);
+  });
+
+  it('picks the root port by the neighbour port number when two cables are crossed', async () => {
+    const built = customLab(
+      [
+        { name: 'SW1', model: 'Huawei-S5700-28TP' },
+        { name: 'SW2', model: 'Huawei-S5700-28TP' },
+      ],
+      [
+        { from: 'SW1:GE0/0/1', to: 'SW2:GE0/0/2' },
+        { from: 'SW1:GE0/0/2', to: 'SW2:GE0/0/1' },
+      ],
+    );
+    for (const host of ['SW1', 'SW2']) {
+      await typeCommands(built, host, ['system-view', 'stp enable', 'return']);
+    }
+    await typeCommands(built, 'SW1', ['system-view', 'stp root primary', 'return']);
+    expect(buildNetworkView(built.devices, built.cables).blockedPorts).toEqual(['SW2:GE0/0/1']);
+  });
+
+  it('picks the root port by number when the ports are 2 and 10', async () => {
+    const built = customLab(
+      [
+        { name: 'SW1', model: 'Huawei-S5700-28TP' },
+        { name: 'SW2', model: 'Huawei-S5700-28TP' },
+      ],
+      [
+        { from: 'SW1:GE0/0/2', to: 'SW2:GE0/0/2' },
+        { from: 'SW1:GE0/0/10', to: 'SW2:GE0/0/10' },
+      ],
+    );
+    for (const host of ['SW1', 'SW2']) {
+      await typeCommands(built, host, ['system-view', 'stp enable', 'return']);
+    }
+    await typeCommands(built, 'SW1', ['system-view', 'stp root primary', 'return']);
+    expect(buildNetworkView(built.devices, built.cables).blockedPorts).toEqual(['SW2:GE0/0/10']);
+  });
+
+  it('treats a bundled Eth-Trunk as one spanning tree link', async () => {
+    const built = buildLab(readLab('link-aggregation'));
+    for (const host of ['SW1', 'SW2']) {
+      await typeCommands(built, host, [
+        'system-view',
+        'stp enable',
+        'interface eth-trunk 1',
+        'lacp mode active',
+        'quit',
+        'interface GE0/0/1',
+        'eth-trunk 1',
+        'quit',
+        'interface GE0/0/2',
+        'eth-trunk 1',
+        'return',
+      ]);
+    }
+    await typeCommands(built, 'SW1', ['system-view', 'stp root primary', 'return']);
+    const view = buildNetworkView(built.devices, built.cables);
+    expect(view.blockedPorts).toEqual([]);
+    const sw2 = device(built, 'SW2');
+    for (const name of ['GE0/0/1', 'GE0/0/2']) {
+      const port = sw2.ports.find((item) => item.name === name);
+      if (!port) throw new Error(`missing ${name}`);
+      expect(view.stpPort(sw2, port)?.blocked).not.toBe(true);
+    }
+    const brief = await typeCommands(built, 'SW2', ['display stp brief']);
+    expect(lineOf(brief, 'GE0/0/1')).toMatch(/ROOT\s+FORWARDING/);
+    expect(lineOf(brief, 'GE0/0/2')).toMatch(/ROOT\s+FORWARDING/);
+  });
+
+  it('lets a Cisco switch set the root and the priority with spanning-tree vlan', async () => {
+    const built = customLab(
+      [
+        { name: 'SW1', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW2', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW3', model: 'Cisco-Catalyst-2960L' },
+      ],
+      [
+        { from: 'SW1:GE0/0/1', to: 'SW2:GE0/0/1' },
+        { from: 'SW2:GE0/0/2', to: 'SW3:GE0/0/1' },
+        { from: 'SW3:GE0/0/2', to: 'SW1:GE0/0/2' },
+      ],
+    );
+    for (const host of ['SW1', 'SW2', 'SW3']) {
+      await typeCommands(built, host, ['configure terminal', 'stp enable', 'end']);
+    }
+    await typeCommands(built, 'SW2', ['configure terminal', 'spanning-tree vlan 1 root primary', 'end']);
+    expect(device(built, 'SW2').stpPriority).toBe(24576);
+    expect(buildNetworkView(built.devices, built.cables).stpRoots).toEqual(['SW2']);
+
+    await typeCommands(built, 'SW1', ['configure terminal', 'spanning-tree vlan 1 priority 4096', 'end']);
+    expect(device(built, 'SW1').stpPriority).toBe(4096);
+    expect(buildNetworkView(built.devices, built.cables).stpRoots).toEqual(['SW1']);
+
+    await typeCommands(built, 'SW3', ['configure terminal', 'spanning-tree vlan 1 root secondary', 'end']);
+    expect(device(built, 'SW3').stpPriority).toBe(28672);
   });
 });
