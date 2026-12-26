@@ -15,6 +15,7 @@ import { NAME_PX } from '../utils/topology/cableNames';
 import { useSettledZoomStore } from './settledZoomStore';
 import { deviceKind, pcFace, socketState } from '../utils/deviceLook';
 import { hasPortAlarm, portState } from '../utils/portState';
+import { portAccessibleName } from '../utils/stpMap';
 import { faceRows, PORT_PITCH, ROW_SHIFT } from '../utils/topology/faceplate';
 
 const KIND_NAME = { router: 'Router', switch: 'Switch', pc: 'PC', ap: 'Access point', phone: 'Phone' } as const;
@@ -27,6 +28,7 @@ type PortItemProps = {
   onPortClick: (d: string, p: string) => void;
   isSelected: boolean;
   isSfp?: boolean;
+  ariaName: string;
 };
 
 /**
@@ -37,6 +39,9 @@ type PortItemProps = {
  */
 export const NetworkNode = memo(function NetworkNode({ data, selected }: { data: any; selected?: boolean }) {
   const { onPortClick, openConsole, selectedPort } = useNetworkStore();
+  const devices = useNetworkStore((state) => state.devices);
+  const cables = useNetworkStore((state) => state.cables);
+  const device = devices.find((item) => item.id === data.id) ?? data;
 
   const isRouter = data.type === 'Router';
   const isPC = data.vendor === 'PC' || data.model === 'PC';
@@ -83,6 +88,7 @@ export const NetworkNode = memo(function NetworkNode({ data, selected }: { data:
       onPortClick={onPortClick}
       isSelected={selectedPort?.deviceId === data.id && selectedPort?.portId === p.id}
       isSfp={p.type === 'SFP'}
+      ariaName={portAccessibleName(devices, cables, device, p)}
     />
   );
 
@@ -186,7 +192,7 @@ export default NetworkNode;
 /**
  * Individual Port Component: an RJ45 outline with its state light above. Shape and colour come from `data-state` (pixel.css).
  */
-const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, isSfp = false }: PortItemProps) {
+const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, isSfp = false, ariaName }: PortItemProps) {
   const isUp = p.status === 'up';
   const state = portState(p);
   const socket = socketState(p);
@@ -228,7 +234,7 @@ const PortItem = memo(function PortItem({ p, deviceId, onPortClick, isSelected, 
       <Tooltip content={tooltipContent} side="top">
         <button
           type="button"
-          aria-label={p.name}
+          aria-label={ariaName}
           aria-pressed={isSelected}
           data-state={socket}
           data-sfp={isSfp ? (hasModule ? 'module' : pendingSfpModule ? 'pending' : 'empty') : undefined}

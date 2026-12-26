@@ -15,9 +15,9 @@ describe('keyboard access', () => {
 
   it('lets a keyboard select a port on a device card', () => {
     const text = src('components/NetworkNode.tsx');
-    expect(text).toContain('aria-label={p.name}');
+    expect(text).toContain('aria-label={ariaName}');
     expect(text).toContain('onPortClick(deviceId, p.id)');
-    expect(text).toMatch(/<button[\s\S]*aria-label=\{p\.name\}/);
+    expect(text).toMatch(/<button[\s\S]*aria-label=\{ariaName\}/);
   });
 
   it('keeps a visible focus ring on the console command line and the shared tabs', () => {

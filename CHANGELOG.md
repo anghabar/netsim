@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
 - A command reference in `docs/command-reference.md`, generated from the command registry.
+- The map marks the port that spanning tree blocks, and the Inspector shows the role and state of a port.
 
 ### Changed
 

@@ -36,6 +36,8 @@ import { portState } from '../utils/portState';
 import { useLabKey } from '../features/guided-labs/useLabKey';
 import { consoleWidth } from '../utils/consoleWidth';
 import { withLineState } from '../utils/linkState';
+import { portStpOnMap } from '../utils/stpMap';
+import { PortStpStatus } from './Inspector/PortStpStatus';
 
 // Room for a piece of the map beside the window when it opens by itself.
 const MAP_ROOM = 336;
@@ -444,6 +446,11 @@ export function Inspector() {
               <dt className="text-[13px] font-bold text-dim">MAC address</dt>
               <dd className="select-text font-mono text-[14px] text-fg">{dev.macAddress?.toUpperCase() ?? 'None'}</dd>
             </dl>
+
+            {kind === 'port' && port && (() => {
+              const seen = portStpOnMap(devices, cables, dev, port);
+              return seen ? <PortStpStatus role={seen.role} state={seen.state} /> : null;
+            })()}
 
             {/* Health Overview */}
             <div className={cn('grid gap-3', portCounters.down > 0 ? 'grid-cols-3' : 'grid-cols-2')}>
