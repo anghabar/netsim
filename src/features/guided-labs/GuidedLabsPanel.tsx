@@ -12,7 +12,6 @@ import { UiIcon } from '../../components/UI/Icon';
 import { cn } from '../../utils/cn';
 import { labSheetOnPhone } from '../../utils/labSheet';
 import { useLabSheet } from '../../utils/labSheetStore';
-import { LabSheetBar } from './LabSheetBar';
 import { LAB_TOPICS, topicOfLab } from './domain/labMap';
 import { metCount, nextStep } from './domain/nextStep';
 import { openScenarioLab } from './openScenarioLab';
@@ -87,7 +86,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const closeToolPanel = useNetworkStore((state) => state.closeToolPanel);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const folded = useLabSheet((state) => state.folded);
-  const setFolded = useLabSheet((state) => state.setFolded);
+  const setLine = useLabSheet((state) => state.setLine);
   const phone = useSyncExternalStore(
     (onStoreChange) => {
       if (typeof window === 'undefined') return () => undefined;
@@ -97,6 +96,17 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
     () => typeof window !== 'undefined' && labSheetOnPhone(window.innerWidth, lab !== null),
     () => false,
   );
+  const sheetLine = useMemo(() => {
+    if (lab === null) return '';
+    const stepNow = live === null ? null : nextStep(lab, live);
+    if (stepNow !== null) return `Next step: ${stepNow.label}`;
+    if (result?.pass === true) return 'Lab complete. Every check passes.';
+    return 'Every check is met. Press Check to confirm the lab.';
+  }, [lab, live, result]);
+
+  useEffect(() => {
+    setLine(sheetLine);
+  }, [sheetLine, setLine]);
 
   // Each lab's command style comes from its own device models; the lab files stay neutral.
   useEffect(() => {
@@ -318,22 +328,9 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const count = live === null ? null : metCount(lab, live);
   const stepDevice = step === null ? undefined : devices.find((device) => device.hostname === step.device);
   const labStyles = commandStylesOf(lab);
-  const sheetLine =
-    step !== null
-      ? `Next step: ${step.label}`
-      : result?.pass === true
-        ? 'Lab complete. Every check passes.'
-        : 'Every check is met. Press Check to confirm the lab.';
 
   if (phone && folded) {
-    return (
-      <LabSheetBar
-        line={sheetLine}
-        folded
-        onToggle={() => setFolded(false)}
-        onClose={onClose}
-      />
-    );
+    return null;
   }
 
   return (

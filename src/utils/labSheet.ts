@@ -7,6 +7,25 @@ export const labSheetOnPhone = (width: number, labOpen: boolean): boolean =>
 /** About half the screen, so the network stays in the other half. */
 export const LAB_SHEET_OPEN = '50%';
 
+/**
+ * Cap the open sheet so the top bar, the dock and a strip of the map stay visible
+ * on a short screen, including a phone held sideways with the dock open.
+ */
+export const LAB_SHEET_MAX = 'max(2.75rem, calc(100dvh - var(--dock-h, 0px) - 10rem))';
+
+/** Top bar plus the strip of map kept above the sheet, in px. */
+export const LAB_SHEET_KEEP = 160;
+/** Fold and close buttons stay this tall. */
+export const LAB_SHEET_MIN = 44;
+
+/** Pixel height of the open sheet on a short screen, matching LAB_SHEET_MAX. */
+export function labSheetOpenPx(viewHeight: number, dockHeight: number): number {
+  if (!(viewHeight > 0)) return LAB_SHEET_MIN;
+  const half = viewHeight * 0.5;
+  const room = Math.max(LAB_SHEET_MIN, viewHeight - Math.max(0, dockHeight) - LAB_SHEET_KEEP);
+  return Math.min(half, room);
+}
+
 export interface CoverBox {
   x: number;
   y: number;

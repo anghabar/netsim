@@ -3,7 +3,23 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { LabSheetBar } from '../features/guided-labs/LabSheetBar';
 import { panelInsets, viewportInArea } from '../utils/canvasFit';
-import { isBottomSheet, labSheetOnPhone, panelBottom } from '../utils/labSheet';
+import { clearView } from '../utils/mapFit';
+import {
+  isBottomSheet,
+  labSheetOnPhone,
+  labSheetOpenPx,
+  panelBottom,
+} from '../utils/labSheet';
+
+const bar = (folded: boolean) =>
+  renderToStaticMarkup(
+    createElement(LabSheetBar, {
+      line: folded ? 'Next step: PC1 is cabled to SW1' : 'Guided labs',
+      folded,
+      onToggle: () => undefined,
+      onClose: () => undefined,
+    }),
+  );
 
 describe('an open lab on a phone', () => {
   it('is a sheet on a 390 px screen and stays a side panel on a desktop', () => {
@@ -29,6 +45,15 @@ describe('an open lab on a phone', () => {
     expect(panelInsets(canvas, [labPanel])).toEqual({ left: 96, right: 0 });
   });
 
+  it('stays a side panel from 768 px', () => {
+    expect(labSheetOnPhone(768, true)).toBe(false);
+    const canvas = { x: 0, y: 0, width: 768, height: 900 };
+    const labPanel = { x: 388, y: 80, width: 380, height: 820 };
+    expect(isBottomSheet(canvas, labPanel)).toBe(false);
+    expect(panelBottom(canvas, [labPanel])).toBe(0);
+    expect(panelInsets(canvas, [labPanel]).right).toBeGreaterThan(0);
+  });
+
   it('fits the network into the half the sheet leaves free', () => {
     const bounds = { x: 0, y: 0, width: 300, height: 500 };
     const view = viewportInArea(bounds, 390, 700, { left: 0, right: 0 }, false, 350)!;
@@ -36,18 +61,54 @@ describe('an open lab on a phone', () => {
     expect(bounds.y * view.zoom + view.y).toBeGreaterThanOrEqual(80);
   });
 
+  it('keeps every card above the sheet when clearView has a bottom margin', () => {
+    const bounds = { x: 0, y: 0, width: 280, height: 420 };
+    const cards = [
+      { x: 0, y: 0, width: 120, height: 80 },
+      { x: 160, y: 340, width: 120, height: 80 },
+    ];
+    const view = clearView(bounds, 390, 700, { left: 0, right: 0 }, [], cards, 350)!;
+    for (const card of cards) {
+      expect((card.y + card.height) * view.zoom + view.y).toBeLessThanOrEqual(700 - 350);
+    }
+    expect(bounds.y * view.zoom + view.y).toBeGreaterThanOrEqual(80);
+  });
+
   it('folds to one line with the next step', () => {
-    const html = renderToStaticMarkup(
-      createElement(LabSheetBar, {
-        line: 'Next step: PC1 is cabled to SW1',
-        folded: true,
-        onToggle: () => undefined,
-        onClose: () => undefined,
-      }),
-    );
+    const html = bar(true);
     expect(html).toContain('Next step: PC1 is cabled to SW1');
     expect(html).toContain('Show lab steps');
     expect(html).toContain('aria-expanded="false"');
     expect(html.split('Next step:').length).toBe(2);
+  });
+
+  it('marks the fold control expanded while the sheet is open', () => {
+    const html = bar(false);
+    expect(html).toContain('Fold lab to the next step');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('data-lab-sheet-toggle');
+  });
+
+  it('keeps the same fold control in both states so focus can stay on it', () => {
+    const open = bar(false);
+    const folded = bar(true);
+    expect(open).toContain('data-lab-sheet-toggle');
+    expect(folded).toContain('data-lab-sheet-toggle');
+    expect(open).toContain('aria-expanded="true"');
+    expect(folded).toContain('aria-expanded="false"');
+  });
+
+  it('caps the open sheet on a phone held sideways with the dock open', () => {
+    const dockOpen = 200;
+    for (const view of [
+      { w: 667, h: 375 },
+      { w: 740, h: 360 },
+    ]) {
+      expect(labSheetOnPhone(view.w, true)).toBe(true);
+      const height = labSheetOpenPx(view.h, dockOpen);
+      expect(height).toBeLessThan(view.h * 0.5);
+      expect(height).toBeGreaterThanOrEqual(44);
+      expect(height + dockOpen + 80).toBeLessThanOrEqual(view.h);
+    }
   });
 });

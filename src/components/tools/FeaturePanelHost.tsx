@@ -2,8 +2,9 @@ import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStor
 import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { listFeatureUi } from '../../features/featureRegistry';
 import { getActiveLab, subscribeActiveLab } from '../../features/guided-labs/domain/activeLab';
+import { LabSheetBar } from '../../features/guided-labs/LabSheetBar';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { LAB_SHEET_OPEN, labSheetOnPhone } from '../../utils/labSheet';
+import { LAB_SHEET_MAX, LAB_SHEET_OPEN, labSheetOnPhone } from '../../utils/labSheet';
 import { useLabSheet } from '../../utils/labSheetStore';
 import { panelSide } from '../../utils/panelSide';
 import { useToolPanelBox } from '../../utils/toolPanelBox';
@@ -18,6 +19,7 @@ export function FeaturePanelHost() {
   const labOpen = useSyncExternalStore(subscribeActiveLab, () => getActiveLab() !== null, () => false);
   const folded = useLabSheet((state) => state.folded);
   const setFolded = useLabSheet((state) => state.setFolded);
+  const line = useLabSheet((state) => state.line);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 1024 : window.innerWidth));
 
   useEffect(() => {
@@ -73,7 +75,12 @@ export function FeaturePanelHost() {
       data-lab-sheet={sheet ? (folded ? 'folded' : 'open') : undefined}
       style={
         sheet
-          ? { bottom: 'var(--dock-h, 0px)', top: 'auto', height: folded ? 'auto' : LAB_SHEET_OPEN }
+          ? {
+              bottom: 'var(--dock-h, 0px)',
+              top: 'auto',
+              height: folded ? 'auto' : LAB_SHEET_OPEN,
+              maxHeight: folded ? undefined : LAB_SHEET_MAX,
+            }
           : { bottom: 'var(--dock-h, 0px)' }
       }
       className={
@@ -82,27 +89,24 @@ export function FeaturePanelHost() {
           : `fixed top-20 -mt-4 z-[5000] w-full max-w-md flex flex-col bg-panel text-fg border-line md:max-w-[380px] ${side} border-t`
       }
     >
-      {!(sheet && folded) && (
+      {sheet ? (
+        <LabSheetBar
+          line={folded ? line || feature.title : feature.title}
+          folded={folded}
+          onToggle={() => setFolded(!folded)}
+          onClose={closeToolPanel}
+        />
+      ) : (
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
           <h2 className="title text-lg">{feature.title}</h2>
           <div className="flex items-center gap-1">
-            {sheet && (
-              <button
-                type="button"
-                onClick={() => setFolded(true)}
-                aria-label="Fold lab to the next step"
-                className="btn-icon max-md:min-h-[44px] max-md:min-w-[44px]"
-              >
-                <UiIcon name="minus" />
-              </button>
-            )}
             <button type="button" onClick={closeToolPanel} aria-label={`Close ${feature.title}`} className="btn-icon">
               <UiIcon name="close" />
             </button>
           </div>
         </header>
       )}
-      <div className={sheet && folded ? '' : 'custom-scrollbar flex-1 overflow-y-auto p-4'}>
+      <div className={sheet && folded ? 'hidden' : 'custom-scrollbar flex-1 overflow-y-auto p-4'}>
         <Suspense fallback={<p role="status" className="text-dim">Loading…</p>}>
           <Panel onClose={closeToolPanel} />
         </Suspense>

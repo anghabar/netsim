@@ -16,6 +16,7 @@ export function LabSheetBar({ line, folded, onToggle, onClose }: LabSheetBarProp
         onClick={onToggle}
         aria-expanded={!folded}
         aria-label={folded ? 'Show lab steps' : 'Fold lab to the next step'}
+        data-lab-sheet-toggle
         className="btn-icon max-md:min-h-[44px] max-md:min-w-[44px]"
       >
         <UiIcon name={folded ? 'grow' : 'minus'} />
