@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createFitGate } from '../../utils/fitGate';
 import { useReactFlow, useStore, useStoreApi } from 'reactflow';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { panelInsets } from '../../utils/canvasFit';
+import { panelBottom, panelInsets } from '../../utils/canvasFit';
 import { MAP_FLOAT, clearView } from '../../utils/mapFit';
 import { nodeBounds } from '../../utils/nodeBounds';
 import { useInspectorBox } from '../../utils/inspectorBox';
 import { FIT_REQUEST, MAP_DRAG_END, mapDragging, mapMoved, resetMapMoved } from '../../utils/mapView';
 import { topologyGrew } from '../../utils/topology/replaced';
+import { useLabSheet } from '../../utils/labSheetStore';
 
 /** Panels carry this attribute while they lie over the map. */
 export const MAP_PANEL = '[data-map-panel]';
@@ -29,6 +30,7 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
       `${state.openConsoleIds.length > 0}|${state.activeToolPanel ?? ''}|${state.currentLabSession?.labId ?? ''}`,
   );
   const inspectorOpen = useInspectorBox((state) => (state.box ? '1' : '0'));
+  const labSheet = useLabSheet((state) => (state.folded ? 'folded' : 'open'));
   const size = useStore((state) => `${state.width}x${state.height}`);
 
   const fit = useCallback(() => {
@@ -43,12 +45,13 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
     const covering = [...document.querySelectorAll(MAP_PANEL)].map((panel) => panel.getBoundingClientRect());
     const canvas = domNode.getBoundingClientRect();
     const insets = panelInsets(canvas, covering);
+    const bottom = panelBottom(canvas, covering);
     const floats = [...document.querySelectorAll(MAP_FLOAT)].map((button) => {
       const box = button.getBoundingClientRect();
       return { x: box.x - canvas.x, y: box.y - canvas.y, width: box.width, height: box.height };
     });
     const cards = nodes.map((node) => ({ ...node.position, width: node.width ?? 0, height: node.height ?? 0 }));
-    const viewport = clearView(bounds, width, height, insets, floats, cards);
+    const viewport = clearView(bounds, width, height, insets, floats, cards, bottom);
     if (viewport) setViewport(viewport);
   }, [getNodes, setViewport, store]);
 
@@ -85,7 +88,7 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
       return;
     }
     gate.schedule(fit, grew);
-  }, [ids, panels, inspectorOpen, size, fit, gate]);
+  }, [ids, panels, inspectorOpen, labSheet, size, fit, gate]);
 
   useEffect(() => {
     const onDragEnd = () => {

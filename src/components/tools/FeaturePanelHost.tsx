@@ -1,7 +1,10 @@
-import { Suspense, useCallback, useEffect, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { listFeatureUi } from '../../features/featureRegistry';
+import { getActiveLab, subscribeActiveLab } from '../../features/guided-labs/domain/activeLab';
 import { useNetworkStore } from '../../store/useNetworkStore';
+import { LAB_SHEET_OPEN, labSheetOnPhone } from '../../utils/labSheet';
+import { useLabSheet } from '../../utils/labSheetStore';
 import { panelSide } from '../../utils/panelSide';
 import { useToolPanelBox } from '../../utils/toolPanelBox';
 import { UiIcon } from '../UI/Icon';
@@ -12,6 +15,22 @@ export function FeaturePanelHost() {
   const closeToolPanel = useNetworkStore((state) => state.closeToolPanel);
   const openConsoles = useNetworkStore((state) => state.openConsoleIds.length);
   const feature = listFeatureUi().find((entry) => entry.id === activeToolPanel);
+  const labOpen = useSyncExternalStore(subscribeActiveLab, () => getActiveLab() !== null, () => false);
+  const folded = useLabSheet((state) => state.folded);
+  const setFolded = useLabSheet((state) => state.setFolded);
+  const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 1024 : window.innerWidth));
+
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const sheet = feature?.id === 'guided-labs' && labSheetOnPhone(width, labOpen);
+
+  useEffect(() => {
+    if (!sheet) setFolded(false);
+  }, [sheet, setFolded]);
 
   const shown = feature !== undefined;
   // Escape closes the panel and gives the focus back to what opened it.
@@ -42,26 +61,48 @@ export function FeaturePanelHost() {
 
   if (!feature) return null;
   const Panel = feature.Panel;
+  const side = panelSide(openConsoles) === 'left' ? 'left-0 border-r' : 'right-0 border-l';
 
   return (
     <aside
       ref={frame}
       role="dialog"
+      aria-label={feature.title}
       data-map-panel
       data-tool-panel
-      aria-label={feature.title}
-      style={{ bottom: 'var(--dock-h, 0px)' }}
-      className={`fixed top-20 -mt-4 z-[5000] w-full max-w-md flex flex-col bg-panel text-fg border-line md:max-w-[380px] ${
-        panelSide(openConsoles) === 'left' ? 'left-0 border-r' : 'right-0 border-l'
-      } border-t`}
+      data-lab-sheet={sheet ? (folded ? 'folded' : 'open') : undefined}
+      style={
+        sheet
+          ? { bottom: 'var(--dock-h, 0px)', top: 'auto', height: folded ? 'auto' : LAB_SHEET_OPEN }
+          : { bottom: 'var(--dock-h, 0px)' }
+      }
+      className={
+        sheet
+          ? 'fixed left-0 right-0 z-[5000] flex w-full flex-col border-t border-line bg-panel text-fg'
+          : `fixed top-20 -mt-4 z-[5000] w-full max-w-md flex flex-col bg-panel text-fg border-line md:max-w-[380px] ${side} border-t`
+      }
     >
-      <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
-        <h2 className="title text-lg">{feature.title}</h2>
-        <button type="button" onClick={closeToolPanel} aria-label={`Close ${feature.title}`} className="btn-icon">
-          <UiIcon name="close" />
-        </button>
-      </header>
-      <div className="custom-scrollbar flex-1 overflow-y-auto p-4">
+      {!(sheet && folded) && (
+        <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
+          <h2 className="title text-lg">{feature.title}</h2>
+          <div className="flex items-center gap-1">
+            {sheet && (
+              <button
+                type="button"
+                onClick={() => setFolded(true)}
+                aria-label="Fold lab to the next step"
+                className="btn-icon max-md:min-h-[44px] max-md:min-w-[44px]"
+              >
+                <UiIcon name="minus" />
+              </button>
+            )}
+            <button type="button" onClick={closeToolPanel} aria-label={`Close ${feature.title}`} className="btn-icon">
+              <UiIcon name="close" />
+            </button>
+          </div>
+        </header>
+      )}
+      <div className={sheet && folded ? '' : 'custom-scrollbar flex-1 overflow-y-auto p-4'}>
         <Suspense fallback={<p role="status" className="text-dim">Loading…</p>}>
           <Panel onClose={closeToolPanel} />
         </Suspense>
