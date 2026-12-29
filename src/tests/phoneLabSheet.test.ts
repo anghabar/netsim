@@ -173,5 +173,7 @@ describe('an open lab on a phone', () => {
     const height = Number(/controls-button \{[^}]*height: (\d+)px/.exec(short)?.[1]);
     expect(height).toBeGreaterThanOrEqual(40);
     expect(4 * height + 4).toBeLessThanOrEqual(168);
+    // index.css sets a 15 px margin on '.react-flow__panel.react-flow__controls' later in the cascade.
+    expect(short).toContain('.react-flow .react-flow__panel.react-flow__controls { margin: 1px 8px');
   });
 });
