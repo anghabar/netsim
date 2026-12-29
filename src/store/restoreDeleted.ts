@@ -16,6 +16,21 @@ const endsOf = (cable: NetworkCable) => [
   [cable.targetDeviceId, cable.targetPortId],
 ] as const;
 
+const portKey = (device: string, port: string): string => `${device}\n${port}`;
+
+/** True when the cable joins two different ports that exist and have no cable. */
+function fits(cable: NetworkCable, devices: NetworkDevice[], used: ReadonlySet<string>): boolean {
+  const [source, target] = endsOf(cable).map(([device, port]) => portKey(device, port));
+  return source !== target && endsOf(cable).every(([device, port]) =>
+    !used.has(portKey(device, port)) && devices.some((d) => d.id === device && d.ports.some((p) => p.id === port)));
+}
+
+/** True when a cable can be added: a new id on two free ports. */
+export function canAddCable(cable: NetworkCable, devices: NetworkDevice[], cables: NetworkCable[]): boolean {
+  const used = new Set(cables.flatMap((c) => endsOf(c).map(([device, port]) => portKey(device, port))));
+  return !cables.some((c) => c.id === cable.id) && fits(cable, devices, used);
+}
+
 /** Next devices and cables after putting a deletion back, or null when the network changed too much. */
 export function restoredNetwork(
   deleted: Deleted,
@@ -38,28 +53,28 @@ export function restoredNetwork(
   }
   const portOf = (list: NetworkDevice[], device: string, port: string) =>
     list.find((d) => d.id === device)?.ports.find((p) => p.id === port);
-  const back = deleted.cables.filter(
-    (cable) =>
-      !cables.some((c) => c.id === cable.id) &&
-      endsOf(cable).every(([device, port]) => {
-        const now = portOf(next, device, port);
-        return now !== undefined && (!now.connectedCableId || now.connectedCableId === cable.id);
-      }),
-  );
-  const restored = new Set(back.map((c) => c.id));
-  const lost = new Set(deleted.cables.filter((c) => !restored.has(c.id)).map((c) => c.id));
+  const present = new Set(cables.map((cable) => cable.id));
+  const used = new Set(cables.flatMap((cable) => endsOf(cable).map(([device, port]) => portKey(device, port))));
+  const back: NetworkCable[] = [];
+  for (const cable of deleted.cables) {
+    if (present.has(cable.id) || !fits(cable, next, used)) continue;
+    back.push(cable);
+    present.add(cable.id);
+    for (const [device, port] of endsOf(cable)) used.add(portKey(device, port));
+  }
+  // Cables that went on their own come back all together or not at all.
+  if (!deleted.device && deleted.cables.some((cable) => !present.has(cable.id))) return null;
   const linked = next.map((d) => ({
     ...d,
     ports: d.ports.map((p) => {
       const cable = back.find((c) => endsOf(c).some(([device, port]) => device === d.id && port === p.id));
-      const old = cable && portOf(deleted.before, d.id, p.id);
-      if (old) {
-        const port = withLink(p, old.connectedCableId ?? null, p.config.enabled === false ? 'down' : old.status);
-        return old.poePowered === undefined ? port : { ...port, poePowered: old.poePowered };
+      if (cable) {
+        const before = portOf(deleted.before, d.id, p.id);
+        const old = before?.connectedCableId === cable.id ? before : undefined;
+        const port = withLink(p, cable.id, p.config.enabled === false ? 'down' : (old?.status ?? 'up'));
+        return old?.poePowered === undefined ? port : { ...port, poePowered: old.poePowered };
       }
-      return p.connectedCableId && lost.has(p.connectedCableId)
-        ? withLink(p, null, 'down')
-        : p;
+      return p.connectedCableId && !present.has(p.connectedCableId) ? withLink(p, null, 'down') : p;
     }),
   }));
   return { devices: linked, cables: [...cables, ...back] };

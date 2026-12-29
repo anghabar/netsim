@@ -18,7 +18,7 @@ import { isLabInProgress, loadTopology, saveTopology, type AutosaveError } from 
 import type { NetworkState } from '../useNetworkStore';
 import { defaultHostname } from '../../utils/topology/defaultHostname';
 import { createMapHistory, type MapStep } from '../mapHistory';
-import { restoredNetwork, type Deleted } from '../restoreDeleted';
+import { canAddCable, restoredNetwork, type Deleted } from '../restoreDeleted';
 
 // Placeholders kept for the CLI layer; the routing engine recomputes these.
 export const recomputeOspf = <T>(devices: T[], _cables: readonly unknown[]) => ({ devices });
@@ -197,80 +197,79 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
   });
   let mapDrag: Map<string, { x: number; y: number }> | null = null;
 
+  // Puts a deletion back. False, and the map stays as it is, when there is nothing it can add.
+  const putBack = (deleted: Deleted): boolean => {
+    const { devices, cables } = get();
+    const next = restoredNetwork(deleted, devices, cables);
+    if (!next || (next.devices.length === devices.length && next.cables.length === cables.length)) return false;
+    set(next);
+    return true;
+  };
+
+  // False means the step no longer fits the map: it changes nothing and is dropped.
   const applyStep = (step: MapStep, forward: boolean): boolean => {
     const store = get();
     if (step.kind === 'add-device') {
+      const device = store.devices.find((item) => item.id === step.device.id);
       if (forward) {
-        if (!store.devices.some((device) => device.id === step.device.id)) {
-          const next = restoredNetwork(
-            {
-              device: { value: step.device, index: store.devices.length },
-              cables: step.cables,
-              before: [...store.devices, step.device],
-              survivors: store.devices.map((device) => device.id),
-            },
-            store.devices,
-            store.cables,
-          );
-          if (next) set(next);
-        }
-      } else {
-        const device = store.devices.find((item) => item.id === step.device.id);
-        if (device) {
-          step.device = device;
-          step.cables = store.cables.filter(
-            (cable) => cable.sourceDeviceId === device.id || cable.targetDeviceId === device.id,
-          );
-        }
-        store.removeDevice(step.device.id);
+        if (device) return false;
+        return putBack({
+          device: { value: step.device, index: store.devices.length },
+          cables: step.cables,
+          before: [...store.devices, step.device],
+          survivors: store.devices.map((item) => item.id),
+        });
       }
+      if (!device) return true;
+      step.device = device;
+      step.cables = store.cables.filter(
+        (cable) => cable.sourceDeviceId === device.id || cable.targetDeviceId === device.id,
+      );
+      store.removeDevice(device.id);
       return true;
     }
     if (step.kind === 'remove-device' || step.kind === 'remove-cable') {
-      if (forward) {
-        if (step.kind === 'remove-device' && step.deleted.device) {
-          const id = step.deleted.device.value.id;
-          const device = store.devices.find((item) => item.id === id);
-          if (device) {
-            Object.assign(step.deleted, {
-              device: { value: device, index: store.devices.findIndex((item) => item.id === id) },
-              cables: store.cables.filter((cable) => cable.sourceDeviceId === id || cable.targetDeviceId === id),
-              before: store.devices,
-              survivors: store.devices.filter((item) => item.id !== id).map((item) => item.id),
-            });
-          }
-          store.removeDevice(id);
-        } else {
-          Object.assign(step.deleted, {
-            cables: step.deleted.cables
-              .map((cable) => store.cables.find((item) => item.id === cable.id))
-              .filter((cable): cable is NonNullable<typeof cable> => cable !== undefined),
-            before: store.devices,
-            survivors: store.devices.map((device) => device.id),
-          });
-          step.deleted.cables.forEach((cable) => store.removeCable(cable.id));
-        }
+      if (!forward) return putBack(step.deleted);
+      if (step.kind === 'remove-device' && step.deleted.device) {
+        const id = step.deleted.device.value.id;
+        const index = store.devices.findIndex((item) => item.id === id);
+        if (index < 0) return false;
+        Object.assign(step.deleted, {
+          device: { value: store.devices[index], index },
+          cables: store.cables.filter((cable) => cable.sourceDeviceId === id || cable.targetDeviceId === id),
+          before: store.devices,
+          survivors: store.devices.filter((item) => item.id !== id).map((item) => item.id),
+        });
+        store.removeDevice(id);
         return true;
       }
-      const next = restoredNetwork(step.deleted, store.devices, store.cables);
-      if (!next) return false;
-      set(next);
+      const there = step.deleted.cables
+        .map((cable) => store.cables.find((item) => item.id === cable.id))
+        .filter((cable): cable is NetworkCable => cable !== undefined);
+      if (there.length === 0) return false;
+      Object.assign(step.deleted, {
+        cables: there,
+        before: store.devices,
+        survivors: store.devices.map((device) => device.id),
+      });
+      there.forEach((cable) => store.removeCable(cable.id));
       return true;
     }
     if (step.kind === 'add-cable') {
       if (forward) {
-        if (!store.cables.some((cable) => cable.id === step.cable.id)) store.addCable(step.cable);
+        if (!canAddCable(step.cable, store.devices, store.cables)) return false;
+        store.addCable(step.cable);
       } else {
+        if (!store.cables.some((cable) => cable.id === step.cable.id)) return false;
         store.removeCable(step.cable.id);
       }
       return true;
     }
-    if (step.kind === 'move') {
-      for (const move of step.moves) {
-        store.updateDevicePosition(move.id, forward ? move.to : move.from);
-      }
+    const moves = step.moves.filter((move) => store.devices.some((device) => device.id === move.id));
+    for (const move of moves) {
+      store.updateDevicePosition(move.id, forward ? move.to : move.from);
     }
-    return true;
+    return moves.length > 0;
   };
 
   return {
