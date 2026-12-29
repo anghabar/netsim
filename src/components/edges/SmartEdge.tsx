@@ -1,6 +1,6 @@
 import { deleteCables } from '../../store/undoableDelete';
 import { BaseEdge, EdgeLabelRenderer, useReactFlow, useStore, EdgeProps } from 'reactflow';
-import { useState, useEffect, memo } from 'react';
+import { useState, useEffect, memo, type CSSProperties } from 'react';
 import { useCableLabels } from './cableLabelStore';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { cableRoute, edgeEnds, PORT_SIZE } from '../../utils/topology/cableRoute';
@@ -95,6 +95,8 @@ const SmartEdge = memo(function SmartEdge({
                 markerEnd={markerEnd}
                 style={{
                     ...style,
+                    // The focused cable is wider by a rule in pixel.css, which has to grow as this one does.
+                    ...({ '--cable-scale': scale } as CSSProperties),
                     strokeWidth: 2 * scale,
                     strokeDasharray: state === 'up' ? undefined : (state === 'down' ? [3, 5] : [9, 6]).map((length) => length * scale).join(' '),
                     stroke: cableColor,

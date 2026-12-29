@@ -415,7 +415,7 @@
 }
 
 .react-flow__edge:focus-visible path.react-flow__edge-path {
-  stroke-width: 6px !important;
+  stroke-width: calc(6px * var(--cable-scale, 1)) !important;
 }
 
 /* On a phone the inspector covers the map: its button must not peek out behind it. */
