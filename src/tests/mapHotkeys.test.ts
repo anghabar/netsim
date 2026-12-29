@@ -2,19 +2,34 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Hotkeys from '../components/Hotkeys';
 import { useNetworkStore } from '../store/useNetworkStore';
 
-const flow = vi.hoisted(() => ({ selected: [] as string[], cleanups: [] as Array<() => void> }));
+type Slot = { current?: unknown; deps?: unknown[]; cleanup?: () => void };
+const flow = vi.hoisted(() => ({ selected: [] as string[], slots: [] as Slot[], next: 0 }));
 
-// The component is called for real; only React's effect and the map instance are stood in for.
+// The component is called for real; only React's refs and effects and the map instance are stood in for.
+// They follow React's rules: a ref lives across renders, and an effect runs again only when its deps change.
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
-  useEffect: (effect: () => void | (() => void)) => {
-    const cleanup = effect();
-    if (cleanup) flow.cleanups.push(cleanup);
+  useRef: (initial: unknown) => (flow.slots[flow.next++] ??= { current: initial }),
+  useEffect: (effect: () => void | (() => void), deps?: unknown[]) => {
+    const slot = (flow.slots[flow.next++] ??= {});
+    const same = deps && slot.deps && deps.length === slot.deps.length && deps.every((dep, i) => Object.is(dep, slot.deps![i]));
+    if (same) return;
+    slot.cleanup?.();
+    slot.deps = deps;
+    slot.cleanup = effect() ?? undefined;
   },
 }));
+// A new object on every render, as nothing promises the same one.
 vi.mock('reactflow', () => ({
   useReactFlow: () => ({ getNodes: () => flow.selected.map((id) => ({ id, selected: true })) }),
 }));
+
+/** One render of the component, with new function props as the canvas passes them. */
+const render = () => {
+  flow.next = 0;
+  Hotkeys({ onAddSwitch: () => {} });
+};
+const unmount = () => flow.slots.splice(0).forEach((slot) => slot.cleanup?.());
 
 interface FakeElement {
   tagName: string;
@@ -40,6 +55,7 @@ type Listener = { type: string; run: (event: unknown) => void; capture: boolean 
 let listeners: Listener[] = [];
 let modal: FakeElement | null = null;
 let consolePanel: FakeElement | null = null;
+let visibility = 'visible';
 const body = element('BODY');
 
 const send = (type: string, event: object, capture: boolean) => {
@@ -62,14 +78,20 @@ beforeEach(() => {
   listeners = [];
   modal = null;
   consolePanel = null;
-  vi.stubGlobal('window', {
-    innerWidth: 1280,
-    addEventListener: (type: string, run: Listener['run'], capture?: boolean) =>
-      listeners.push({ type, run, capture: capture === true }),
-    removeEventListener: () => {},
-  });
+  const addEventListener = (type: string, run: Listener['run'], capture?: boolean) =>
+    listeners.push({ type, run, capture: capture === true });
+  const removeEventListener = (type: string, run: Listener['run'], capture?: boolean) => {
+    listeners = listeners.filter((item) => item.type !== type || item.run !== run || item.capture !== (capture === true));
+  };
+  visibility = 'visible';
+  vi.stubGlobal('window', { innerWidth: 1280, addEventListener, removeEventListener });
   vi.stubGlobal('document', {
     body,
+    addEventListener,
+    removeEventListener,
+    get visibilityState() {
+      return visibility;
+    },
     activeElement: body,
     querySelector: (selector: string) =>
       selector === '[aria-modal="true"]' ? modal : selector === '[data-console]' ? consolePanel : null,
@@ -78,11 +100,11 @@ beforeEach(() => {
   state().clearMapHistory();
   const device = state().addDevice('PC', { x: 100, y: 100 });
   flow.selected = [device.id];
-  Hotkeys({ onAddSwitch: () => {} });
+  render();
 });
 
 afterEach(() => {
-  flow.cleanups.splice(0).forEach((cleanup) => cleanup());
+  unmount();
   vi.unstubAllGlobals();
 });
 
@@ -99,6 +121,48 @@ describe('a held arrow key on the map', () => {
     expect(position()).toEqual({ x: 130, y: 100 });
     state().undoMap();
     expect(position()).toEqual({ x: 100, y: 100 });
+  });
+});
+
+describe('an arrow move while the page renders again', () => {
+  const card = element('DIV');
+  const nudge = () =>
+    press('ArrowRight', card, {}, () => {
+      state().updateDevicePosition(state().devices[0].id, { x: position().x + 5, y: position().y });
+      render();
+    });
+  const expectOneStep = (moved: number) => {
+    expect(position()).toEqual({ x: 100 + moved, y: 100 });
+    state().undoMap();
+    expect(position()).toEqual({ x: 100, y: 100 });
+    expect(state().devices).toHaveLength(1);
+  };
+
+  it.each([1, 6])('is recorded at the release, after %i presses', (presses) => {
+    for (let i = 0; i < presses; i += 1) nudge();
+    send('keyup', { key: 'ArrowRight' }, false);
+    expectOneStep(5 * presses);
+  });
+
+  it.each([
+    ['the window loses focus', () => send('blur', {}, false)],
+    ['the page is hidden', () => {
+      visibility = 'hidden';
+      send('visibilitychange', {}, false);
+    }],
+    ['the map is closed', unmount],
+  ])('is recorded when %s', (_name, end) => {
+    nudge();
+    end();
+    expectOneStep(5);
+  });
+
+  it('keeps where the pointer last pressed', () => {
+    consolePanel = element('DIV', ['[data-console]']);
+    send('pointerdown', { target: element('DIV', ['[data-console]']) }, true);
+    render();
+    press('z', body, { ctrlKey: true });
+    expect(state().devices).toHaveLength(1);
   });
 });
 
