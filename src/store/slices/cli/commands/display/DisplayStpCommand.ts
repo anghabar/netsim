@@ -62,7 +62,7 @@ export class DisplayStpCommand extends Command {
       return this.createOutput(output, device);
     }
 
-    output.push(`${'Port'.padEnd(24)}${'Role'.padEnd(13)}${'State'.padEnd(15)}${'Flags'.padEnd(25)}Counters`);
+    output.push(`${'Port'.padEnd(22)}${'Role'.padEnd(5)}${'State'.padEnd(11)}${'Flags'.padEnd(7)}Counters`);
     ports.forEach((p) => {
       const seen = stpPortView(view, device, p);
       const shown = {
@@ -70,9 +70,9 @@ export class DisplayStpCommand extends Command {
         state: seen.state === '-' || seen.state === 'down' ? seen.state : huaweiState(seen.state),
       };
       const line = stpTableLine(huaweiPortName(p.name), shown);
-      const flags = formatStpFlags(p).padEnd(24);
+      const flags = formatStpFlags(p).padEnd(6);
       const counters = formatStpCounters(p);
-      output.push(`${line.padEnd(51)} ${flags} ${counters}`);
+      output.push(`${line} ${flags} ${counters}`);
     });
 
     return this.createOutput(output, device);

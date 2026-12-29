@@ -79,6 +79,10 @@ describe('spanning tree roles on the console', () => {
     const sw3 = await typeCommands(built, 'SW3', ['display stp']);
     expect(lineOf(sw3, 'GE0/0/1')).toMatch(/ROOT\s+FORWARDING/);
     expect(lineOf(sw3, 'GE0/0/2')).toMatch(/ALTE\s+DISCARDING/);
+    // One row of the console at 1440 px holds 55 characters.
+    const rows = sw3.filter((line) => line.startsWith('Port') || line.startsWith('GigabitEthernet'));
+    expect(rows.length).toBeGreaterThan(2);
+    expect(Math.max(...rows.map((row) => row.length))).toBeLessThanOrEqual(55);
 
     const brief = await typeCommands(built, 'SW3', ['display stp brief']);
     expect(brief.join('\n')).toContain('MSTID');

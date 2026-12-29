@@ -470,6 +470,16 @@ body:has([data-inspector]) [data-whole-map] {
   stroke-width: 2px;
 }
 
+/* A phone shows the map small: a cable keeps its width on the screen at any zoom. */
+@media (max-width: 767px) {
+  .react-flow__edge-path,
+  .net-cable-casing,
+  .net-cable-halo,
+  .net-cable-cross {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
 .react-flow__edgelabel-renderer {
   z-index: 1001;
 }
