@@ -43,6 +43,10 @@ export interface TopologySlice {
   addCable: (cable: NetworkCable) => void;
   removeCable: (id: string) => void;
   updateDevicePosition: (id: string, pos: { x: number; y: number }) => void;
+  /** Starts a drag: later position changes wait until the drag ends. */
+  beginMapMove: (ids: readonly string[]) => void;
+  /** Ends a drag and records one step for every device that moved. */
+  endMapMove: () => void;
   updateDevice: (id: string, updates: Partial<NetworkDevice>) => void;
   updatePortConfig: (deviceId: string, portId: string, config: Partial<PortConfig>) => void;
   onPortClick: (deviceId: string, portId: string) => { success: boolean; message?: string };
@@ -73,6 +77,8 @@ export interface TopologySlice {
   withMapHistoryQuiet: <T>(run: () => T) => T;
   noteRemovedDevice: (deleted: Deleted) => void;
   noteRemovedCables: (deleted: Deleted) => void;
+  dropRemovedStep: (deleted: Deleted) => void;
+  mapRemovedDeviceIds: () => string[];
   replaceTopology: (next: {
     devices: NetworkDevice[];
     cables: NetworkCable[];
@@ -188,6 +194,7 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
   const history = createMapHistory(() => {
     set({ mapCanUndo: history.canUndo(), mapCanRedo: history.canRedo() });
   });
+  let mapDrag: Map<string, { x: number; y: number }> | null = null;
 
   const applyStep = (step: MapStep, forward: boolean): boolean => {
     const store = get();
@@ -237,7 +244,11 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
       }
       return true;
     }
-    store.updateDevicePosition(step.id, forward ? step.to : step.from);
+    if (step.kind === 'move') {
+      for (const move of step.moves) {
+        store.updateDevicePosition(move.id, forward ? move.to : move.from);
+      }
+    }
     return true;
   };
 
@@ -250,6 +261,8 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
   withMapHistoryQuiet: (run) => history.quiet(run),
   noteRemovedDevice: (deleted) => history.noteRemovedDevice(deleted),
   noteRemovedCables: (deleted) => history.noteRemovedCables(deleted),
+  dropRemovedStep: (deleted) => history.dropRemoved(deleted),
+  mapRemovedDeviceIds: () => history.removedDeviceIds(),
   devices: [],
   cables: [],
   pendingSfpModule: null,
@@ -340,12 +353,33 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
     }
   },
 
+  beginMapMove: (ids) => {
+    const from = new Map<string, { x: number; y: number }>();
+    for (const id of ids) {
+      const pos = get().devices.find((device) => device.id === id)?.position;
+      if (pos) from.set(id, { x: pos.x, y: pos.y });
+    }
+    mapDrag = from;
+  },
+
+  endMapMove: () => {
+    const from = mapDrag;
+    mapDrag = null;
+    if (!from) return;
+    const moves = [];
+    for (const [id, start] of from) {
+      const pos = get().devices.find((device) => device.id === id)?.position;
+      if (pos) moves.push({ id, from: start, to: { x: pos.x, y: pos.y } });
+    }
+    history.noteMoved(moves);
+  },
+
   updateDevicePosition: (id, pos) => {
     const from = get().devices.find((device) => device.id === id)?.position;
     set((state) => ({
       devices: state.devices.map((d) => (d.id === id ? { ...d, position: pos } : d)),
     }));
-    if (from) history.noteMoved(id, from, pos);
+    if (from && mapDrag === null) history.noteMoved([{ id, from, to: pos }]);
   },
 
   updateDevice: (id, updates) =>

@@ -40,12 +40,61 @@ describe('undo and redo of map changes', () => {
   it('undoes moving a device', () => {
     const device = state().addDevice('PC', { x: 10, y: 20 });
     state().updateDevicePosition(device.id, { x: 40, y: 50 });
-    state().updateDevicePosition(device.id, { x: 80, y: 90 });
-    expect(state().devices[0].position).toEqual({ x: 80, y: 90 });
+    expect(state().devices[0].position).toEqual({ x: 40, y: 50 });
     state().undoMap();
     expect(state().devices[0].position).toEqual({ x: 10, y: 20 });
     state().redoMap();
+    expect(state().devices[0].position).toEqual({ x: 40, y: 50 });
+  });
+
+  it('treats two separate moves as two undo steps', () => {
+    const device = state().addDevice('PC', { x: 10, y: 20 });
+    state().updateDevicePosition(device.id, { x: 40, y: 50 });
+    state().updateDevicePosition(device.id, { x: 80, y: 90 });
+    state().undoMap();
+    expect(state().devices[0].position).toEqual({ x: 40, y: 50 });
+    state().undoMap();
+    expect(state().devices[0].position).toEqual({ x: 10, y: 20 });
+  });
+
+  it('records one drag as one undo step', () => {
+    const device = state().addDevice('PC', { x: 10, y: 20 });
+    state().beginMapMove([device.id]);
+    state().updateDevicePosition(device.id, { x: 40, y: 50 });
+    state().updateDevicePosition(device.id, { x: 80, y: 90 });
+    state().endMapMove();
     expect(state().devices[0].position).toEqual({ x: 80, y: 90 });
+    state().undoMap();
+    expect(state().devices[0].position).toEqual({ x: 10, y: 20 });
+    expect(state().devices).toHaveLength(1);
+  });
+
+  it('undoes two devices dragged together as one step', () => {
+    const a = state().addDevice('PC', { x: 10, y: 20 });
+    const b = state().addDevice('PC', { x: 200, y: 20 });
+    state().beginMapMove([a.id, b.id]);
+    state().updateDevicePosition(a.id, { x: 40, y: 50 });
+    state().updateDevicePosition(b.id, { x: 230, y: 50 });
+    state().updateDevicePosition(a.id, { x: 70, y: 80 });
+    state().updateDevicePosition(b.id, { x: 260, y: 80 });
+    state().endMapMove();
+    state().undoMap();
+    expect(state().devices.find((item) => item.id === a.id)?.position).toEqual({ x: 10, y: 20 });
+    expect(state().devices.find((item) => item.id === b.id)?.position).toEqual({ x: 200, y: 20 });
+  });
+
+  it('clears map steps when a lab is left', () => {
+    state().loadLabs();
+    const lab = state().availableLabs[0];
+    expect(lab).toBeDefined();
+    state().startLab(lab.id);
+    const device = state().devices[0];
+    expect(device).toBeDefined();
+    state().updateDevicePosition(device.id, { x: device.position.x + 40, y: device.position.y + 40 });
+    expect(state().mapCanUndo).toBe(true);
+    state().resetLab();
+    expect(state().mapCanUndo).toBe(false);
+    expect(state().mapCanRedo).toBe(false);
   });
 
   it('undoes adding a cable', () => {

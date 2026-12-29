@@ -5,26 +5,35 @@ const LIMIT = 50;
 
 type Point = { x: number; y: number };
 
+export type MapMove = { id: string; from: Point; to: Point };
+
 export type MapStep =
   | { kind: 'add-device'; device: NetworkDevice; cables: NetworkCable[] }
   | { kind: 'remove-device'; deleted: Deleted }
   | { kind: 'add-cable'; cable: NetworkCable }
   | { kind: 'remove-cable'; deleted: Deleted }
-  | { kind: 'move'; id: string; from: Point; to: Point };
+  | { kind: 'move'; moves: MapMove[] };
 
 export interface MapHistory {
   quiet<T>(run: () => T): T;
   clear(): void;
   noteAddedDevice(device: NetworkDevice): void;
   noteAddedCable(cable: NetworkCable): void;
-  noteMoved(id: string, from: Point, to: Point): void;
+  noteMoved(moves: readonly MapMove[]): void;
   noteRemovedDevice(deleted: Deleted): void;
   noteRemovedCables(deleted: Deleted): void;
+  dropRemoved(deleted: Deleted): void;
+  removedDeviceIds(): string[];
   undo(apply: (step: MapStep, forward: boolean) => boolean): boolean;
   redo(apply: (step: MapStep, forward: boolean) => boolean): boolean;
   canUndo(): boolean;
   canRedo(): boolean;
 }
+
+const moved = (move: MapMove): boolean => move.from.x !== move.to.x || move.from.y !== move.to.y;
+
+const isRemoved = (step: MapStep, deleted: Deleted): boolean =>
+  (step.kind === 'remove-device' || step.kind === 'remove-cable') && step.deleted === deleted;
 
 export function createMapHistory(onChange: () => void): MapHistory {
   let past: MapStep[] = [];
@@ -33,17 +42,18 @@ export function createMapHistory(onChange: () => void): MapHistory {
 
   const push = (step: MapStep): void => {
     if (quiet > 0) return;
-    const last = past[past.length - 1];
-    if (step.kind === 'move' && last?.kind === 'move' && last.id === step.id) {
-      last.to = step.to;
-      future = [];
-      onChange();
-      return;
-    }
     past.push(step);
     if (past.length > LIMIT) past.shift();
     future = [];
     onChange();
+  };
+
+  const dropFrom = (steps: MapStep[], deleted: Deleted): boolean => {
+    const at = steps.findIndex((step) => isRemoved(step, deleted));
+    if (at < 0) return false;
+    steps.splice(at, 1);
+    onChange();
+    return true;
   };
 
   return {
@@ -66,15 +76,31 @@ export function createMapHistory(onChange: () => void): MapHistory {
     noteAddedCable(cable) {
       push({ kind: 'add-cable', cable });
     },
-    noteMoved(id, from, to) {
-      if (from.x === to.x && from.y === to.y) return;
-      push({ kind: 'move', id, from, to });
+    noteMoved(moves) {
+      const changed = moves.filter(moved).map((move) => ({
+        id: move.id,
+        from: { x: move.from.x, y: move.from.y },
+        to: { x: move.to.x, y: move.to.y },
+      }));
+      if (changed.length === 0) return;
+      push({ kind: 'move', moves: changed });
     },
     noteRemovedDevice(deleted) {
       push({ kind: 'remove-device', deleted });
     },
     noteRemovedCables(deleted) {
       push({ kind: 'remove-cable', deleted });
+    },
+    dropRemoved(deleted) {
+      if (dropFrom(past, deleted)) return;
+      dropFrom(future, deleted);
+    },
+    removedDeviceIds() {
+      const ids: string[] = [];
+      for (const step of [...past, ...future]) {
+        if (step.kind === 'remove-device' && step.deleted.device) ids.push(step.deleted.device.value.id);
+      }
+      return ids;
     },
     undo(apply) {
       const step = past[past.length - 1];

@@ -52,10 +52,12 @@ function MapHistoryButtons() {
   return (
     <>
       <button type="button" onClick={() => undoMap()} disabled={!canUndo} aria-label={undoLabel} title={undoLabel} className="btn btn-bar">
-        Undo
+        <UiIcon name="undo" />
+        <span className="hidden sm:inline">Undo</span>
       </button>
       <button type="button" onClick={() => redoMap()} disabled={!canRedo} aria-label={redoLabel} title={redoLabel} className="btn btn-bar">
-        Redo
+        <UiIcon name="redo" />
+        <span className="hidden sm:inline">Redo</span>
       </button>
     </>
   );

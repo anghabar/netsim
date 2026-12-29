@@ -2,7 +2,7 @@
 import {
   Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Copy, Download, GraduationCap, Info, Keyboard,
   Map, Maximize2, Minimize2, Minus, Play, Plus, Server, Settings, Square, SquareTerminal, Star, SunMoon, Trash2,
-  TriangleAlert, Trophy, Wrench, X, Zap, type LucideIcon,
+  TriangleAlert, Trophy, Undo2, Redo2, Wrench, X, Zap, type LucideIcon,
 } from 'lucide-react';
 
 const ICONS = {
@@ -36,6 +36,8 @@ const ICONS = {
   clock: Clock,
   trophy: Trophy,
   info: Info,
+  undo: Undo2,
+  redo: Redo2,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

@@ -51,6 +51,28 @@ describe('a deletion can be taken back', () => {
     expect(useUiStore.getState().toasts[0].type).toBe('error');
   });
 
+  it('puts back that deletion after a later move', () => {
+    const [a, b] = state().devices;
+    const before = snapshot();
+    deleteDevice(a.id);
+    state().updateDevicePosition(b.id, { x: 360, y: 40 });
+    undo();
+    expect(state().devices.map((device) => device.id).sort()).toEqual(before.devices.map((device) => device.id).sort());
+    expect(state().cables).toHaveLength(1);
+    expect(state().devices.find((device) => device.id === b.id)?.position).toEqual({ x: 360, y: 40 });
+  });
+
+  it('puts back the first deletion after a second one', () => {
+    const [a, b] = state().devices;
+    deleteDevice(a.id);
+    const first = useUiStore.getState().toasts[0];
+    deleteDevice(b.id);
+    useUiStore.getState().removeToast(first.id);
+    first.action!.run();
+    expect(state().devices.map((device) => device.id)).toEqual([a.id]);
+    expect(state().cables).toHaveLength(0);
+  });
+
   it('keeps a port shut that was shut after the deletion', () => {
     const [a, b] = state().devices;
     deleteDevice(a.id);

@@ -21,9 +21,15 @@ export function restoredNetwork(
   deleted: Deleted,
   devices: NetworkDevice[],
   cables: NetworkCable[],
+  allowMissingSurvivors = false,
 ): { devices: NetworkDevice[]; cables: NetworkCable[] } | null {
   const there = new Set(devices.map((d) => d.id));
-  if (!deleted.survivors.every((id) => there.has(id))) return null;
+  if (!allowMissingSurvivors && !deleted.survivors.every((id) => there.has(id))) return null;
+  if (allowMissingSurvivors) {
+    const known = new Set(deleted.survivors);
+    if (deleted.device) known.add(deleted.device.value.id);
+    if (!devices.every((device) => known.has(device.id))) return null;
+  }
   if (deleted.survivors.length === 0 && devices.length > 0) return null;
 
   const next = [...devices];
