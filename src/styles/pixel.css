@@ -222,6 +222,14 @@
   }
 }
 
+/* At 360 px the same eight need to be narrower to stay on the screen. */
+@media (max-width: 389px) {
+  .btn-bar {
+    min-width: 36px;
+    padding: 4px 0;
+  }
+}
+
 /* ===== The canvas: paper with dots, devices as front panels, their sockets ===== */
 
 /* No blurred shadows on the cards, so that many stay fast. The outline is a flat ring: it takes no room. */
