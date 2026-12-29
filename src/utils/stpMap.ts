@@ -1,49 +1,39 @@
-import { buildNetworkView, type NetworkView } from '../features/guided-labs/domain/network';
+import {
+  spanningTreeView,
+  stpPortView,
+  type StpPortView,
+} from '../store/slices/cli/stpPortView';
 import type { NetworkCable, NetworkDevice, NetworkPort } from '../types/NetworkTypes';
 
-export interface StpPortView {
-  role: string;
-  state: string;
-}
-
-/** The same election the console, the lab checker and ping use. */
-export function networkViewOf(
-  devices: readonly NetworkDevice[],
-  cables: readonly NetworkCable[],
-): NetworkView {
-  return buildNetworkView(devices, cables);
-}
+export type { StpPortView };
 
 export function handlePortId(handle: string | null | undefined): string | undefined {
   if (!handle) return undefined;
   return handle.replace(/-[st]$/, '');
 }
 
-/**
- * Role and state of one port. A blocked port is alternate and discarding.
- * With spanning tree off, the port has no role.
- */
-export function stpPortView(view: NetworkView, device: NetworkDevice, port: NetworkPort): StpPortView {
-  if (device.stpEnabled !== true) return { role: '-', state: '-' };
-  if (!view.linkUp(port)) return { role: '-', state: 'down' };
-  const elected = view.stpPort(device, port);
-  if (elected?.blocked) return { role: 'alternate', state: 'discarding' };
-  if (elected) return { role: elected.role, state: 'forwarding' };
-  return { role: 'designated', state: 'forwarding' };
+function portOn(
+  devices: readonly NetworkDevice[],
+  deviceId: string,
+  portId: string | undefined,
+): { device: NetworkDevice; port: NetworkPort } | null {
+  if (!portId) return null;
+  const device = devices.find((item) => item.id === deviceId);
+  const port = device?.ports.find((item) => item.id === portId);
+  if (!device || !port) return null;
+  return { device, port };
 }
 
-/** True only when spanning tree is on and this port is the blocked end of its cable. */
+/** True only when display stp would print this port as discarding. */
 export function portIsStpBlocked(
   devices: readonly NetworkDevice[],
   cables: readonly NetworkCable[],
   deviceId: string,
   portId: string | undefined,
 ): boolean {
-  if (!portId) return false;
-  const device = devices.find((item) => item.id === deviceId);
-  const port = device?.ports.find((item) => item.id === portId);
-  if (!device || !port || device.stpEnabled !== true) return false;
-  return networkViewOf(devices, cables).stpPort(device, port)?.blocked === true;
+  const found = portOn(devices, deviceId, portId);
+  if (!found) return false;
+  return stpPortView(spanningTreeView(devices, cables), found.device, found.port).state === 'discarding';
 }
 
 /** Role and state of a port while spanning tree is on; otherwise nothing to show. */
@@ -54,7 +44,7 @@ export function portStpOnMap(
   port: NetworkPort,
 ): StpPortView | null {
   if (device.stpEnabled !== true) return null;
-  return stpPortView(networkViewOf(devices, cables), device, port);
+  return stpPortView(spanningTreeView(devices, cables), device, port);
 }
 
 /** The port name, and its spanning-tree role and state when the port is in the tree. */
@@ -72,4 +62,20 @@ export function portAccessibleName(
 
 export function stpBlockText(hostname: string, portName: string): string {
   return `Spanning tree blocks ${portName} on ${hostname}`;
+}
+
+/** Every port the map marks, named as host:port, in hostname then port order. */
+export function blockedPortsOnMap(
+  devices: readonly NetworkDevice[],
+  cables: readonly NetworkCable[],
+): string[] {
+  const names: string[] = [];
+  for (const device of devices) {
+    for (const port of device.ports) {
+      if (portIsStpBlocked(devices, cables, device.id, port.id)) {
+        names.push(`${device.hostname}:${port.name}`);
+      }
+    }
+  }
+  return names.sort();
 }

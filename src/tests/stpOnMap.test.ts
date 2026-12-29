@@ -4,10 +4,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PortStpStatus } from '../components/Inspector/PortStpStatus';
+import { parseGuidedLab } from '../features/guided-labs/domain/guards';
+import type { GuidedLab } from '../features/guided-labs/domain/types';
+import { spanningTreeView, stpPortView } from '../store/slices/cli/stpPortView';
 import { edgeEnds } from '../utils/topology/cableRoute';
 import { placeLabels } from '../utils/topology/cableNames';
-import { markOverlaps, stpMarkAt } from '../utils/topology/stpMark';
+import { markOverlaps, STP_MARK_TEXT, stpMarkAt } from '../utils/topology/stpMark';
 import {
+  blockedPortsOnMap,
   portAccessibleName,
   portIsStpBlocked,
   portStpOnMap,
@@ -37,6 +41,51 @@ async function triangle(stp: boolean): Promise<Built> {
   return built;
 }
 
+function customLab(devices: GuidedLab['setup']['devices'], links: GuidedLab['setup']['links']): Built {
+  const parsed = parseGuidedLab({
+    formatVersion: 1,
+    id: 'stp-on-map',
+    title: 'Spanning tree on the map',
+    level: 'beginner',
+    minutes: 10,
+    summary: 'Switches in a loop.',
+    objectives: ['See the port spanning tree blocks'],
+    setup: { devices, links, ports: [] },
+    tasks: [
+      {
+        id: 'stp-on',
+        title: 'Turn spanning tree on',
+        description: 'Enable spanning tree on the first switch.',
+        hints: ['Use system view.'],
+        criteria: [{ type: 'stp-enabled', device: devices[0].name, label: 'Spanning tree is on' }],
+      },
+    ],
+  });
+  if (!parsed.ok) throw new Error(`lab invalid at ${parsed.error.path}`);
+  return buildLab(parsed.value);
+}
+
+function dropCable(built: Built, hostA: string, portA: string, hostB: string, portB: string): void {
+  const left = portOf(built, hostA, portA);
+  const right = portOf(built, hostB, portB);
+  built.cables = built.cables.filter((cable) => cable.sourcePortId !== left.id && cable.targetPortId !== left.id);
+  left.status = 'down';
+  left.connectedCableId = null;
+  right.status = 'down';
+  right.connectedCableId = null;
+}
+
+function discardingOnConsole(built: Built): string[] {
+  const view = spanningTreeView(built.devices, built.cables);
+  const names: string[] = [];
+  for (const item of built.devices) {
+    for (const port of item.ports) {
+      if (stpPortView(view, item, port).state === 'discarding') names.push(`${item.hostname}:${port.name}`);
+    }
+  }
+  return names.sort();
+}
+
 describe('spanning tree on the map', () => {
   it('marks only the blocked end, and only while spanning tree is on', async () => {
     const on = await triangle(true);
@@ -48,6 +97,7 @@ describe('spanning tree on the map', () => {
     expect(portStpOnMap(on.devices, on.cables, sw3, blocked)).toEqual({ role: 'alternate', state: 'discarding' });
     expect(portAccessibleName(on.devices, on.cables, sw3, blocked)).toBe('GE0/0/2, alternate, discarding');
     expect(stpBlockText('SW3', 'GE0/0/2')).toBe('Spanning tree blocks GE0/0/2 on SW3');
+    expect(blockedPortsOnMap(on.devices, on.cables)).toEqual(discardingOnConsole(on));
 
     const off = await triangle(false);
     const sw3Off = device(off, 'SW3');
@@ -57,7 +107,37 @@ describe('spanning tree on the map', () => {
     expect(portAccessibleName(off.devices, off.cables, sw3Off, blockedOff)).toBe('GE0/0/2');
   });
 
-  it('puts the mark past the name of the port on a cable', () => {
+  it('moves the blocked port of a ring of three switches when a cable goes away', async () => {
+    const ring = await triangle(true);
+    expect(blockedPortsOnMap(ring.devices, ring.cables)).toEqual(['SW3:GE0/0/2']);
+    expect(blockedPortsOnMap(ring.devices, ring.cables)).toEqual(discardingOnConsole(ring));
+
+    dropCable(ring, 'SW1', 'GE0/0/2', 'SW3', 'GE0/0/2');
+    expect(portIsStpBlocked(ring.devices, ring.cables, device(ring, 'SW3').id, portOf(ring, 'SW3', 'GE0/0/2').id)).toBe(false);
+    expect(blockedPortsOnMap(ring.devices, ring.cables)).toEqual([]);
+    expect(blockedPortsOnMap(ring.devices, ring.cables)).toEqual(discardingOnConsole(ring));
+
+    const again = await triangle(true);
+    dropCable(again, 'SW2', 'GE0/0/2', 'SW3', 'GE0/0/1');
+    expect(blockedPortsOnMap(again.devices, again.cables)).not.toEqual(['SW3:GE0/0/2']);
+    expect(blockedPortsOnMap(again.devices, again.cables)).toEqual(discardingOnConsole(again));
+  });
+
+  it('names a backup port the same way display stp does', () => {
+    const built = customLab(
+      [{ name: 'SW1', model: 'Huawei-S5700-28TP' }],
+      [{ from: 'SW1:GE0/0/2', to: 'SW1:GE0/0/10' }],
+    );
+    device(built, 'SW1').stpEnabled = true;
+    const sw1 = device(built, 'SW1');
+    const backup = portOf(built, 'SW1', 'GE0/0/10');
+    expect(portIsStpBlocked(built.devices, built.cables, sw1.id, backup.id)).toBe(true);
+    expect(portStpOnMap(built.devices, built.cables, sw1, backup)).toEqual({ role: 'backup', state: 'discarding' });
+    expect(portAccessibleName(built.devices, built.cables, sw1, backup)).toBe('GE0/0/10, backup, discarding');
+    expect(blockedPortsOnMap(built.devices, built.cables)).toEqual(discardingOnConsole(built));
+  });
+
+  it('puts the mark and the word blocked past the name of the port on a cable', () => {
     const layouts = [
       edgeEnds(
         { x: 40, y: 80, cardTop: 40, cardBottom: 160 },
@@ -84,6 +164,14 @@ describe('spanning tree on the map', () => {
         }
       }
     }
+  });
+
+  it('draws a shape and the word blocked on the cable, not only a colour', () => {
+    const edge = readFileSync(join(__dirname, '../components/edges/SmartEdge.tsx'), 'utf8');
+    expect(edge).toContain('STP_MARK_TEXT');
+    expect(edge).toContain('<circle');
+    expect(edge).toContain('stpBlockText');
+    expect(STP_MARK_TEXT).toBe('blocked');
   });
 
   it('names the blocked port for a screen reader, and only while spanning tree is on', async () => {

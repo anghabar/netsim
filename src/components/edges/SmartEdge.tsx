@@ -4,7 +4,7 @@ import { useState, useEffect, memo } from 'react';
 import { useCableLabels } from './cableLabelStore';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { cableRoute, edgeEnds, PORT_SIZE } from '../../utils/topology/cableRoute';
-import { stpMarkAt } from '../../utils/topology/stpMark';
+import { STP_MARK_TEXT, stpMarkAt } from '../../utils/topology/stpMark';
 import { cableState } from '../../utils/deviceLook';
 import { handlePortId, portIsStpBlocked, stpBlockText } from '../../utils/stpMap';
 
@@ -119,6 +119,16 @@ const SmartEdge = memo(function SmartEdge({
                 <g key={key} transform={`translate(${mark.x},${mark.y})`} aria-hidden="true">
                     <circle r={mark.size / 2} fill="var(--floor)" stroke="var(--text)" strokeWidth="1.5" />
                     <path d={`M ${-mark.size / 3},0 H ${mark.size / 3}`} stroke="var(--text)" strokeWidth="1.5" />
+                    <text
+                        x={-mark.size / 2 - 3}
+                        y={3}
+                        textAnchor="end"
+                        fill="var(--text)"
+                        fontSize="9"
+                        fontFamily="DM Mono, ui-monospace, monospace"
+                    >
+                        {STP_MARK_TEXT}
+                    </text>
                     <title>{text}</title>
                 </g>
             ))}
