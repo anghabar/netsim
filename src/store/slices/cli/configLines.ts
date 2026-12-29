@@ -29,10 +29,17 @@ export const portFeatureLines = (port: NetworkPort): string[] => {
 
 export const stpLines = (device: NetworkDevice): string[] => {
   const lines: string[] = [];
+  const priority = device.stpPriority;
+  if (device.vendor === 'Cisco') {
+    if (device.stpEnabled) lines.push('stp enable');
+    if (priority !== undefined && priority !== 32768) lines.push(`spanning-tree vlan 1 priority ${priority}`);
+    return lines;
+  }
   if (device.stpMode) lines.push(`stp mode ${device.stpMode}`);
   if (device.stpEnabled) lines.push('stp enable');
-  if (device.stpPriority === 0) lines.push('stp root primary');
-  else if (device.stpPriority === 4096) lines.push('stp root secondary');
+  if (priority === 0) lines.push('stp root primary');
+  else if (priority === 4096) lines.push('stp root secondary');
+  else if (priority !== undefined && priority !== 32768) lines.push(`stp priority ${priority}`);
   return lines;
 };
 

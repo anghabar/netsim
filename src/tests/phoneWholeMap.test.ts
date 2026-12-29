@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS_WIDTH } from '../utils/canvasFit';
+import { cableScale, CONTROLS_WIDTH } from '../utils/canvasFit';
 import { clearView } from '../utils/mapFit';
 import { nodeBounds } from '../utils/nodeBounds';
 import { simpleCardAt } from '../utils/simpleCard';
@@ -9,6 +9,15 @@ const nodes = [
   { position: { x: 900, y: 1200 }, width: 200, height: 100 },
 ];
 const cards = nodes.map((node) => ({ ...node.position, width: node.width, height: node.height }));
+
+describe('the width of a cable', () => {
+  it('is the same on the screen of a phone at any zoom, and follows the map on a wide canvas', () => {
+    for (const zoom of [0.1, 0.35, 0.8, 1]) expect(2 * cableScale(390, zoom) * zoom).toBeCloseTo(2);
+    expect(cableScale(390, 1.5)).toBe(1);
+    expect(cableScale(1440, 0.35)).toBe(1);
+    expect(cableScale(0, 0.35)).toBe(1);
+  });
+});
 
 describe('the opening view of the map', () => {
   it('holds every device to the right of the zoom buttons on a phone', () => {

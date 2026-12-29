@@ -16,6 +16,7 @@ import NetworkCable from '../NetworkCable';
 import SmartEdge from '../edges/SmartEdge';
 import MiniMapNode from './MiniMapNode';
 import Hotkeys from '../Hotkeys';
+import { CanvasKeys } from './CanvasKeys';
 import { useNetworkStore } from '../../store/useNetworkStore';
 // import { useAuthStore } from '../../store/useAuthStore';
 import { cn } from '../../utils/cn';
@@ -168,12 +169,30 @@ export default function SimulatorCanvas({
         >
             <ReactFlowProvider>
                 <Hotkeys onAddSwitch={() => handleAddDevice('NS-Switch-L3-24')} />
+                <CanvasKeys
+                    nodes={nodes}
+                    onPickDevice={onPickDevice}
+                    onOpenConsole={(id) => onNodeDoubleClick(null, { id })}
+                />
                 <ReactFlow
                     nodes={nodes}
                     edges={edges}
                     nodeTypes={nodeTypes}
                     edgeTypes={edgeTypes}
                     onNodesChange={onNodesChange}
+                    onNodeDragStart={(_event, node, dragged) => {
+                        const ids = (dragged.length > 0 ? dragged : [node]).map((item) => item.id);
+                        useNetworkStore.getState().beginMapMove(ids);
+                    }}
+                    onNodeDragStop={() => {
+                        useNetworkStore.getState().endMapMove();
+                    }}
+                    onSelectionDragStart={(_event, dragged) => {
+                        useNetworkStore.getState().beginMapMove(dragged.map((item) => item.id));
+                    }}
+                    onSelectionDragStop={() => {
+                        useNetworkStore.getState().endMapMove();
+                    }}
                     // A click on the map starts a gesture too: only one that changed the view counts.
                     onMoveStart={(_event, view) => { gestureStart.current = view; setMapDragging(true); }}
                     onMoveEnd={(event, view) => {

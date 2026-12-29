@@ -202,7 +202,7 @@
     min-width: 44px;
   }
 
-  /* Six buttons and the mark fit in 390 px. */
+  /* The mark and the bar buttons stay on one line. */
   .btn-bar {
     min-width: 44px;
     margin: 2px 0;
@@ -211,6 +211,22 @@
 
   .canvas-area [data-map-panel].glass-panel-dark {
     width: 100%;
+  }
+}
+
+/* Eight bar buttons and the mark fit in 390 px. Height stays 44 px. */
+@media (max-width: 430px) {
+  .btn-bar {
+    min-width: 40px;
+    padding: 4px 4px;
+  }
+}
+
+/* At 360 px the same eight need to be narrower to stay on the screen. */
+@media (max-width: 389px) {
+  .btn-bar {
+    min-width: 36px;
+    padding: 4px 0;
   }
 }
 
@@ -399,7 +415,7 @@
 }
 
 .react-flow__edge:focus-visible path.react-flow__edge-path {
-  stroke-width: 6px !important;
+  stroke-width: calc(6px * var(--cable-scale, 1)) !important;
 }
 
 /* On a phone the inspector covers the map: its button must not peek out behind it. */
@@ -434,8 +450,8 @@ body:has([data-inspector]) [data-whole-map] {
   visibility: hidden;
 }
 
-/* Cable names would lie over the small cards. */
-.react-flow:has(.net-simple) .net-cable-name {
+/* Cable names would lie over the small cards. The tag of a blocked port stays. */
+.react-flow:has(.net-simple) .net-cable-name:not(.net-stp-tag) {
   display: none;
 }
 
@@ -482,6 +498,31 @@ body:has([data-inspector]) [data-whole-map] {
   pointer-events: none;
 }
 
+.net-stp-tag {
+  border-style: solid;
+  border-color: var(--text);
+  background: var(--floor);
+}
+
+/* A barred circle on a blocked end: the shape does not depend on the colour of the cable. */
+.net-stp-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.net-stp-mark circle {
+  fill: var(--floor);
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+
+.net-stp-mark path {
+  stroke: var(--text);
+  stroke-width: 1.8;
+}
+
 .react-flow__connection-path {
   stroke: var(--accent);
   stroke-width: 2px;
@@ -524,7 +565,8 @@ body:has([data-inspector]) [data-whole-map] {
 }
 
 @media (max-width: 767px) {
-  .react-flow__controls-button {
+  .react-flow .react-flow__controls-button {
+    box-sizing: border-box;
     width: 44px;
     height: 44px;
   }
@@ -537,6 +579,21 @@ body:has([data-inspector]) [data-whole-map] {
 
 /* A phone held sideways, with the device dock open, leaves the map about 170px: four 40px buttons fit. */
 @media (max-height: 500px) {
-  .react-flow__panel.react-flow__controls { margin: 1px 8px; }
+  /* index.css sets a wider margin after this file is imported, so this rule has to be the more specific one. */
+  .react-flow .react-flow__panel.react-flow__controls { margin: 1px 8px calc(1px + var(--lab-sheet-h, 0px)); }
   .react-flow .react-flow__controls-button { box-sizing: border-box; width: 40px; height: 40px; }
+}
+
+/* While a lab sheet is open the buttons stay 44px, in one column ('0') or two ('1'). */
+html[data-zoom-compact='0'] .react-flow .react-flow__controls-button,
+html[data-zoom-compact='1'] .react-flow .react-flow__controls-button {
+  width: 44px;
+  height: 44px;
+}
+
+/* An open sheet on a short phone leaves less room than a column of four 44 px buttons. */
+html[data-zoom-compact='1'] .react-flow__controls {
+  display: grid;
+  grid-template-columns: 44px 44px;
+  width: max-content;
 }

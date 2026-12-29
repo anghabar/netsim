@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { FeaturePanelProps } from '../featureRegistry';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { isLabInProgress } from '../../store/topologyAutosave';
@@ -10,6 +10,8 @@ import { COMMAND_STYLE_LABEL, commandStylesOf, type CommandStyle } from './domai
 import { ALL_LABS } from '../../data/labs/index';
 import { UiIcon } from '../../components/UI/Icon';
 import { cn } from '../../utils/cn';
+import { labSheetOnPhone } from '../../utils/labSheet';
+import { useLabSheet } from '../../utils/labSheetStore';
 import { LAB_TOPICS, topicOfLab } from './domain/labMap';
 import { metCount, nextStep } from './domain/nextStep';
 import { openScenarioLab } from './openScenarioLab';
@@ -83,6 +85,28 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const openConsole = useNetworkStore((state) => state.openConsole);
   const closeToolPanel = useNetworkStore((state) => state.closeToolPanel);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const folded = useLabSheet((state) => state.folded);
+  const setLine = useLabSheet((state) => state.setLine);
+  const phone = useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === 'undefined') return () => undefined;
+      window.addEventListener('resize', onStoreChange);
+      return () => window.removeEventListener('resize', onStoreChange);
+    },
+    () => typeof window !== 'undefined' && labSheetOnPhone(window.innerWidth, lab !== null, window.innerHeight),
+    () => false,
+  );
+  const sheetLine = useMemo(() => {
+    if (lab === null) return '';
+    const stepNow = live === null ? null : nextStep(lab, live);
+    if (stepNow !== null) return `Next step: ${stepNow.label}`;
+    if (result?.pass === true) return 'Lab complete. Every check passes.';
+    return 'Every check is met. Press Check to confirm the lab.';
+  }, [lab, live, result]);
+
+  useEffect(() => {
+    setLine(sheetLine);
+  }, [sheetLine, setLine]);
 
   // Each lab's command style comes from its own device models; the lab files stay neutral.
   useEffect(() => {
@@ -304,6 +328,10 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
   const count = live === null ? null : metCount(lab, live);
   const stepDevice = step === null ? undefined : devices.find((device) => device.hostname === step.device);
   const labStyles = commandStylesOf(lab);
+
+  if (phone && folded) {
+    return null;
+  }
 
   return (
     <div className="min-w-0 space-y-3">

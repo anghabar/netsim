@@ -75,6 +75,7 @@ describe('help when a command belongs to another vendor', () => {
   it('adds no extra line when the word is not a command of another vendor', async () => {
     const out = await linesOf('Huawei-S5700-28TP', ['foobar']);
     expect(out).toContain("Error: Unrecognized command. Type '?' for help.");
+    expect(out).toContain('This simulator does not have that command.');
     expect(out).not.toContain('On this device the same thing is:');
     expect(out).not.toContain('This simulator has no command on this device that does the same.');
   });

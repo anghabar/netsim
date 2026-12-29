@@ -119,6 +119,7 @@ function toPortView(raw: unknown, limits: ViewLimits): PortView | null {
     enabled: readBoolean(config, 'enabled') !== false,
     mode: readEnum(config, 'mode', MODES) ?? null,
     vlan: readNumber(config, 'vlan', VLAN_RANGE) ?? null,
+    nativeVlan: readNumber(config, 'nativeVlan', VLAN_RANGE) ?? null,
     address,
     prefixLength: address === null ? null : readPrefix(config, 'subnetMask'),
   };

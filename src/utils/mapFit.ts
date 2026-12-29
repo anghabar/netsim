@@ -19,13 +19,14 @@ export function clearView(
   insets: Insets,
   floats: readonly Box[],
   cards: readonly Box[],
+  bottomClearance = 0,
 ): View | null {
   // Panels that leave almost nothing are ignored, but the zoom buttons stay where they are.
   const wide = width - insets.left - insets.right >= 200;
   const free = wide
     ? { left: Math.max(insets.left, CONTROLS_WIDTH), right: insets.right }
     : { left: CONTROLS_WIDTH, right: 0 };
-  const view = viewportInArea(bounds, width, height, free);
+  const view = viewportInArea(bounds, width, height, free, true, bottomClearance);
   if (!view) return null;
   const onScreen = cards.map((card) => ({
     x: card.x * view.zoom + view.x,
@@ -35,7 +36,7 @@ export function clearView(
   }));
   const covered = floats.filter((float) => onScreen.some((card) => overlaps(card, float)));
   if (covered.length === 0) return view;
-  const clearance = height - Math.min(...covered.map((float) => float.y)) + 8;
+  const clearance = Math.max(bottomClearance, height - Math.min(...covered.map((float) => float.y)) + 8);
   return viewportInArea(bounds, width, height, free, true, clearance) ?? view;
 }
 

@@ -81,6 +81,8 @@ export interface SfpModule {
 
 export interface PortConfig {
   vlan?: number;
+  /** Native VLAN of a trunk or hybrid port. Default 1. Access ports use vlan. */
+  nativeVlan?: number;
   allowedVlans?: number[];
   mode: PortMode;
   ipAddress?: string;
@@ -109,6 +111,8 @@ export interface PortConfig {
   ethTrunkId?: string;
   trunkId?: string;
   helperAddresses?: string[];
+  dhcpSelect?: 'relay' | 'global' | 'interface';
+  relayServers?: string[];
   /** The argument text of each `ipv6 ...` line of the interface (see src/features/ipv6). */
   ipv6Addresses?: string[];
   dhcpLease?: any;
@@ -313,6 +317,9 @@ export interface VlanInterface {
   subnetMask?: number;
   description?: string;
   vrrp?: VrrpGroup[];
+  dhcpSelect?: 'relay' | 'global' | 'interface';
+  relayServers?: string[];
+  helperAddresses?: string[];
 }
 
 /** A tagged logical interface on a router port, for example GE0/0/0.10. */
@@ -326,6 +333,9 @@ export interface Subinterface {
   ipAddress?: string;
   subnetMask?: number;
   description?: string;
+  dhcpSelect?: 'relay' | 'global' | 'interface';
+  relayServers?: string[];
+  helperAddresses?: string[];
 }
 
 export interface EthTrunk {

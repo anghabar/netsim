@@ -71,6 +71,11 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     'serve-addresses': [on('R1', [sys, 'dhcp enable', 'ip pool LAN1']), null, null],
     'exclude-addresses': [null, null],
   },
+  'dhcp-relay-between-vlans': {
+    'create-gateways': [null, null, on('SW1', [sys, 'interface vlanif10', 'ip address 192.0.2.1 24'])],
+    'relay-the-requests': [null, null, on('SW1', [sys, 'dhcp enable', 'interface vlanif10', 'dhcp select relay', 'dhcp relay server-ip 198.51.100.2'])],
+    'ping-the-gateway': [null, null, on('PC1', ['ping 192.0.2.1'])],
+  },
   'inter-vlan-routing': {
     'create-vlans': [on('SW1', [sys, 'vlan batch 10 20'])],
     'assign-ports': [null, on('SW1', [...VRP_PORT, 'port link-type access', 'port default vlan 10'], [sys, 'vlan batch 10 20', 'return'])],
@@ -261,6 +266,18 @@ const HINTS: Record<string, Record<string, Array<Typed | null>>> = {
     'subinterfaces': [null, on('R1', [sys, 'interface GE0/0/0.10', 'dot1q termination vid 10', 'ip address 192.0.2.1 24', 'quit'])],
     'verify-routing': [null],
   },
+  'troubleshoot-native-vlan': {
+    'match-the-native-vlan': [
+      null,
+      null,
+      on('SW1', ['display port vlan']),
+      null,
+      null,
+      on('SW2', [sys, 'interface GE0/0/24', 'port trunk pvid vlan 10']),
+    ],
+    'ping-across-the-trunk': [null, null, on('PC1', ['ping 192.0.2.12'])],
+  },
+
 };
 
 const REFUSED = /^Error|^\s*%|Unrecognized|Unknown|Invalid|not found|does not exist|requires/i;

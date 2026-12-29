@@ -92,6 +92,11 @@ body,
   border: 1px solid var(--line-strong) !important;
 }
 
+.react-flow__panel.react-flow__controls {
+  /* Sit above a phone lab sheet, including the folded bar. */
+  margin-bottom: calc(15px + var(--lab-sheet-h, 0px));
+}
+
 .react-flow__controls-button {
   background: var(--panel) !important;
   border: none !important;

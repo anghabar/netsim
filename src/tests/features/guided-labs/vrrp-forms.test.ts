@@ -39,4 +39,27 @@ describe('the VRRP command', () => {
     const context = { device, args: ['vrrp', '1', 'priority', '120'] } as unknown as Parameters<InstanceType<typeof VrrpCommand>['validate']>[0];
     expect(new VrrpCommand().validate(context).valid).toBe(true);
   });
+
+  it('removes a whole group with undo vrrp vrid', async () => {
+    const built = buildLab(lab);
+    await typeCommands(built, 'SW1', [...enter,
+      'vrrp vrid 1 virtual-ip 192.0.2.1', 'vrrp vrid 1 priority 120', 'vrrp vrid 2 virtual-ip 192.0.2.5',
+      'undo vrrp vrid 1', 'return']);
+    expect(groupOf(built, 'SW1')?.id).toBe('2');
+    const text = (await typeCommands(built, 'SW1', ['display current-configuration'])).join('\n');
+    expect(text).not.toContain(' vrrp vrid 1 ');
+    expect(text).toContain(' vrrp vrid 2 virtual-ip 192.0.2.5');
+  });
+
+  it('removes only the named address, and the group goes when none is left', async () => {
+    const built = buildLab(lab);
+    const lines = await typeCommands(built, 'SW1', [...enter,
+      'vrrp vrid 1 virtual-ip 192.0.2.1', 'vrrp vrid 1 priority 120',
+      'undo vrrp vrid 1 virtual-ip 192.0.2.9', 'return', 'display current-configuration']);
+    expect(groupOf(built, 'SW1')).toMatchObject({ id: '1', virtualIp: '192.0.2.1', priority: 120 });
+    expect(lines.join('\n')).toContain(' vrrp vrid 1 virtual-ip 192.0.2.1');
+    await typeCommands(built, 'SW1', ['system-view', 'interface vlanif10',
+      'undo vrrp vrid 1 virtual-ip 192.0.2.1', 'return']);
+    expect(groupOf(built, 'SW1')).toBeUndefined();
+  });
 });

@@ -7,6 +7,7 @@ import { getVendorProfile } from '../../../utils/cliProfiles.js';
 import { CommandContext, CommandResult, globalCommandRegistry } from './commands/index.js';
 import { normalizeCommand, getPrompt } from './formatters.js';
 import { vendorCommandHelp } from './vendorCommandHelp.js';
+import { unknownCommandHelp } from './unknownCommandHelp.js';
 import { generateUUID } from '../../../utils/common';
 import {
   getNetworkAddress,
@@ -34,10 +35,12 @@ import { InterfaceCommand } from './commands/navigation/InterfaceCommand';
 import {
   DisplayInterfaceCommand,
   DisplayVlanCommand,
+  DisplayPortVlanCommand,
   DisplayAclCommand,
   DisplayOspfLsdbCommand,
   DisplayIpRoutingTableCommand,
   DisplayStpCommand,
+  ShowSpanningTreeCommand,
   DisplayLldpCommand,
   DisplayEthTrunkCommand,
   DisplayArpCommand,
@@ -48,6 +51,7 @@ import {
   DisplayBgpCommand,
   ShowVersionCommand,
   ShowVlanBriefCommand,
+  ShowInterfacesTrunkCommand,
   ShowIpInterfaceBriefCommand,
   ShowIpRouteCommand,
   ShowRunningConfigCommand,
@@ -58,6 +62,9 @@ import { NetconfCommand, DisplayNetconfStatusCommand } from './commands/system/N
 import { ShutdownCommand } from './commands/interface/ShutdownCommand';
 import { Dot1qCommand } from './commands/interface/Dot1qCommand';
 import { IpAddressCommand } from './commands/interface/IpAddressCommand';
+import { IpHelperAddressCommand } from './commands/interface/IpHelperAddressCommand';
+import { DhcpSelectCommand } from './commands/interface/DhcpSelectCommand';
+import { DhcpRelayServerIpCommand } from './commands/interface/DhcpRelayServerIpCommand';
 import { LacpModeCommand } from './commands/interface/LacpModeCommand';
 import { VrrpCommand } from './commands/interface/VrrpCommand';
 import { CommitCommand, AbortCommand, DisplayCandidateCommand, DisplayThisCommand } from './commands/navigation/YunShanCommands';
@@ -105,6 +112,9 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new DisplayInterfaceCommand());
     globalCommandRegistry.register(new ShutdownCommand());
     globalCommandRegistry.register(new IpAddressCommand());
+    globalCommandRegistry.register(new IpHelperAddressCommand());
+    globalCommandRegistry.register(new DhcpSelectCommand());
+    globalCommandRegistry.register(new DhcpRelayServerIpCommand());
     globalCommandRegistry.register(new Dot1qCommand());
     globalCommandRegistry.register(new LacpModeCommand());
     globalCommandRegistry.register(new VrrpCommand());
@@ -145,10 +155,12 @@ export function initializeCommandRegistry(): void {
 
     // Register new display commands
     globalCommandRegistry.register(new DisplayVlanCommand());
+    globalCommandRegistry.register(new DisplayPortVlanCommand());
     globalCommandRegistry.register(new DisplayAclCommand());
     globalCommandRegistry.register(new DisplayOspfLsdbCommand());
     globalCommandRegistry.register(new DisplayIpRoutingTableCommand());
     globalCommandRegistry.register(new DisplayStpCommand());
+    globalCommandRegistry.register(new ShowSpanningTreeCommand());
     globalCommandRegistry.register(new DisplayLldpCommand());
     globalCommandRegistry.register(new DisplayEthTrunkCommand());
     globalCommandRegistry.register(new DisplayArpCommand());
@@ -162,6 +174,7 @@ export function initializeCommandRegistry(): void {
     // Register Cisco show commands
     globalCommandRegistry.register(new ShowVersionCommand());
     globalCommandRegistry.register(new ShowVlanBriefCommand());
+    globalCommandRegistry.register(new ShowInterfacesTrunkCommand());
     globalCommandRegistry.register(new ShowIpInterfaceBriefCommand());
     globalCommandRegistry.register(new ShowIpRouteCommand());
     globalCommandRegistry.register(new ShowRunningConfigCommand());
@@ -261,7 +274,7 @@ export async function executeCliCommand(
       output: [
         `${getPrompt(device)} ${cmdInput}`,
         `Error: Unrecognized command. Type '?' for help.`,
-        ...(help ? [help] : []),
+        ...(help ? [help] : unknownCommandHelp(baseCmdRaw, context)),
       ]
     };
   }

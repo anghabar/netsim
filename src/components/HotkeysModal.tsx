@@ -15,13 +15,15 @@ export interface HotkeyGroup {
   }[];
 }
 
-/** Every shortcut listed here is handled in the code (Hotkeys.tsx, Console.tsx, Inspector.tsx, Modal.tsx). */
+/** Every shortcut listed here is handled in the code (Hotkeys.tsx, Console.tsx, Inspector.tsx, Modal.tsx). Cmd is accepted in place of Ctrl. */
 export const hotkeyGroups: HotkeyGroup[] = [
   {
     title: 'General',
     shortcuts: [
       { keys: ['Ctrl', 'Shift', 'S'], description: 'Add a switch to the canvas' },
       { keys: ['Ctrl', 'A'], description: 'Select all devices and cables (not while typing)' },
+      { keys: ['Ctrl', 'Z'], description: 'Undo the last map change. Console configuration is not undone (not while typing)' },
+      { keys: ['Ctrl', 'Y'], description: 'Redo the last map change. Console configuration is not undone (not while typing)' },
       { keys: ['Esc'], description: 'Close the open window or panel' },
     ],
   },
@@ -37,6 +39,8 @@ export const hotkeyGroups: HotkeyGroup[] = [
   {
     title: 'Devices',
     shortcuts: [
+      { keys: ['Arrow keys'], description: 'Move between devices, or move the selected device' },
+      { keys: ['Enter'], description: 'Open the console of the focused device' },
       { keys: ['Double-click'], description: 'Open the console of a device' },
       { keys: ['I'], description: 'Open the inspector of the selected device (not while typing)' },
       { keys: ['Click a port'], description: 'Click a port, then a port on the other device, to join them' },

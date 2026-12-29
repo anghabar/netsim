@@ -160,6 +160,7 @@ const portSecurity = object({
 
 const configFields: Omit<Fields<PortConfig>, 'dhcpLease'> = {
   vlan: num,
+  nativeVlan: num,
   allowedVlans: list(num),
   mode: text,
   ipAddress: text,
@@ -185,6 +186,8 @@ const configFields: Omit<Fields<PortConfig>, 'dhcpLease'> = {
   ethTrunkId: text,
   trunkId: text,
   helperAddresses: list(text),
+  dhcpSelect: text,
+  relayServers: list(text),
   poePowered: bool,
   qinqTunnel: bool,
   loopDetectAction: text,
@@ -297,6 +300,9 @@ const vlanifFields: Fields<VlanInterface> = {
   subnetMask: num,
   description: text,
   vrrp: list(object(vrrpFields, ['id', 'priority'])),
+  dhcpSelect: text,
+  relayServers: list(text),
+  helperAddresses: list(text),
 };
 
 const subinterfaceFields: Fields<Subinterface> = {
@@ -308,6 +314,9 @@ const subinterfaceFields: Fields<Subinterface> = {
   ipAddress: short,
   subnetMask: prefixLength,
   description: text,
+  dhcpSelect: text,
+  relayServers: list(text),
+  helperAddresses: list(text),
 };
 
 const lacpStateFields: Fields<LacpActorState> = {

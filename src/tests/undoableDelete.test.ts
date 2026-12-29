@@ -16,6 +16,7 @@ describe('a deletion can be taken back', () => {
   beforeEach(() => {
     useNetworkStore.setState({ devices: [], cables: [] });
     useUiStore.setState({ toasts: [] });
+    state().clearMapHistory();
     const a = state().addDevice('PC', { x: 1, y: 2 });
     const b = state().addDevice('PC', { x: 300, y: 2 });
     state().addCable({
@@ -50,6 +51,28 @@ describe('a deletion can be taken back', () => {
     expect(useUiStore.getState().toasts[0].type).toBe('error');
   });
 
+  it('puts back that deletion after a later move', () => {
+    const [a, b] = state().devices;
+    const before = snapshot();
+    deleteDevice(a.id);
+    state().updateDevicePosition(b.id, { x: 360, y: 40 });
+    undo();
+    expect(state().devices.map((device) => device.id).sort()).toEqual(before.devices.map((device) => device.id).sort());
+    expect(state().cables).toHaveLength(1);
+    expect(state().devices.find((device) => device.id === b.id)?.position).toEqual({ x: 360, y: 40 });
+  });
+
+  it('puts back the first deletion after a second one', () => {
+    const [a, b] = state().devices;
+    deleteDevice(a.id);
+    const first = useUiStore.getState().toasts[0];
+    deleteDevice(b.id);
+    useUiStore.getState().removeToast(first.id);
+    first.action!.run();
+    expect(state().devices.map((device) => device.id)).toEqual([a.id]);
+    expect(state().cables).toHaveLength(0);
+  });
+
   it('keeps a port shut that was shut after the deletion', () => {
     const [a, b] = state().devices;
     deleteDevice(a.id);
@@ -59,5 +82,50 @@ describe('a deletion can be taken back', () => {
     undo();
     const port = state().devices.find((d) => d.id === b.id)!.ports[0];
     expect(port).toMatchObject({ connectedCableId: 'c1', status: 'down' });
+  });
+
+  it('puts back the second device after the first notice restored the first', () => {
+    const [a, b] = state().devices;
+    deleteDevice(a.id);
+    const first = useUiStore.getState().toasts[0];
+    deleteDevice(b.id);
+    const second = useUiStore.getState().toasts[0];
+    useUiStore.getState().removeToast(first.id);
+    first.action!.run();
+    expect(state().devices.map((device) => device.id)).toEqual([a.id]);
+    useUiStore.getState().removeToast(second.id);
+    second.action!.run();
+    expect(state().devices.map((device) => device.id).sort()).toEqual([a.id, b.id].sort());
+    expect(state().cables).toHaveLength(1);
+  });
+
+  it('after a redo, the notice puts back the newest configuration of a device', () => {
+    state().clearMapHistory();
+    const [a] = state().devices;
+    deleteDevice(a.id);
+    const notice = useUiStore.getState().toasts[0];
+    expect(state().undoMap()).toBe(true);
+    state().updateDevice(a.id, { hostname: 'CONFIGURED' });
+    expect(state().redoMap()).toBe(true);
+    useUiStore.getState().removeToast(notice.id);
+    notice.action!.run();
+    expect(state().devices.find((device) => device.id === a.id)?.hostname).toBe('CONFIGURED');
+    expect(state().mapCanUndo).toBe(false);
+  });
+
+  it('after a redo, the notice puts back the newest state of a cable', () => {
+    state().clearMapHistory();
+    deleteCables(['c1']);
+    const notice = useUiStore.getState().toasts[0];
+    expect(state().undoMap()).toBe(true);
+    useNetworkStore.setState({
+      cables: state().cables.map((cable) => (cable.id === 'c1' ? { ...cable, type: 'fiber' as const } : cable)),
+    });
+    expect(state().redoMap()).toBe(true);
+    expect(state().cables).toHaveLength(0);
+    useUiStore.getState().removeToast(notice.id);
+    notice.action!.run();
+    expect(state().cables).toEqual([expect.objectContaining({ id: 'c1', type: 'fiber' })]);
+    expect(state().mapCanUndo).toBe(false);
   });
 });

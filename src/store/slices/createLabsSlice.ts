@@ -265,6 +265,7 @@ export const createLabsSlice: StateCreator<NetworkState, [], [], LabsSlice> = (s
         activeTrafficParams: [],
         packetTrace: null,
       });
+      get().clearMapHistory();
     },
 
     clearLabHistory: () => {

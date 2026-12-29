@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
+### Added
+
+- A command the simulator does not have says so, and names the nearest command of that device when one is close. The first words of a command this device does have are reported as incomplete.
+- Native VLAN on a trunk: `port trunk pvid vlan` and `switchport trunk native vlan`. Untagged frames enter the native VLAN, and a mismatch is visible in ping and in `display port vlan` or `show interfaces trunk`. The guided lab "Troubleshooting: native VLAN mismatch on a trunk" starts with that mismatch.
+- DHCP relay between VLANs: `dhcp select relay` with `dhcp relay server-ip`, and `ip helper-address`. A PC gets an address from a server in another VLAN only when the gateway relays and the server can send the reply back. The guided lab "DHCP relay between VLANs" asks for that setup.
+- DHCP relay does not lease a VRRP virtual address, and a request that crosses a trunk follows the native VLAN of each end.
+- Arrow keys move between devices on the map when the focused card is not selected, and move a selected card. Enter opens the console of the focused device, and Escape closes the exam result.
+- Arrow keys move a box selection. Closing the console puts the focus back on the device card.
+- `undo vrrp vrid <id>` removes a VRRP group on a VLANIF interface, and `undo vrrp vrid <id> virtual-ip <ip>` removes its virtual address, which removes the group too.
+- Undo and redo cover map changes: adding, removing and moving a device, and adding or removing a cable. Console configuration is not undone. Ctrl+Z and Ctrl+Y (Cmd on a Mac) do nothing from a text field, a list, the console or an open modal dialog.
+- A drag of one or more devices is one undo step. Undo on a deletion notice puts back that device or cable.
+- A box selection drag and a held arrow key are one undo step. A deletion notice can still put back a device after another deletion, and a step that cannot apply does not block the ones under it.
+- A cable never comes back onto a port that is in use. A step that no longer fits the map is dropped, and a device that is put back keeps only the cables whose ports are free.
+- Undo on a deletion notice brings back the newest configuration of the device or cable, also after a redo.
+- The map marks the port that spanning tree blocks, from the same view as display stp: a barred circle on the cable and a tag with the port name and the word blocked, readable at any zoom and on a phone. The Inspector shows the role and state of a port.
+- `display stp vlan <id>` shows the ports that carry a VLAN, and the columns of `display stp` stay in place with long port names and flags.
+
+### Fixed
+
+- `display stp`, `display stp brief` and `show spanning-tree` show the role and state of each port.
+- Spanning tree uses the neighbour port number to break a tie, treats an Eth-Trunk as one link, and prints the Huawei and Cisco tables.
+- An Eth-Trunk shares one spanning tree role only when both ends form the bundle. The blocked port does not depend on the order the cables were drawn.
+- `show spanning-tree` names the root of that switch and the cost of the path to it.
+- A Cisco switch accepts `spanning-tree vlan` to set the root or the priority, and `show spanning-tree vlan`.
+- Setting the Cisco spanning tree priority turns spanning tree on, and the saved configuration prints that priority.
+- A cable from a switch to itself shows the higher port as backup.
+- On a phone, a cable keeps its width on the screen when the map is small.
+- On a phone, an open guided lab is a sheet of about half the height that folds to one line with the next step, so the network stays in sight. On a short screen the sheet stays low enough for its buttons and a strip of the map.
+- On a short phone with a guided lab open, the zoom buttons stay 44 px and sit in two columns when a single column would not fit above the sheet.
+- The diagnostics report and the inspector use the native VLAN of a trunk. A hybrid port still takes its PVID from `port default vlan`, including maps saved before the native VLAN had its own field. A saved trunk that stored its native VLAN in the access VLAN field now uses native VLAN 1.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added

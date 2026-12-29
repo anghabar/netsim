@@ -1,3 +1,4 @@
+import { isBottomSheet, panelBottom } from './labSheet';
 /** Below this width the minimap would cover too much of the topology. */
 export const MINIMAP_MIN_CANVAS_WIDTH = 640;
 /** The zoom of the close view of a phone, where the cards and the 44 px terminal buttons are usable. */
@@ -18,6 +19,13 @@ const WORTH_THE_SIDE = 1.2;
 const MAX_ZOOM = 1.15;
 
 export const showsMiniMap = (canvasWidth: number): boolean => canvasWidth >= MINIMAP_MIN_CANVAS_WIDTH;
+
+/**
+ * How much wider a cable is drawn so that it keeps its width on the screen where the map is small, as on a phone.
+ * `vector-effect` cannot do it: the map is scaled by a CSS transform outside the drawing.
+ */
+export const cableScale = (canvasWidth: number, zoom: number): number =>
+  canvasWidth > 0 && zoom > 0 && !showsMiniMap(canvasWidth) ? Math.max(1, 1 / zoom) : 1;
 
 /** The room the zoom buttons take at the left edge of the map. */
 export const CONTROLS_WIDTH = 64;
@@ -42,6 +50,8 @@ export function panelInsets(canvas: Box, panels: readonly Box[]): Insets {
     const from = Math.max(panel.x, canvas.x);
     const to = Math.min(panel.x + panel.width, canvas.x + canvas.width);
     if (to <= from || panel.height <= 0) continue;
+    // A lab sheet on a phone lies on the bottom: the map stays in the half above it.
+    if (isBottomSheet(canvas, panel)) continue;
     if (panel.x + panel.width / 2 < middle) insets.left = Math.max(insets.left, to - canvas.x);
     else insets.right = Math.max(insets.right, canvas.x + canvas.width - from);
   }
@@ -88,3 +98,5 @@ export function viewportInArea(
     zoom,
   };
 }
+
+export { panelBottom };

@@ -125,6 +125,7 @@ export class HuaweiUndoVlanCommand extends Command {
     device.vlanNames = (device.vlanNames ?? []).filter((entry) => entry.id !== id);
     for (const port of device.ports) {
       if (port.config.vlan === id) port.config.vlan = 1;
+      if (port.config.nativeVlan === id) port.config.nativeVlan = 1;
       if (port.config.allowedVlans?.includes(id)) {
         port.config.allowedVlans = port.config.allowedVlans.filter((vlan) => vlan !== id);
       }

@@ -4,7 +4,7 @@
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import { formatInterfaceSummary } from '../../formatters.js';
-import { withLineState } from '../../../../../utils/linkState';
+import { untaggedVlanOf, withLineState } from '../../../../../utils/linkState';
 
 export class DisplayInterfaceCommand extends Command {
   readonly name = 'display interface';
@@ -44,7 +44,7 @@ export class DisplayInterfaceCommand extends Command {
       output.push(`Interface: ${port.name}`);
       output.push(`  Status: ${port.status}`);
       output.push(`  Mode: ${port.config.mode || 'hybrid'}`);
-      output.push(`  VLAN: ${port.config.vlan ?? 1}`);
+      output.push(`  VLAN: ${untaggedVlanOf(port)}`);
       if (port.config.ipAddress) {
         output.push(`  IP Address: ${port.config.ipAddress}/${port.config.subnetMask ?? 24}`);
       }

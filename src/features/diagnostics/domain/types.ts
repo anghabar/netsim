@@ -46,6 +46,7 @@ export interface PortView {
   enabled: boolean;
   mode: PortModeView | null;
   vlan: number | null;
+  nativeVlan: number | null;
   address: string | null;
   prefixLength: number | null;
 }

@@ -42,6 +42,27 @@ function ThemeButton() {
   );
 }
 
+function MapHistoryButtons() {
+  const canUndo = useNetworkStore((state) => state.mapCanUndo);
+  const canRedo = useNetworkStore((state) => state.mapCanRedo);
+  const undoMap = useNetworkStore((state) => state.undoMap);
+  const redoMap = useNetworkStore((state) => state.redoMap);
+  const undoLabel = 'Undo the last map change. Console configuration is not undone.';
+  const redoLabel = 'Redo the last map change. Console configuration is not undone.';
+  return (
+    <>
+      <button type="button" onClick={() => undoMap()} disabled={!canUndo} aria-label={undoLabel} title={undoLabel} className="btn btn-bar">
+        <UiIcon name="undo" />
+        <span className="hidden min-[1100px]:inline">Undo</span>
+      </button>
+      <button type="button" onClick={() => redoMap()} disabled={!canRedo} aria-label={redoLabel} title={redoLabel} className="btn btn-bar">
+        <UiIcon name="redo" />
+        <span className="hidden min-[1100px]:inline">Redo</span>
+      </button>
+    </>
+  );
+}
+
 interface TopBarProps {
   onOpenKeys: () => void;
 }
@@ -63,10 +84,11 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
     <header className="relative z-[4000] flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 text-fg md:gap-3 md:px-4">
       <span className="title flex items-center gap-2 text-[22px]">
         <Logo />
-        <span className="hidden font-display text-[24px] sm:inline">NetSim</span>
+        {/* A lab title needs the room of the word on a narrow screen; the mark stays. */}
+        <span className={cn('font-display text-[24px]', title === null ? 'hidden sm:inline' : 'sr-only lg:not-sr-only')}>NetSim</span>
       </span>
-      <h1 className={cn('title min-w-0 text-base leading-tight lg:text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
-        {title ?? 'NetSim network simulator'}
+      <h1 title={title ?? undefined} className={cn('title min-w-0 text-base leading-tight lg:text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
+        <span className="line-clamp-2">{title ?? 'NetSim network simulator'}</span>
       </h1>
       <span className="ml-auto" />
       <nav aria-label="App" className="flex shrink-0 items-center gap-0 md:gap-1">
@@ -77,6 +99,7 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
           <span className="hidden md:inline">Labs</span>
         </button>
         <ToolsMenu />
+        <MapHistoryButtons />
         <button type="button" onClick={onOpenKeys} aria-label="Keyboard shortcuts" title="Keyboard shortcuts" className="btn btn-bar">
           <UiIcon name="keys" />
           <span className="hidden xl:inline">Keys</span>
