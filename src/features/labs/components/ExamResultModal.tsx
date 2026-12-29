@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { UiIcon } from '../../../components/UI/Icon';
+import { escapeClosesExam } from '../../../utils/canvasKeys';
 import type { LabSession } from '../../../types/NetworkTypes';
 import {
   EXAM_PASS_RATIO,
@@ -21,6 +23,17 @@ interface ExamResultModalProps {
 }
 
 export function ExamResultModal({ session, onClose, onRetry }: ExamResultModalProps) {
+  useEffect(() => {
+    if (session.isExamMode !== true) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (!escapeClosesExam(event.key, true)) return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [session.isExamMode, onClose]);
+
   if (session.isExamMode !== true) return null;
 
   const outcome = evaluateExam(session);
