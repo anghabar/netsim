@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
 - A button on the empty canvas that opens the first lab.
 - A console command typed in the style of another vendor answers with the matching command.
-- A command the simulator does not have says so, and names the nearest command of that device when one is close.
+- A command the simulator does not have says so, and names the nearest command of that device when one is close. The first words of a command this device does have are reported as incomplete.
 - On a phone every network opens as the whole map, with simple cards that show name and kind; "Zoom to devices" goes to the close view.
 - VRRP is typed and shown as on Huawei VRP: `vrrp vrid 1 virtual-ip` and `vrrp vrid 1 priority`. Saved networks keep their VRRP.
 - The key `I` opens the Inspector of the selected device.

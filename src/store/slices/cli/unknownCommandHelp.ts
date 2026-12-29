@@ -51,8 +51,23 @@ export const nearestCommand = (raw: string, vendor: string): string | null => {
   return best.dist <= limit ? best.name : null;
 };
 
+const typedWords = (raw: string): string => raw.trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** True when a command of this device starts with the typed words. */
+export const isIncompleteCommand = (raw: string, vendor: string): boolean => {
+  const typed = typedWords(raw);
+  if (!typed) return false;
+  return namesFor(vendor).some((name) => {
+    const candidate = name.toLowerCase();
+    return candidate === typed || candidate.startsWith(`${typed} `);
+  });
+};
+
 /** Lines added under the unrecognized-command error. */
 export const unknownCommandHelp = (raw: string, context: CommandContext): string[] => {
+  if (isIncompleteCommand(raw, context.profile.id)) {
+    return ['This command is incomplete.'];
+  }
   const lines = ['This simulator does not have that command.'];
   const nearest = nearestCommand(raw, context.profile.id);
   if (nearest) lines.push(`The nearest command on this device is: ${nearest}`);
