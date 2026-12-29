@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -162,5 +164,14 @@ describe('an open lab on a phone', () => {
     const free = { x: 0, y: 56, width: 390, height: 317 };
     expect(zoomControlsCompact(free.height)).toBe(false);
     expect(zoomButtonsInside(free, zoomButtonBoxes(free, false))).toBe(true);
+  });
+
+  it('fits four zoom buttons above the device bar on a phone held sideways', () => {
+    // 844 by 390 with the device bar open leaves the map 168 px.
+    const css = readFileSync(resolve(__dirname, '../styles/pixel.css'), 'utf8');
+    const short = css.slice(css.indexOf('@media (max-height: 500px)')).split('\n}')[0];
+    const height = Number(/controls-button \{[^}]*height: (\d+)px/.exec(short)?.[1]);
+    expect(height).toBeGreaterThanOrEqual(40);
+    expect(4 * height + 4).toBeLessThanOrEqual(168);
   });
 });

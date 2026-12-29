@@ -61,7 +61,7 @@ export function FeaturePanelHost() {
       document.documentElement.style.setProperty('--lab-sheet-h', `${lift}px`);
       const canvas = document.querySelector('.react-flow');
       const free = canvas instanceof HTMLElement ? canvas.getBoundingClientRect().height - lift : 0;
-      document.documentElement.dataset.zoomCompact = sheet && zoomControlsCompact(free) ? '1' : '';
+      document.documentElement.dataset.zoomCompact = !sheet ? '' : zoomControlsCompact(free) ? '1' : '0';
     };
     measure();
     const observer = new ResizeObserver(measure);
