@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
 - A command reference in `docs/command-reference.md`, generated from the command registry.
-- The map marks the port that spanning tree blocks with a shape and the word blocked, from the same view as display stp, and the Inspector shows the role and state of a port.
+- The map marks the port that spanning tree blocks, from the same view as display stp: a barred circle on the cable and a tag with the port name and the word blocked, readable at any zoom and on a phone. The Inspector shows the role and state of a port.
 
 ### Changed
 

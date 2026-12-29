@@ -4,7 +4,6 @@ import { useState, useEffect, memo } from 'react';
 import { useCableLabels } from './cableLabelStore';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { cableRoute, edgeEnds, PORT_SIZE } from '../../utils/topology/cableRoute';
-import { STP_MARK_TEXT, stpMarkAt } from '../../utils/topology/stpMark';
 import { cableState } from '../../utils/deviceLook';
 import { handlePortId, portIsStpBlocked, stpBlockText } from '../../utils/stpMap';
 
@@ -55,15 +54,6 @@ const SmartEdge = memo(function SmartEdge({
     const targetDevice = devices.find((device) => device.id === target);
     const sourcePort = sourceDevice?.ports.find((port) => port.id === sourcePortId);
     const targetPort = targetDevice?.ports.find((port) => port.id === targetPortId);
-    const marks = [
-        ...(sourceBlocked && sourceDevice && sourcePort
-            ? [{ key: `${id}:stp-a`, mark: stpMarkAt(from), text: stpBlockText(sourceDevice.hostname, sourcePort.name) }]
-            : []),
-        ...(targetBlocked && targetDevice && targetPort
-            ? [{ key: `${id}:stp-b`, mark: stpMarkAt(to), text: stpBlockText(targetDevice.hostname, targetPort.name) }]
-            : []),
-    ];
-
     const showLabels = useCableLabels((store) => store.set);
     const sourceName = String(data?.sourcePortName ?? '');
     const targetName = String(data?.targetPortName ?? '');
@@ -73,11 +63,11 @@ const SmartEdge = memo(function SmartEdge({
     const toY = toUp ? to.y : to.y + PORT_SIZE;
     useEffect(() => {
         showLabels(id, [
-            { key: `${id}:a`, x: from.x, y: fromY, text: sourceName, side: fromUp ? 'up' : 'down' },
-            { key: `${id}:b`, x: to.x, y: toY, text: targetName, side: toUp ? 'up' : 'down' },
+            { key: `${id}:a`, x: from.x, y: fromY, text: sourceName, side: fromUp ? 'up' : 'down', stpBlocked: sourceBlocked },
+            { key: `${id}:b`, x: to.x, y: toY, text: targetName, side: toUp ? 'up' : 'down', stpBlocked: targetBlocked },
             ...(state === 'blocked' ? [{ key: `${id}:why`, x: labelX, y: labelY, text: 'VLAN blocked', side: 'middle' as const }] : []),
         ]);
-    }, [showLabels, id, from.x, fromY, fromUp, sourceName, to.x, toY, toUp, targetName, state, labelX, labelY]);
+    }, [showLabels, id, from.x, fromY, fromUp, sourceName, sourceBlocked, to.x, toY, toUp, targetName, targetBlocked, state, labelX, labelY]);
     useEffect(() => () => showLabels(id, []), [showLabels, id]);
 
     const onEdgeDelete = (evt: React.MouseEvent) => {
@@ -114,25 +104,6 @@ const SmartEdge = memo(function SmartEdge({
                 <path d={`M ${labelX - 6},${labelY - 6} l 12,12 M ${labelX + 6},${labelY - 6} l -12,12`} className="net-cable-cross" />
             )}
 
-            {/* A bar across the blocked end: the shape stays when the cable keeps its own colour. */}
-            {marks.map(({ key, mark, text }) => (
-                <g key={key} transform={`translate(${mark.x},${mark.y})`} aria-hidden="true">
-                    <circle r={mark.size / 2} fill="var(--floor)" stroke="var(--text)" strokeWidth="1.5" />
-                    <path d={`M ${-mark.size / 3},0 H ${mark.size / 3}`} stroke="var(--text)" strokeWidth="1.5" />
-                    <text
-                        x={-mark.size / 2 - 3}
-                        y={3}
-                        textAnchor="end"
-                        fill="var(--text)"
-                        fontSize="9"
-                        fontFamily="DM Mono, ui-monospace, monospace"
-                    >
-                        {STP_MARK_TEXT}
-                    </text>
-                    <title>{text}</title>
-                </g>
-            ))}
-
             {/* Invisible Hover Area Handler */}
             <path
                 d={edgePath}
@@ -161,20 +132,14 @@ const SmartEdge = memo(function SmartEdge({
                 </EdgeLabelRenderer>
             )}
 
-            {marks.length > 0 && (
+            {(sourceBlocked || targetBlocked) && (
                 <EdgeLabelRenderer>
-                    {marks.map(({ key, mark, text }) => (
-                        <span
-                            key={`${key}-text`}
-                            className="sr-only"
-                            style={{
-                                position: 'absolute',
-                                transform: `translate(${mark.x}px,${mark.y}px)`,
-                            }}
-                        >
-                            {text}
-                        </span>
-                    ))}
+                    {sourceBlocked && sourceDevice && sourcePort && (
+                        <span className="sr-only">{stpBlockText(sourceDevice.hostname, sourcePort.name)}</span>
+                    )}
+                    {targetBlocked && targetDevice && targetPort && (
+                        <span className="sr-only">{stpBlockText(targetDevice.hostname, targetPort.name)}</span>
+                    )}
                 </EdgeLabelRenderer>
             )}
         </>

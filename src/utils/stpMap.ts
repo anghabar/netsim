@@ -3,9 +3,24 @@ import {
   stpPortView,
   type StpPortView,
 } from '../store/slices/cli/stpPortView';
+import type { NetworkView } from '../features/guided-labs/domain/network';
 import type { NetworkCable, NetworkDevice, NetworkPort } from '../types/NetworkTypes';
 
 export type { StpPortView };
+
+let last: { devices: readonly NetworkDevice[]; cables: readonly NetworkCable[]; view: NetworkView } | null = null;
+
+/**
+ * One view for the whole map. Building it walks the whole network, and every
+ * port and cable end asks for it on each drawing; the store gives new arrays
+ * when anything changes.
+ */
+function viewFor(devices: readonly NetworkDevice[], cables: readonly NetworkCable[]): NetworkView {
+  if (last?.devices !== devices || last.cables !== cables) {
+    last = { devices, cables, view: spanningTreeView(devices, cables) };
+  }
+  return last.view;
+}
 
 export function handlePortId(handle: string | null | undefined): string | undefined {
   if (!handle) return undefined;
@@ -32,8 +47,8 @@ export function portIsStpBlocked(
   portId: string | undefined,
 ): boolean {
   const found = portOn(devices, deviceId, portId);
-  if (!found) return false;
-  return stpPortView(spanningTreeView(devices, cables), found.device, found.port).state === 'discarding';
+  if (found?.device.stpEnabled !== true) return false;
+  return stpPortView(viewFor(devices, cables), found.device, found.port).state === 'discarding';
 }
 
 /** Role and state of a port while spanning tree is on; otherwise nothing to show. */
@@ -44,7 +59,7 @@ export function portStpOnMap(
   port: NetworkPort,
 ): StpPortView | null {
   if (device.stpEnabled !== true) return null;
-  return stpPortView(spanningTreeView(devices, cables), device, port);
+  return stpPortView(viewFor(devices, cables), device, port);
 }
 
 /** The port name, and its spanning-tree role and state when the port is in the tree. */

@@ -533,6 +533,11 @@ export function Inspector() {
               <Badge variant={portWire === 'up' ? 'success' : portWire === 'down' ? 'danger' : 'default'} dot>{portWire.toUpperCase()}</Badge>
             </div>
 
+            {(() => {
+              const seen = portStpOnMap(devices, cables, dev, port);
+              return seen ? <PortStpStatus role={seen.role} state={seen.state} /> : null;
+            })()}
+
             <div className="space-y-4">
               <Input
                 label="Description"

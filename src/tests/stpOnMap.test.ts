@@ -3,13 +3,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CableNameTags } from '../components/edges/CableNameTags';
 import { PortStpStatus } from '../components/Inspector/PortStpStatus';
 import { parseGuidedLab } from '../features/guided-labs/domain/guards';
 import type { GuidedLab } from '../features/guided-labs/domain/types';
 import { spanningTreeView, stpPortView } from '../store/slices/cli/stpPortView';
-import { edgeEnds } from '../utils/topology/cableRoute';
-import { placeLabels } from '../utils/topology/cableNames';
-import { markOverlaps, STP_MARK_TEXT, stpMarkAt } from '../utils/topology/stpMark';
+import { edgeEnds, PORT_SIZE, type CableEnd } from '../utils/topology/cableRoute';
+import { placeLabels, type CableLabel, type PlacedLabel } from '../utils/topology/cableNames';
 import {
   blockedPortsOnMap,
   portAccessibleName,
@@ -86,6 +86,16 @@ function discardingOnConsole(built: Built): string[] {
   return names.sort();
 }
 
+/** The label a cable gives for one of its ends, as SmartEdge does. */
+const end = (key: string, at: CableEnd, text: string, stpBlocked: boolean): CableLabel => {
+  const up = at.y === at.cardTop;
+  return { key, x: at.x, y: up ? at.y : at.y + PORT_SIZE, text, side: up ? 'up' : 'down', stpBlocked };
+};
+
+type Box = Pick<PlacedLabel, 'left' | 'top' | 'width' | 'height'>;
+const apart = (a: Box, b: Box): boolean =>
+  a.left + a.width <= b.left || b.left + b.width <= a.left || a.top + a.height <= b.top || b.top + b.height <= a.top;
+
 describe('spanning tree on the map', () => {
   it('marks only the blocked end, and only while spanning tree is on', async () => {
     const on = await triangle(true);
@@ -137,41 +147,89 @@ describe('spanning tree on the map', () => {
     expect(blockedPortsOnMap(built.devices, built.cables)).toEqual(discardingOnConsole(built));
   });
 
-  it('puts the mark and the word blocked past the name of the port on a cable', () => {
-    const layouts = [
-      edgeEnds(
-        { x: 40, y: 80, cardTop: 40, cardBottom: 160 },
-        { x: 220, y: 80, cardTop: 40, cardBottom: 160 },
-      ),
-      edgeEnds(
-        { x: 40, y: 80, cardTop: 40, cardBottom: 160 },
-        { x: 80, y: 280, cardTop: 220, cardBottom: 340 },
-      ),
-    ] as const;
-    for (const [from, to] of layouts) {
-      const fromUp = from.y === from.cardTop;
-      const toUp = to.y === to.cardTop;
-      for (const zoom of [1, 0.5]) {
-        const labels = placeLabels([
-          { key: 'a', x: from.x, y: fromUp ? from.y : from.y + 24, text: 'GE0/0/2', side: fromUp ? 'up' : 'down' },
-          { key: 'b', x: to.x, y: toUp ? to.y : to.y + 24, text: 'GE0/0/1', side: toUp ? 'up' : 'down' },
-        ], zoom);
-        const fromMark = stpMarkAt(from);
-        const toMark = stpMarkAt(to);
-        for (const label of labels) {
-          expect(markOverlaps(fromMark, label)).toBe(false);
-          expect(markOverlaps(toMark, label)).toBe(false);
+  it('puts the circle on the cable, just outside the card, at one size on screen', () => {
+    const [from, to] = edgeEnds(
+      { x: 40, y: 80, cardTop: 40, cardBottom: 160 },
+      { x: 220, y: 280, cardTop: 220, cardBottom: 340 },
+    );
+    expect(from.down).toBe(true);
+    for (const zoom of [1.15, 1, 0.2]) {
+      const [down] = placeLabels([end('a', from, 'GE0/0/2', true)], zoom);
+      const [up] = placeLabels([end('b', to, 'GE0/0/1', true)], zoom);
+      for (const [tag, x] of [[down, from.x], [up, to.x]] as const) {
+        expect(tag.mark?.x).toBe(x);
+        expect((tag.mark?.size ?? 0) * zoom).toBeCloseTo(11);
+        expect(tag.height * zoom).toBeCloseTo(14);
+      }
+      // Below the bottom of the upper card, above the top of the lower one.
+      expect(down.mark!.y - down.mark!.size / 2).toBeGreaterThan(160);
+      expect(up.mark!.y + up.mark!.size / 2).toBeLessThan(220);
+    }
+  });
+
+  // Ports 1 and 2 of a switch: their cables are drawn 3 map units apart.
+  it.each([
+    ['upwards', false],
+    ['downwards from a column that is not the first', true],
+  ])('ties the word to the blocked port and covers no name, cables leaving %s', (_, down) => {
+    for (const x of [40, 232]) {
+      for (const zoom of [1.15, 1, 0.6, 0.25, 0.2]) {
+        const ends = [x, x + 3, x + 24, x + 27].map((at) => {
+          const [from] = edgeEnds(
+            { x: at, y: 100, cardTop: 40, cardBottom: 160 },
+            { x: at + 300, y: 300, cardTop: down ? 240 : 40, cardBottom: down ? 360 : 160 },
+          );
+          expect(Boolean(from.down)).toBe(down);
+          return from;
+        });
+        for (const blocked of [0, 1, 2, 3]) {
+          const labels = ends.map((cableEnd, i) => end(`${i}:a`, cableEnd, `GE0/0/${i + 1}`, i === blocked));
+          const placed = placeLabels(labels, zoom);
+          const tags = placed.filter((label) => label.mark);
+          expect(tags).toHaveLength(1);
+          expect(tags[0].key).toBe(`${blocked}:a`);
+          expect([`GE0/0/${blocked + 1} blocked`, `G0/0/${blocked + 1} blocked`]).toContain(tags[0].text);
+          const mark = tags[0].mark!;
+          const circle = { left: mark.x - mark.size / 2, top: mark.y - mark.size / 2, width: mark.size, height: mark.size };
+          for (const label of placed) {
+            expect(apart(circle, label)).toBe(true);
+            if (label !== tags[0]) expect(apart(tags[0], label)).toBe(true);
+          }
         }
       }
     }
   });
 
-  it('draws a shape and the word blocked on the cable, not only a colour', () => {
-    const edge = readFileSync(join(__dirname, '../components/edges/SmartEdge.tsx'), 'utf8');
-    expect(edge).toContain('STP_MARK_TEXT');
-    expect(edge).toContain('<circle');
-    expect(edge).toContain('stpBlockText');
-    expect(STP_MARK_TEXT).toBe('blocked');
+  it('keeps the tag between the edges of the cards, where the whole map shows it', () => {
+    const [at] = edgeEnds({ x: 900, y: 80, cardTop: 40, cardBottom: 160 }, { x: 80, y: 80, cardTop: 40, cardBottom: 160 });
+    const labels = [end('a', { ...at, x: at.x - 3 }, 'GE0/0/11', false), end('b', at, 'GE0/0/12', true)];
+    const [free] = placeLabels(labels, 0.3);
+    expect(free.left).toBeGreaterThan(at.x);
+    const [kept] = placeLabels(labels, 0.3, { left: 0, right: 960 });
+    expect(kept.left + kept.width).toBeLessThanOrEqual(960);
+    expect(kept.text).toBe('GE0/0/12 blocked');
+  });
+
+  it('never leaves out the tag of a blocked port, and keeps two of them apart', () => {
+    const [first] = edgeEnds({ x: 40, y: 80, cardTop: 40, cardBottom: 160 }, { x: 40, y: 280, cardTop: 220, cardBottom: 340 });
+    const second = { ...first, x: first.x + 3 };
+    const tags = placeLabels([end('a', first, 'GE0/0/1', true), end('b', second, 'GE0/0/2', true)], 0.2);
+    expect(tags.map((tag) => tag.text.replace(/^GE?/, ''))).toEqual(['0/0/1 blocked', '0/0/2 blocked']);
+    expect(apart(tags[0], tags[1])).toBe(true);
+  });
+
+  it('draws a shape and the word blocked, not only a colour', () => {
+    const [from, to] = edgeEnds({ x: 40, y: 80, cardTop: 40, cardBottom: 160 }, { x: 220, y: 80, cardTop: 40, cardBottom: 160 });
+    const placed = placeLabels([end('a', from, 'GE0/0/1', false), end('b', to, 'GE0/0/2', true)], 1);
+    const html = renderToStaticMarkup(createElement(CableNameTags, { placed, zoom: 1 }));
+    expect(html.match(/<circle/g)).toHaveLength(1);
+    expect(html).toContain('>GE0/0/2 blocked</span>');
+    expect(html).toContain('>GE0/0/1</span>');
+
+    const open = placeLabels([end('a', from, 'GE0/0/1', false), end('b', to, 'GE0/0/2', false)], 1);
+    const plain = renderToStaticMarkup(createElement(CableNameTags, { placed: open, zoom: 1 }));
+    expect(plain).not.toContain('<circle');
+    expect(plain).not.toContain('blocked');
   });
 
   it('names the blocked port for a screen reader, and only while spanning tree is on', async () => {
