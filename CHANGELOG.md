@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
 ### Added
 
 - A command the simulator does not have says so, and names the nearest command of that device when one is close. The first words of a command this device does have are reported as incomplete.
