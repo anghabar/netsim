@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `display stp`, `display stp brief` and `show spanning-tree` show the role and state of each port.
+- `display stp vlan <id>` shows the ports that carry a VLAN, and the columns of `display stp` stay in place from port 10.
 - Spanning tree uses the neighbour port number to break a tie, treats an Eth-Trunk as one link, and prints the Huawei and Cisco tables.
 - An Eth-Trunk shares one spanning tree role only when both ends form the bundle. The blocked port does not depend on the order the cables were drawn.
 - `show spanning-tree` names the root of that switch and the cost of the path to it.

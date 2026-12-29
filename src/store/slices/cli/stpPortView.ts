@@ -91,7 +91,8 @@ export function portNumber(device: NetworkDevice, port: NetworkPort): number {
 }
 
 export function stpTableLine(portName: string, seen: StpPortView): string {
-  return `${portName.padEnd(20)} ${seen.role.padEnd(12)} ${seen.state}`;
+  // XGigabitEthernet0/0/10 has 22 letters.
+  return `${portName.padEnd(23)} ${seen.role.padEnd(12)} ${seen.state}`;
 }
 
 export function huaweiBriefLine(port: NetworkPort, seen: StpPortView): string {
