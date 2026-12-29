@@ -7,32 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-26
-
 ### Added
 
-- **A new look**, with a light and a dark theme: flat panels with thin lines, devices drawn as front panels with their sockets, and a map of the guided labs by topic.
-- A search box for the guided labs: by command, topic or level.
-- Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
-- A button on the empty canvas that opens the first lab.
-- A console command typed in the style of another vendor answers with the matching command.
 - A command the simulator does not have says so, and names the nearest command of that device when one is close. The first words of a command this device does have are reported as incomplete.
-- On a phone every network opens as the whole map, with simple cards that show name and kind; "Zoom to devices" goes to the close view.
-- VRRP is typed and shown as on Huawei VRP: `vrrp vrid 1 virtual-ip` and `vrrp vrid 1 priority`. Saved networks keep their VRRP.
-- The key `I` opens the Inspector of the selected device.
-- On a touch screen, a tap on a line of console output selects it and one button copies it.
-- A hosted copy can show where its source code is, in the dock and on the first screen (`VITE_SOURCE_URL`, `VITE_LICENSE_URL`, `VITE_SITE_URL`).
-- A device is deleted in the Inspector with a button that names it, such as "Delete SW1"; a deleted device or cable can be brought back with "Undo".
-- The licence of each font ships beside its files.
-- The inspector shows the MAC address of a device.
-- A command reference in `docs/command-reference.md`, generated from the command registry.
 - Native VLAN on a trunk: `port trunk pvid vlan` and `switchport trunk native vlan`. Untagged frames enter the native VLAN, and a mismatch is visible in ping and in `display port vlan` or `show interfaces trunk`. The guided lab "Troubleshooting: native VLAN mismatch on a trunk" starts with that mismatch.
-
-### Changed
-
-- One notice at a time; devices added in a row are counted in it.
-- Devices added by hand get short names such as SW1, R1 and PC1. Saved networks keep their names.
-- A file or link that uses a device model the app does not have is refused.
 
 ### Fixed
 
@@ -44,20 +22,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Setting the Cisco spanning tree priority turns spanning tree on, and the saved configuration prints that priority.
 - A cable from a switch to itself shows the higher port as backup.
 - On a phone, an open guided lab is a sheet of about half the height that folds to one line with the next step, so the network stays in sight. On a short screen the sheet stays low enough for its buttons and a strip of the map.
+- The zoom buttons and the overview are not drawn on an empty map, where they lay over the first steps. On a short screen, such as a phone held sideways, the overview is left out and the Inspector header is lower, so nothing is cut off.
+- On a short phone with a guided lab open, the zoom buttons stay 44 px and sit in two columns when a single column would not fit above the sheet.
+- The diagnostics report and the inspector use the native VLAN of a trunk. A hybrid port still takes its PVID from `port default vlan`, including maps saved before the native VLAN had its own field. A saved trunk that stored its native VLAN in the access VLAN field now uses native VLAN 1.
+- DHCP relay between VLANs: `dhcp select relay` with `dhcp relay server-ip`, and `ip helper-address`. A PC gets an address from a server in another VLAN only when the gateway relays and the server can send the reply back. The guided lab "DHCP relay between VLANs" asks for that setup.
+- DHCP relay does not lease a VRRP virtual address, and a request that crosses a trunk follows the native VLAN of each end.
+
+## [1.3.0] - 2026-12-26
+
+### Added
+
+- **A new look**, with a light and a dark theme: flat panels with thin lines, devices drawn as front panels with their sockets, and a map of the guided labs by topic.
+- A search box for the guided labs: by command, topic or level.
+- Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
+- A button on the empty canvas that opens the first lab.
+- A console command typed in the style of another vendor answers with the matching command.
+- On a phone every network opens as the whole map, with simple cards that show name and kind; "Zoom to devices" goes to the close view.
+- VRRP is typed and shown as on Huawei VRP: `vrrp vrid 1 virtual-ip` and `vrrp vrid 1 priority`. Saved networks keep their VRRP.
+- The key `I` opens the Inspector of the selected device.
+- On a touch screen, a tap on a line of console output selects it and one button copies it.
+- A hosted copy can show where its source code is, in the dock and on the first screen (`VITE_SOURCE_URL`, `VITE_LICENSE_URL`, `VITE_SITE_URL`).
+- A device is deleted in the Inspector with a button that names it, such as "Delete SW1"; a deleted device or cable can be brought back with "Undo".
+- The licence of each font ships beside its files.
+- The inspector shows the MAC address of a device.
+- A command reference in `docs/command-reference.md`, generated from the command registry.
+
+### Changed
+
+- One notice at a time; devices added in a row are counted in it.
+- Devices added by hand get short names such as SW1, R1 and PC1. Saved networks keep their names.
+- A file or link that uses a device model the app does not have is refused.
+
+### Fixed
+
 - Where a panel on the right leaves part of the map free, "Open Inspector" and its window stay in that part instead of under the panel.
 - The console button on a device works with a hand that moves a little during the press.
 - The map no longer moves by itself under a press made right after a panel or console closes.
 - On a phone the console button of a switch is at the left of its header, so it is on the screen after "Zoom to devices".
 - On a phone the foot of the app, with the links to the source, is no longer under the browser's own bar.
-- The zoom buttons and the overview are not drawn on an empty map, where they lay over the first steps. On a short screen, such as a phone held sideways, the overview is left out and the Inspector header is lower, so nothing is cut off.
-- On a short phone with a guided lab open, the zoom buttons stay 44 px and sit in two columns when a single column would not fit above the sheet.
+- The zoom buttons and the overview are not drawn on an empty map, where they lay over the first steps. On a short screen, such as a phone held sideways, the buttons are a little smaller, the overview is left out and the Inspector header is lower, so nothing is cut off.
 - A broken file or share link says what is wrong with it.
 - The switches of the inspector have names for screen readers.
 - Devices and cables show the keyboard focus, and Escape closes the tools menu, the panels, the inspector and the console, one per press.
 - The rack view says when part of the rack is off to the right.
-- The diagnostics report and the inspector use the native VLAN of a trunk. A hybrid port still takes its PVID from `port default vlan`, including maps saved before the native VLAN had its own field. A saved trunk that stored its native VLAN in the access VLAN field now uses native VLAN 1.
-- DHCP relay between VLANs: `dhcp select relay` with `dhcp relay server-ip`, and `ip helper-address`. A PC gets an address from a server in another VLAN only when the gateway relays and the server can send the reply back. The guided lab "DHCP relay between VLANs" asks for that setup.
-- DHCP relay does not lease a VRRP virtual address, and a request that crosses a trunk follows the native VLAN of each end.
 
 ## [1.2.1] - 2026-12-25
 
