@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A command the simulator does not have says so, and names the nearest command of that device when one is close. The first words of a command this device does have are reported as incomplete.
 - Native VLAN on a trunk: `port trunk pvid vlan` and `switchport trunk native vlan`. Untagged frames enter the native VLAN, and a mismatch is visible in ping and in `display port vlan` or `show interfaces trunk`. The guided lab "Troubleshooting: native VLAN mismatch on a trunk" starts with that mismatch.
+- Arrow keys move between devices on the map when the focused card is not selected, and move a selected card. Enter opens the console of the focused device, and Escape closes the exam result.
+- Arrow keys move a box selection. Closing the console puts the focus back on the device card.
 
 ### Fixed
 
@@ -32,8 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Arrow keys move between devices on the map when the focused card is not selected, and move a selected card. Enter opens the console of the focused device, and Escape closes the exam result.
-- Arrow keys move a box selection. Closing the console puts the focus back on the device card.
 - **A new look**, with a light and a dark theme: flat panels with thin lines, devices drawn as front panels with their sockets, and a map of the guided labs by topic.
 - A search box for the guided labs: by command, topic or level.
 - Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
