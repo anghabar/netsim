@@ -4,7 +4,9 @@ import { useState, useEffect, memo } from 'react';
 import { useCableLabels } from './cableLabelStore';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { cableRoute, edgeEnds, PORT_SIZE } from '../../utils/topology/cableRoute';
+import { cableScale } from '../../utils/canvasFit';
 import { cableState } from '../../utils/deviceLook';
+import { useSettledZoomStore } from '../settledZoomStore';
 import { handlePortId, portIsStpBlocked, stpBlockText } from '../../utils/stpMap';
 
 const sameEdges = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1];
@@ -40,6 +42,8 @@ const SmartEdge = memo(function SmartEdge({
     const { x: labelX, y: labelY } = label;
     const { deleteElements } = useReactFlow();
     const [isHovered, setIsHovered] = useState(false);
+    const zoom = useSettledZoomStore((settled) => settled.zoom);
+    const scale = useStore((flow) => cableScale(flow.width, zoom));
     const devices = useNetworkStore((store) => store.devices);
     const cables = useNetworkStore((store) => store.cables);
     const state = cableState(
@@ -84,15 +88,15 @@ const SmartEdge = memo(function SmartEdge({
     return (
         <>
             {/* A selected cable has a second frame around it, so it is told apart by more than colour. */}
-            {lit && <path d={edgePath} className="net-cable-halo" />}
-            <path d={edgePath} className="net-cable-casing" />
+            {lit && <path d={edgePath} className="net-cable-halo" style={{ strokeWidth: 10 * scale }} />}
+            <path d={edgePath} className="net-cable-casing" style={{ strokeWidth: 6 * scale }} />
             <BaseEdge
                 path={edgePath}
                 markerEnd={markerEnd}
                 style={{
                     ...style,
-                    strokeWidth: 2,
-                    strokeDasharray: state === 'up' ? undefined : state === 'down' ? '3 5' : '9 6',
+                    strokeWidth: 2 * scale,
+                    strokeDasharray: state === 'up' ? undefined : (state === 'down' ? [3, 5] : [9, 6]).map((length) => length * scale).join(' '),
                     stroke: cableColor,
                     cursor: 'pointer',
                 }}
@@ -101,7 +105,7 @@ const SmartEdge = memo(function SmartEdge({
 
             {/* Never colour alone: a cross on a cable that is down, the reason on one that is blocked. */}
             {state === 'down' && (
-                <path d={`M ${labelX - 6},${labelY - 6} l 12,12 M ${labelX + 6},${labelY - 6} l -12,12`} className="net-cable-cross" />
+                <path d={`M ${labelX - 6 * scale},${labelY - 6 * scale} l ${12 * scale},${12 * scale} M ${labelX + 6 * scale},${labelY - 6 * scale} l ${-12 * scale},${12 * scale}`} className="net-cable-cross" style={{ strokeWidth: 2 * scale }} />
             )}
 
             {/* Invisible Hover Area Handler */}

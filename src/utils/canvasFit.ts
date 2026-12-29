@@ -20,6 +20,13 @@ const MAX_ZOOM = 1.15;
 
 export const showsMiniMap = (canvasWidth: number): boolean => canvasWidth >= MINIMAP_MIN_CANVAS_WIDTH;
 
+/**
+ * How much wider a cable is drawn so that it keeps its width on the screen where the map is small, as on a phone.
+ * `vector-effect` cannot do it: the map is scaled by a CSS transform outside the drawing.
+ */
+export const cableScale = (canvasWidth: number, zoom: number): number =>
+  canvasWidth > 0 && zoom > 0 && !showsMiniMap(canvasWidth) ? Math.max(1, 1 / zoom) : 1;
+
 /** The room the zoom buttons take at the left edge of the map. */
 export const CONTROLS_WIDTH = 64;
 

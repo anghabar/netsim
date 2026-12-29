@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Cisco switch accepts `spanning-tree vlan` to set the root or the priority, and `show spanning-tree vlan`.
 - Setting the Cisco spanning tree priority turns spanning tree on, and the saved configuration prints that priority.
 - A cable from a switch to itself shows the higher port as backup.
+- On a phone, a cable keeps its width on the screen when the map is small.
 - On a phone, an open guided lab is a sheet of about half the height that folds to one line with the next step, so the network stays in sight. On a short screen the sheet stays low enough for its buttons and a strip of the map.
 - On a short phone with a guided lab open, the zoom buttons stay 44 px and sit in two columns when a single column would not fit above the sheet.
 - The diagnostics report and the inspector use the native VLAN of a trunk. A hybrid port still takes its PVID from `port default vlan`, including maps saved before the native VLAN had its own field. A saved trunk that stored its native VLAN in the access VLAN field now uses native VLAN 1.
