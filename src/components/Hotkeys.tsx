@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useReactFlow } from 'reactflow';
 import { markMapMoved, requestMapFit } from '../utils/mapView';
+import { createArrowMove } from '../utils/arrowMove';
 import { useNetworkStore } from '../store/useNetworkStore';
 
 interface HotkeysProps {
@@ -13,7 +14,10 @@ export default function Hotkeys({ onAddSwitch }: HotkeysProps) {
     const rf = useReactFlow();
 
     useEffect(() => {
-        let moving = false;
+        const arrowMove = createArrowMove(
+            (ids) => useNetworkStore.getState().beginMapMove(ids),
+            () => useNetworkStore.getState().endMapMove(),
+        );
         const selectedIds = () => rf.getNodes().filter((node) => node.selected).map((node) => node.id);
         const onKeyDown = (e: KeyboardEvent) => {
             const typing = (() => {
@@ -21,11 +25,7 @@ export default function Hotkeys({ onAddSwitch }: HotkeysProps) {
                 return ['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable;
             })();
             if (!typing && ARROWS.has(e.key)) {
-                const ids = selectedIds();
-                if (ids.length > 0 && !moving) {
-                    moving = true;
-                    useNetworkStore.getState().beginMapMove(ids);
-                }
+                arrowMove.press(selectedIds());
             }
             const command = e.ctrlKey || e.metaKey;
             if (command && !e.shiftKey && e.key.toLowerCase() === 'z') {
@@ -60,15 +60,17 @@ export default function Hotkeys({ onAddSwitch }: HotkeysProps) {
             }
         };
         const onKeyUp = (e: KeyboardEvent) => {
-            if (!moving || !ARROWS.has(e.key)) return;
-            moving = false;
-            useNetworkStore.getState().endMapMove();
+            if (ARROWS.has(e.key)) arrowMove.release();
         };
+        // The key-up may never reach the page when focus leaves the window.
+        const onBlur = () => arrowMove.blur();
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
+        window.addEventListener('blur', onBlur);
         return () => {
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('blur', onBlur);
         };
     }, [rf, onAddSwitch]);
 

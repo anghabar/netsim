@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Undo and redo cover map changes: adding, removing and moving a device, and adding or removing a cable. Console configuration is not undone.
 - A drag of one or more devices is one undo step. Undo on a deletion notice puts back that device or cable.
 - A box selection drag and a held arrow key are one undo step. A deletion notice can still put back a device after another deletion, and a step that cannot apply does not block the ones under it.
+- Undo on a deletion notice brings back the newest configuration of the device or cable, also after a redo. Ending a held arrow key when the window loses focus no longer leaves the map move open.
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
 - A command reference in `docs/command-reference.md`, generated from the command registry.
