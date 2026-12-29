@@ -9,7 +9,7 @@ This note lists what a keyboard can and cannot do in the simulator, after the sm
 - The command line of the console shows a focus ring.
 - The shared tab buttons show a focus ring.
 - Ctrl+Z undoes the last map change and Ctrl+Y redoes it. Cmd does the same on a Mac. Neither key acts while a field is being typed in. Console configuration is not undone.
-- Dragging a device, or several selected devices together, is one undo step.
+- Dragging a device, a box selection, or moving the selection with the arrow keys is one undo step.
 
 ## Still out of reach, or only partly reachable
 

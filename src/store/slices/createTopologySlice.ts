@@ -78,6 +78,7 @@ export interface TopologySlice {
   noteRemovedDevice: (deleted: Deleted) => void;
   noteRemovedCables: (deleted: Deleted) => void;
   dropRemovedStep: (deleted: Deleted) => void;
+  adoptRestoredStep: (deleted: Deleted) => void;
   mapRemovedDeviceIds: () => string[];
   replaceTopology: (next: {
     devices: NetworkDevice[];
@@ -227,8 +228,28 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
     }
     if (step.kind === 'remove-device' || step.kind === 'remove-cable') {
       if (forward) {
-        if (step.kind === 'remove-device' && step.deleted.device) store.removeDevice(step.deleted.device.value.id);
-        else step.deleted.cables.forEach((cable) => store.removeCable(cable.id));
+        if (step.kind === 'remove-device' && step.deleted.device) {
+          const id = step.deleted.device.value.id;
+          const device = store.devices.find((item) => item.id === id);
+          if (device) {
+            step.deleted = {
+              device: { value: device, index: store.devices.findIndex((item) => item.id === id) },
+              cables: store.cables.filter((cable) => cable.sourceDeviceId === id || cable.targetDeviceId === id),
+              before: store.devices,
+              survivors: store.devices.filter((item) => item.id !== id).map((item) => item.id),
+            };
+          }
+          store.removeDevice(id);
+        } else {
+          step.deleted = {
+            cables: step.deleted.cables
+              .map((cable) => store.cables.find((item) => item.id === cable.id))
+              .filter((cable): cable is NonNullable<typeof cable> => cable !== undefined),
+            before: store.devices,
+            survivors: store.devices.map((device) => device.id),
+          };
+          step.deleted.cables.forEach((cable) => store.removeCable(cable.id));
+        }
         return true;
       }
       const next = restoredNetwork(step.deleted, store.devices, store.cables);
@@ -262,6 +283,7 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
   noteRemovedDevice: (deleted) => history.noteRemovedDevice(deleted),
   noteRemovedCables: (deleted) => history.noteRemovedCables(deleted),
   dropRemovedStep: (deleted) => history.dropRemoved(deleted),
+  adoptRestoredStep: (deleted) => history.adoptRestored(deleted),
   mapRemovedDeviceIds: () => history.removedDeviceIds(),
   devices: [],
   cables: [],

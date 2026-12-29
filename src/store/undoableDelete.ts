@@ -34,7 +34,9 @@ function offerUndo(message: string, name: string, deleted: Deleted): void {
         addToast(`${name} could not be restored: the network changed`, 'error');
         return;
       }
-      useNetworkStore.getState().dropRemovedStep(deleted);
+      const store = useNetworkStore.getState();
+      store.dropRemovedStep(deleted);
+      store.adoptRestoredStep(deleted);
     },
   });
 }

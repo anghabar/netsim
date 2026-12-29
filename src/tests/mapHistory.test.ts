@@ -159,4 +159,61 @@ describe('undo and redo of map changes', () => {
     state().undoMap();
     expect(state().devices).toHaveLength(0);
   });
+
+  it('still undoes the second deletion after the first notice restored the first device', async () => {
+    const { deleteDevice } = await import('../store/undoableDelete');
+    const { useUiStore } = await import('../store/useUiStore');
+    useUiStore.setState({ toasts: [] });
+    const a = state().addDevice('PC', { x: 1, y: 2 });
+    const b = state().addDevice('PC', { x: 300, y: 2 });
+    deleteDevice(a.id);
+    const first = useUiStore.getState().toasts[0];
+    deleteDevice(b.id);
+    useUiStore.getState().removeToast(first.id);
+    first.action!.run();
+    expect(state().devices.map((device) => device.id)).toEqual([a.id]);
+    expect(state().undoMap()).toBe(true);
+    expect(state().devices.map((device) => device.id).sort()).toEqual([a.id, b.id].sort());
+  });
+
+  it('does not let a step that cannot apply block the ones under it', async () => {
+    const { deleteDevice } = await import('../store/undoableDelete');
+    const a = state().addDevice('PC', { x: 1, y: 2 });
+    const b = state().addDevice('PC', { x: 300, y: 2 });
+    deleteDevice(a.id);
+    deleteDevice(b.id);
+    const other = { ...a, id: 'kept', hostname: 'PC9' };
+    useNetworkStore.setState({ devices: [other], cables: [] });
+    expect(state().undoMap()).toBe(true);
+    expect(state().undoMap()).toBe(true);
+    expect(state().devices.some((device) => device.id === 'kept')).toBe(true);
+  });
+
+  it('brings back the configuration typed after a deletion was undone', async () => {
+    const { deleteDevice } = await import('../store/undoableDelete');
+    const device = state().addDevice('PC', { x: 4, y: 5 });
+    deleteDevice(device.id);
+    expect(state().undoMap()).toBe(true);
+    state().updateDevice(device.id, { hostname: 'CONFIGURED' });
+    expect(state().redoMap()).toBe(true);
+    expect(state().devices).toHaveLength(0);
+    expect(state().undoMap()).toBe(true);
+    expect(state().devices[0]?.hostname).toBe('CONFIGURED');
+  });
+
+  it('keeps a held move as one step so an earlier deletion can still be undone', async () => {
+    const { deleteDevice } = await import('../store/undoableDelete');
+    const gone = state().addDevice('PC', { x: 1, y: 2 });
+    const moved = state().addDevice('PC', { x: 10, y: 20 });
+    deleteDevice(gone.id);
+    state().beginMapMove([moved.id]);
+    for (let step = 1; step <= 50; step += 1) {
+      state().updateDevicePosition(moved.id, { x: 10 + step, y: 20 });
+    }
+    state().endMapMove();
+    expect(state().undoMap()).toBe(true);
+    expect(state().devices.find((device) => device.id === moved.id)?.position).toEqual({ x: 10, y: 20 });
+    expect(state().undoMap()).toBe(true);
+    expect(state().devices.some((device) => device.id === gone.id)).toBe(true);
+  });
 });

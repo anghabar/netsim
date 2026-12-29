@@ -83,4 +83,19 @@ describe('a deletion can be taken back', () => {
     const port = state().devices.find((d) => d.id === b.id)!.ports[0];
     expect(port).toMatchObject({ connectedCableId: 'c1', status: 'down' });
   });
+
+  it('puts back the second device after the first notice restored the first', () => {
+    const [a, b] = state().devices;
+    deleteDevice(a.id);
+    const first = useUiStore.getState().toasts[0];
+    deleteDevice(b.id);
+    const second = useUiStore.getState().toasts[0];
+    useUiStore.getState().removeToast(first.id);
+    first.action!.run();
+    expect(state().devices.map((device) => device.id)).toEqual([a.id]);
+    useUiStore.getState().removeToast(second.id);
+    second.action!.run();
+    expect(state().devices.map((device) => device.id).sort()).toEqual([a.id, b.id].sort());
+    expect(state().cables).toHaveLength(1);
+  });
 });

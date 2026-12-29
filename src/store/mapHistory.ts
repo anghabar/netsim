@@ -23,6 +23,7 @@ export interface MapHistory {
   noteRemovedDevice(deleted: Deleted): void;
   noteRemovedCables(deleted: Deleted): void;
   dropRemoved(deleted: Deleted): void;
+  adoptRestored(deleted: Deleted): void;
   removedDeviceIds(): string[];
   undo(apply: (step: MapStep, forward: boolean) => boolean): boolean;
   redo(apply: (step: MapStep, forward: boolean) => boolean): boolean;
@@ -95,6 +96,34 @@ export function createMapHistory(onChange: () => void): MapHistory {
       if (dropFrom(past, deleted)) return;
       dropFrom(future, deleted);
     },
+    adoptRestored(deleted) {
+      const restored = deleted.device?.value;
+      if (!restored) return;
+      for (const step of [...past, ...future]) {
+        if (step.kind !== 'remove-device' || !step.deleted.device) continue;
+        if (step.deleted.device.value.id === restored.id) continue;
+        if (!step.deleted.survivors.includes(restored.id)) {
+          step.deleted.survivors = [...step.deleted.survivors, restored.id];
+        }
+        if (!step.deleted.before.some((device) => device.id === restored.id)) {
+          const fromBefore = deleted.before.find((device) => device.id === restored.id) ?? restored;
+          step.deleted.before = [...step.deleted.before, fromBefore];
+        }
+        for (const cable of deleted.cables) {
+          const touches = cable.sourceDeviceId === step.deleted.device.value.id
+            || cable.targetDeviceId === step.deleted.device.value.id;
+          if (touches && !step.deleted.cables.some((item) => item.id === cable.id)) {
+            step.deleted.cables = [...step.deleted.cables, cable];
+          }
+        }
+        const gone = step.deleted.device.value;
+        step.deleted.before = step.deleted.before.map((device) => {
+          if (device.id !== gone.id && device.id !== restored.id) return device;
+          const source = deleted.before.find((item) => item.id === device.id);
+          return source ?? device;
+        });
+      }
+    },
     removedDeviceIds() {
       const ids: string[] = [];
       for (const step of [...past, ...future]) {
@@ -103,36 +132,46 @@ export function createMapHistory(onChange: () => void): MapHistory {
       return ids;
     },
     undo(apply) {
-      const step = past[past.length - 1];
-      if (!step) return false;
-      let ok = false;
-      quiet += 1;
-      try {
-        ok = apply(step, false);
-      } finally {
-        quiet -= 1;
+      while (past.length > 0) {
+        const step = past[past.length - 1];
+        let ok = false;
+        quiet += 1;
+        try {
+          ok = apply(step, false);
+        } finally {
+          quiet -= 1;
+        }
+        past.pop();
+        if (!ok) {
+          onChange();
+          continue;
+        }
+        future.push(step);
+        onChange();
+        return true;
       }
-      if (!ok) return false;
-      past.pop();
-      future.push(step);
-      onChange();
-      return true;
+      return false;
     },
     redo(apply) {
-      const step = future[future.length - 1];
-      if (!step) return false;
-      let ok = false;
-      quiet += 1;
-      try {
-        ok = apply(step, true);
-      } finally {
-        quiet -= 1;
+      while (future.length > 0) {
+        const step = future[future.length - 1];
+        let ok = false;
+        quiet += 1;
+        try {
+          ok = apply(step, true);
+        } finally {
+          quiet -= 1;
+        }
+        future.pop();
+        if (!ok) {
+          onChange();
+          continue;
+        }
+        past.push(step);
+        onChange();
+        return true;
       }
-      if (!ok) return false;
-      future.pop();
-      past.push(step);
-      onChange();
-      return true;
+      return false;
     },
     canUndo() {
       return past.length > 0;

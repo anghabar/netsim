@@ -7,15 +7,26 @@ interface HotkeysProps {
     onAddSwitch: () => void;
 }
 
+const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+
 export default function Hotkeys({ onAddSwitch }: HotkeysProps) {
     const rf = useReactFlow();
 
     useEffect(() => {
-        const handler = (e: KeyboardEvent) => {
+        let moving = false;
+        const selectedIds = () => rf.getNodes().filter((node) => node.selected).map((node) => node.id);
+        const onKeyDown = (e: KeyboardEvent) => {
             const typing = (() => {
                 const target = e.target as HTMLElement;
                 return ['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable;
             })();
+            if (!typing && ARROWS.has(e.key)) {
+                const ids = selectedIds();
+                if (ids.length > 0 && !moving) {
+                    moving = true;
+                    useNetworkStore.getState().beginMapMove(ids);
+                }
+            }
             const command = e.ctrlKey || e.metaKey;
             if (command && !e.shiftKey && e.key.toLowerCase() === 'z') {
                 if (typing) return;
@@ -48,8 +59,17 @@ export default function Hotkeys({ onAddSwitch }: HotkeysProps) {
                 rf.setEdges(eds => eds.map(e => ({ ...e, selected: true })));
             }
         };
-        window.addEventListener('keydown', handler);
-        return () => window.removeEventListener('keydown', handler);
+        const onKeyUp = (e: KeyboardEvent) => {
+            if (!moving || !ARROWS.has(e.key)) return;
+            moving = false;
+            useNetworkStore.getState().endMapMove();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keyup', onKeyUp);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keyup', onKeyUp);
+        };
     }, [rf, onAddSwitch]);
 
     return null;
