@@ -13,6 +13,9 @@ import {
   stpPortView,
   stpTableLine,
 } from '../../stpPortView.js';
+import { carriesVlan } from '../../../../../utils/linkState';
+
+const VLAN_FORM = /^(?:display|dis) stp vlan (\d+)$/;
 
 export class DisplayStpCommand extends Command {
   readonly name = 'display stp';
@@ -22,10 +25,16 @@ export class DisplayStpCommand extends Command {
 
   canHandle(context: CommandContext): boolean {
     const cmd = context.normalizedCommand.toLowerCase();
-    return cmd === 'display stp' || cmd === 'dis stp' || cmd === 'display stp brief' || cmd === 'dis stp brief';
+    return cmd === 'display stp' || cmd === 'dis stp' || cmd === 'display stp brief' || cmd === 'dis stp brief' || VLAN_FORM.test(cmd);
   }
 
-  validate(_context: CommandContext): { valid: boolean; error?: string } {
+  validate(context: CommandContext): { valid: boolean; error?: string } {
+    const match = VLAN_FORM.exec(context.normalizedCommand.toLowerCase());
+    if (!match) return { valid: true };
+    const vlan = Number(match[1]);
+    if (vlan < 1 || vlan > 4094) return { valid: false, error: 'Error: VLAN must be 1 to 4094.' };
+    // VLAN 1 is always there.
+    if (vlan !== 1 && !context.device.vlans.includes(vlan)) return { valid: false, error: `Error: VLAN ${vlan} does not exist.` };
     return { valid: true };
   }
 
@@ -33,6 +42,11 @@ export class DisplayStpCommand extends Command {
     const { device, devices, cables } = context;
     const brief = context.normalizedCommand.toLowerCase().includes('brief');
     const view = spanningTreeView(devices, cables);
+    // Every VLAN is in the one spanning tree, so a VLAN shows the ports that carry it.
+    const match = VLAN_FORM.exec(context.normalizedCommand.toLowerCase());
+    const ports = match
+      ? device.ports.filter((p) => carriesVlan(device, p, Number(match[1]), view.linkUp))
+      : device.ports;
     const output: string[] = [];
 
     if (device.stpEnabled !== true) {
@@ -48,8 +62,8 @@ export class DisplayStpCommand extends Command {
       return this.createOutput(output, device);
     }
 
-    output.push('Port                 Role         State        Flags                     Counters');
-    device.ports.forEach((p) => {
+    output.push(`${'Port'.padEnd(24)}${'Role'.padEnd(13)}${'State'.padEnd(15)}${'Flags'.padEnd(25)}Counters`);
+    ports.forEach((p) => {
       const seen = stpPortView(view, device, p);
       const shown = {
         role: seen.role === '-' ? '-' : huaweiRole(seen.role),
@@ -58,7 +72,7 @@ export class DisplayStpCommand extends Command {
       const line = stpTableLine(huaweiPortName(p.name), shown);
       const flags = formatStpFlags(p).padEnd(24);
       const counters = formatStpCounters(p);
-      output.push(`${line.padEnd(48)} ${flags} ${counters}`);
+      output.push(`${line.padEnd(51)} ${flags} ${counters}`);
     });
 
     return this.createOutput(output, device);

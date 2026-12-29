@@ -442,8 +442,8 @@ body:has([data-inspector]) [data-whole-map] {
   visibility: hidden;
 }
 
-/* Cable names would lie over the small cards. */
-.react-flow:has(.net-simple) .net-cable-name {
+/* Cable names would lie over the small cards. The tag of a blocked port stays. */
+.react-flow:has(.net-simple) .net-cable-name:not(.net-stp-tag) {
   display: none;
 }
 
@@ -488,6 +488,31 @@ body:has([data-inspector]) [data-whole-map] {
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.net-stp-tag {
+  border-style: solid;
+  border-color: var(--text);
+  background: var(--floor);
+}
+
+/* A barred circle on a blocked end: the shape does not depend on the colour of the cable. */
+.net-stp-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.net-stp-mark circle {
+  fill: var(--floor);
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+
+.net-stp-mark path {
+  stroke: var(--text);
+  stroke-width: 1.8;
 }
 
 .react-flow__connection-path {

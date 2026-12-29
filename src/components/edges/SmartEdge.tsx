@@ -5,6 +5,7 @@ import { useCableLabels } from './cableLabelStore';
 import { useNetworkStore } from '../../store/useNetworkStore';
 import { cableRoute, edgeEnds, PORT_SIZE } from '../../utils/topology/cableRoute';
 import { cableState } from '../../utils/deviceLook';
+import { handlePortId, portIsStpBlocked, stpBlockText } from '../../utils/stpMap';
 
 const sameEdges = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1];
 
@@ -33,16 +34,26 @@ const SmartEdge = memo(function SmartEdge({
         { x: sourceX, y: sourceY, cardTop: sourceTop, cardBottom: sourceBottom },
         { x: targetX, y: targetY, cardTop: targetTop, cardBottom: targetBottom },
     );
-    const { path: edgePath, label } = cableRoute(from, to);
+    const route = cableRoute(from, to);
+    const { path: edgePath, label } = route;
     // Where the name of each interface is written: just outside its card.
     const { x: labelX, y: labelY } = label;
     const { deleteElements } = useReactFlow();
     const [isHovered, setIsHovered] = useState(false);
-    const state = useNetworkStore((store) => cableState(
-        store.devices.find((device) => device.id === source), sourceHandleId?.slice(0, -2),
-        store.devices.find((device) => device.id === target), targetHandleId?.slice(0, -2),
-    ));
-
+    const devices = useNetworkStore((store) => store.devices);
+    const cables = useNetworkStore((store) => store.cables);
+    const state = cableState(
+        devices.find((device) => device.id === source), sourceHandleId?.slice(0, -2),
+        devices.find((device) => device.id === target), targetHandleId?.slice(0, -2),
+    );
+    const sourcePortId = handlePortId(sourceHandleId);
+    const targetPortId = handlePortId(targetHandleId);
+    const sourceBlocked = portIsStpBlocked(devices, cables, source, sourcePortId);
+    const targetBlocked = portIsStpBlocked(devices, cables, target, targetPortId);
+    const sourceDevice = devices.find((device) => device.id === source);
+    const targetDevice = devices.find((device) => device.id === target);
+    const sourcePort = sourceDevice?.ports.find((port) => port.id === sourcePortId);
+    const targetPort = targetDevice?.ports.find((port) => port.id === targetPortId);
     const showLabels = useCableLabels((store) => store.set);
     const sourceName = String(data?.sourcePortName ?? '');
     const targetName = String(data?.targetPortName ?? '');
@@ -52,11 +63,11 @@ const SmartEdge = memo(function SmartEdge({
     const toY = toUp ? to.y : to.y + PORT_SIZE;
     useEffect(() => {
         showLabels(id, [
-            { key: `${id}:a`, x: from.x, y: fromY, text: sourceName, side: fromUp ? 'up' : 'down' },
-            { key: `${id}:b`, x: to.x, y: toY, text: targetName, side: toUp ? 'up' : 'down' },
+            { key: `${id}:a`, x: from.x, y: fromY, text: sourceName, side: fromUp ? 'up' : 'down', stpBlocked: sourceBlocked },
+            { key: `${id}:b`, x: to.x, y: toY, text: targetName, side: toUp ? 'up' : 'down', stpBlocked: targetBlocked },
             ...(state === 'blocked' ? [{ key: `${id}:why`, x: labelX, y: labelY, text: 'VLAN blocked', side: 'middle' as const }] : []),
         ]);
-    }, [showLabels, id, from.x, fromY, fromUp, sourceName, to.x, toY, toUp, targetName, state, labelX, labelY]);
+    }, [showLabels, id, from.x, fromY, fromUp, sourceName, sourceBlocked, to.x, toY, toUp, targetName, targetBlocked, state, labelX, labelY]);
     useEffect(() => () => showLabels(id, []), [showLabels, id]);
 
     const onEdgeDelete = (evt: React.MouseEvent) => {
@@ -118,6 +129,17 @@ const SmartEdge = memo(function SmartEdge({
                     >
                         {data?.sourcePortName} ↔ {data?.targetPortName}
                     </div>
+                </EdgeLabelRenderer>
+            )}
+
+            {(sourceBlocked || targetBlocked) && (
+                <EdgeLabelRenderer>
+                    {sourceBlocked && sourceDevice && sourcePort && (
+                        <span className="sr-only">{stpBlockText(sourceDevice.hostname, sourcePort.name)}</span>
+                    )}
+                    {targetBlocked && targetDevice && targetPort && (
+                        <span className="sr-only">{stpBlockText(targetDevice.hostname, targetPort.name)}</span>
+                    )}
                 </EdgeLabelRenderer>
             )}
         </>

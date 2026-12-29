@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A drag of one or more devices is one undo step. Undo on a deletion notice puts back that device or cable.
 - A box selection drag and a held arrow key are one undo step. A deletion notice can still put back a device after another deletion, and a step that cannot apply does not block the ones under it.
 - Undo on a deletion notice brings back the newest configuration of the device or cable, also after a redo.
+- The map marks the port that spanning tree blocks, from the same view as display stp: a barred circle on the cable and a tag with the port name and the word blocked, readable at any zoom and on a phone. The Inspector shows the role and state of a port.
+- `display stp vlan <id>` shows the ports that carry a VLAN, and the columns of `display stp` stay in place from port 10.
 
 ### Fixed
 
