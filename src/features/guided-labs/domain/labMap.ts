@@ -34,6 +34,7 @@ const TOPIC_OF: ReadonlyMap<string, LabTopicId> = new Map<string, LabTopicId>([
   ['ospf-two-areas', 'routing'],
   ['vrrp-gateway', 'routing'],
   ['dhcp-basics', 'services'],
+  ['dhcp-relay-between-vlans', 'services'],
   ['nat-pat-small-office', 'services'],
   ['ipv6-static-route', 'services'],
   ['access-list-block-host', 'access'],

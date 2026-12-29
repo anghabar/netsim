@@ -430,8 +430,10 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     out.push('#', `interface ${vlanif.id}`);
     if (vlanif.description) out.push(` description ${vlanif.description}`);
     if (vlanif.ipAddress) out.push(address(vlanif.ipAddress, vlanif.subnetMask));
-    if (vlanif.dhcpSelect === 'relay') out.push(' dhcp select relay');
-    for (const server of vlanif.relayServers ?? []) out.push(` dhcp relay server-ip ${server}`);
+    if (vlanif.dhcpSelect === 'relay') {
+      out.push(' dhcp select relay');
+      for (const server of vlanif.relayServers ?? []) out.push(` dhcp relay server-ip ${server}`);
+    }
     for (const group of vlanif.vrrp ?? []) {
       const vrid = ` vrrp vrid ${group.id}`;
       if (group.virtualIp) out.push(`${vrid} virtual-ip ${group.virtualIp}`);
@@ -447,8 +449,10 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     if (sub.description) out.push(` description ${sub.description}`);
     if (sub.vlanId !== undefined) out.push(` dot1q termination vid ${sub.vlanId}`);
     if (sub.ipAddress) out.push(address(sub.ipAddress, sub.subnetMask));
-    if (sub.dhcpSelect === 'relay') out.push(' dhcp select relay');
-    for (const server of sub.relayServers ?? []) out.push(` dhcp relay server-ip ${server}`);
+    if (sub.dhcpSelect === 'relay') {
+      out.push(' dhcp select relay');
+      for (const server of sub.relayServers ?? []) out.push(` dhcp relay server-ip ${server}`);
+    }
     if (sub.enabled === false) out.push(' shutdown');
   }
   for (const port of dev.ports) {
@@ -464,8 +468,10 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
       body.push(' port link-type access', ` port default vlan ${vlan}`);
     }
     if (ipAddress) body.push(address(ipAddress, subnetMask));
-    if (port.config.dhcpSelect === 'relay') body.push(' dhcp select relay');
-    for (const server of port.config.relayServers ?? []) body.push(` dhcp relay server-ip ${server}`);
+    if (port.config.dhcpSelect === 'relay') {
+      body.push(' dhcp select relay');
+      for (const server of port.config.relayServers ?? []) body.push(` dhcp relay server-ip ${server}`);
+    }
     body.push(...portFeatureLines(port), ...ipv6InterfaceLines(port), ...natInterfaceLines(dev.ipNat, port.id));
     if (enabled === false) body.push(' shutdown');
     if (body.length) out.push('#', `interface ${port.name}`, ...body);

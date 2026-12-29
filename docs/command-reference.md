@@ -29,9 +29,9 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `access-list` — Add an extended access list entry Vendor: cisco. Labs: cli-access-list.
 - `bgp` — Configure BGP protocol
 - `bridge-domain` — Create and enter Bridge Domain view
-- `dhcp enable` — Enable the DHCP server on the device Labs: dhcp-basics.
+- `dhcp enable` — Enable the DHCP server on the device Labs: dhcp-basics, dhcp-relay-between-vlans.
 - `display bgp` — Prints BGP peers and the BGP routing table. Sessions stay Idle, and no BGP route is learned.
-- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, router-on-a-stick, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-native-vlan, troubleshoot-trunk-missing-vlan, vlans-and-trunks, vrrp-gateway.
+- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, dhcp-relay-between-vlans, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, router-on-a-stick, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-native-vlan, troubleshoot-trunk-missing-vlan, vlans-and-trunks, vrrp-gateway.
 - `ip nat inside source` — Translate inside addresses: static, pool, or interface overload Vendor: cisco. Labs: nat-pat-small-office.
 - `ip nat pool` — Define an address pool for NAT Vendor: cisco.
 - `ip pool` — Create or enter a DHCP pool Labs: dhcp-basics.
@@ -61,11 +61,14 @@ MikroTik and Aruba consoles accept only a few of these commands.
 
 - `bpdu guard` — Configure BPDU guard on port Labs: edge-port-protection.
 - `description` — Set interface description
+- `dhcp relay server-ip` — Send DHCP requests of this interface to a server Vendor: huawei. Labs: dhcp-relay-between-vlans.
+- `dhcp select` — Choose how this interface uses DHCP Vendor: huawei. Labs: dhcp-relay-between-vlans.
 - `dot1q` — Set the 802.1Q VLAN of a subinterface Labs: router-on-a-stick.
 - `eth-trunk` — Add port to Eth-Trunk aggregation group Labs: link-aggregation.
-- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, router-on-a-stick, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-native-vlan, troubleshoot-trunk-missing-vlan, vlans-and-trunks, vrrp-gateway.
+- `interface` — Enter interface configuration view Also: int. Labs: cli-access-list, cli-first-config, cli-routing-between-vlans, cli-vlans-trunk, dhcp-relay-between-vlans, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, router-on-a-stick, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-native-vlan, troubleshoot-trunk-missing-vlan, vlans-and-trunks, vrrp-gateway.
 - `ip access-group` — Apply an access list to an interface Vendor: cisco. Labs: cli-access-list.
-- `ip address` — Configure IP address on interface Labs: cli-first-config, cli-routing-between-vlans, inter-vlan-routing, router-on-a-stick, switch-management-address, vrrp-gateway.
+- `ip address` — Configure IP address on interface Labs: cli-first-config, cli-routing-between-vlans, dhcp-relay-between-vlans, inter-vlan-routing, router-on-a-stick, switch-management-address, vrrp-gateway.
+- `ip helper-address` — Configure DHCP relay helper address Vendor: cisco.
 - `ip nat interface` — Mark the current interface as NAT inside or outside Vendor: cisco. Labs: nat-pat-small-office.
 - `ipv6 enable` — Enable IPv6 on an interface without a global address
 - `lacp mode` — Configure LACP mode on Eth-Trunk Labs: link-aggregation.
@@ -127,7 +130,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `clear ip nat translation` — Remove dynamic NAT translations Vendor: cisco.
 - `commit` — Commit candidate configuration to running configuration Vendor: yunshan.
 - `copy running-config startup-config` — Prints a confirmation and raises a version counter. It does not keep a startup copy. Vendor: cisco.
-- `dhclient` — Request an IP address from a DHCP server Labs: dhcp-basics.
+- `dhclient` — Request an IP address from a DHCP server Labs: dhcp-basics, dhcp-relay-between-vlans.
 - `diagnose` — Run consistency checks on the whole topology
 - `display acl` — Display ACL rules Vendor: huawei. Also: dis acl.
 - `display alarms` — Display recent system alarms Also: dis alarm, dis alarms, show alarms.
@@ -154,7 +157,7 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `ipv6 address` — Configure an IPv6 address on a router interface or on a PC Labs: ipv6-static-route.
 - `ipv6 gateway` — Set the IPv6 gateway of a PC Labs: ipv6-static-route.
 - `motd` — Prints a confirmation. The message is not stored.
-- `ping` — Send ICMP echo requests to test connectivity Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, troubleshoot-duplicate-address, troubleshoot-missing-return-route, troubleshoot-native-vlan, two-pcs-one-switch.
+- `ping` — Send ICMP echo requests to test connectivity Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, dhcp-relay-between-vlans, troubleshoot-duplicate-address, troubleshoot-missing-return-route, troubleshoot-native-vlan, two-pcs-one-switch.
 - `reset saved-configuration` — Prints a warning and changes nothing.
 - `return` — Return to user view Also: quit, q, exit. Labs: cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-vlans-trunk, inter-vlan-routing, link-aggregation, nat-pat-small-office, router-on-a-stick.
 - `route -n` — Display kernel routing table
@@ -169,5 +172,5 @@ MikroTik and Aruba consoles accept only a few of these commands.
 - `show running-config` — Display current running configuration Vendor: cisco. Also: show run.
 - `show version` — Display the simulator version and the device model
 - `show vlan brief` — Display VLAN information in brief format Vendor: cisco. Also: show vlan.
-- `system-view` — Enter system view Also: sys. Labs: access-list-block-host, acl-allow-web-only, backup-static-route, cli-access-list, cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-static-and-default, cli-vlans-trunk, default-route, dhcp-basics, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, ospf-single-area, ospf-two-areas, router-on-a-stick, spanning-tree-root, static-routes, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-missing-return-route, troubleshoot-native-vlan, troubleshoot-trunk-missing-vlan, vlans-and-trunks, vrrp-gateway.
+- `system-view` — Enter system view Also: sys. Labs: access-list-block-host, acl-allow-web-only, backup-static-route, cli-access-list, cli-first-config, cli-ospf-single-area, cli-routing-between-vlans, cli-static-and-default, cli-vlans-trunk, default-route, dhcp-basics, dhcp-relay-between-vlans, edge-port-protection, fix-the-broken-network, inter-vlan-routing, ipv6-static-route, link-aggregation, nat-pat-small-office, ospf-single-area, ospf-two-areas, router-on-a-stick, spanning-tree-root, static-routes, switch-management-address, troubleshoot-access-port-vlan, troubleshoot-missing-return-route, troubleshoot-native-vlan, troubleshoot-trunk-missing-vlan, vlans-and-trunks, vrrp-gateway.
 - `traceroute` — Trace route to destination IP

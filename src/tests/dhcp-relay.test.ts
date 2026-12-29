@@ -419,4 +419,268 @@ describe('DHCP relay corrections', () => {
     const vlanif = device(built, 'SW1').vlanifs?.find((item) => item.vlanId === 10);
     expect(vlanif?.helperAddresses ?? []).toEqual([]);
   });
+
+  it('does not lease the VRRP virtual address when the pool has no gateway', async () => {
+    const built = vrpPair();
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan batch 10 20',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/2',
+      'port link-type access',
+      'port default vlan 20',
+      'quit',
+      'interface vlanif10',
+      'ip address 192.0.2.2 24',
+      'vrrp vrid 1 virtual-ip 192.0.2.1',
+      'quit',
+      'interface vlanif20',
+      'ip address 198.51.100.1 24',
+      'quit',
+      ...VRP_RELAY,
+    ]);
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 198.51.100.2 24',
+      'quit',
+      'dhcp enable',
+      'ip pool CLIENTS',
+      'network 192.0.2.0 mask 255.255.255.0',
+      'quit',
+      ...VRP_ROUTE,
+    ]);
+    const lease = (await typeCommands(built, 'PC1', ['dhclient'])).join('\n');
+    expect(lease).toContain('DHCP ACK:');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).not.toBe('192.0.2.1');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).not.toBe('192.0.2.2');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).toMatch(/^192\.0\.2\./);
+  });
+
+  it('gives no address when the two ends of a trunk use different native VLANs', async () => {
+    const sw1 = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const sw2 = deviceFactory('Huawei-S5700-28TP', { x: 1, y: 0 });
+    const router = deviceFactory('Huawei-AR617', { x: 2, y: 0 });
+    const pc = deviceFactory('PC', { x: 0, y: 1 });
+    sw1.hostname = 'SW1';
+    sw2.hostname = 'SW2';
+    router.hostname = 'R1';
+    pc.hostname = 'PC1';
+    const cables = [
+      cable(pc, 'eth0', sw1, 'GE0/0/1'),
+      cable(sw1, 'GE0/0/24', sw2, 'GE0/0/24'),
+      cable(router, 'GE0/0/0', sw2, 'GE0/0/2'),
+    ];
+    const built = { devices: [sw1, sw2, router, pc], cables };
+    markUp(built.devices, cables);
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan 10',
+      'quit',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/24',
+      'port link-type trunk',
+      'port trunk allow-pass vlan 10',
+      'port trunk pvid vlan 10',
+      'return',
+    ]);
+    await typeCommands(built, 'SW2', [
+      'system-view',
+      'vlan batch 10 20',
+      'interface GE0/0/24',
+      'port link-type trunk',
+      'port trunk allow-pass vlan 10',
+      'port trunk pvid vlan 20',
+      'quit',
+      'interface GE0/0/2',
+      'port link-type access',
+      'port default vlan 20',
+      'quit',
+      'interface vlanif10',
+      'ip address 192.0.2.1 24',
+      'quit',
+      'interface vlanif20',
+      'ip address 198.51.100.1 24',
+      'quit',
+      'dhcp enable',
+      'interface vlanif10',
+      'dhcp select relay',
+      'dhcp relay server-ip 198.51.100.2',
+      'return',
+    ]);
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 198.51.100.2 24',
+      'quit',
+      'dhcp enable',
+      'ip pool CLIENTS',
+      'network 192.0.2.0 mask 255.255.255.0',
+      'gateway-list 192.0.2.1',
+      'quit',
+      'ip route-static 192.0.2.0 24 198.51.100.1',
+      'return',
+    ]);
+    const lease = (await typeCommands(built, 'PC1', ['dhclient'])).join('\n');
+    expect(lease).toContain('No DHCP server.');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).toBeUndefined();
+  });
+
+  it('gives no address on a router-on-a-stick trunk whose native VLAN is the client VLAN', async () => {
+    const sw = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const relay = deviceFactory('Huawei-AR617', { x: 1, y: 0 });
+    const server = deviceFactory('Huawei-AR617', { x: 2, y: 0 });
+    const pc = deviceFactory('PC', { x: 0, y: 1 });
+    sw.hostname = 'SW1';
+    relay.hostname = 'R1';
+    server.hostname = 'R2';
+    pc.hostname = 'PC1';
+    const cables = [
+      cable(pc, 'eth0', sw, 'GE0/0/1'),
+      cable(sw, 'GE0/0/24', relay, 'GE0/0/0'),
+      cable(server, 'GE0/0/0', sw, 'GE0/0/2'),
+    ];
+    const built = { devices: [sw, relay, server, pc], cables };
+    markUp(built.devices, cables);
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan batch 10 20',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/2',
+      'port link-type access',
+      'port default vlan 20',
+      'quit',
+      'interface GE0/0/24',
+      'port link-type trunk',
+      'port trunk allow-pass vlan 10 20',
+      'port trunk pvid vlan 10',
+      'return',
+    ]);
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0.10',
+      'dot1q termination vid 10',
+      'ip address 192.0.2.1 24',
+      'quit',
+      'interface GE0/0/0.20',
+      'dot1q termination vid 20',
+      'ip address 198.51.100.1 24',
+      'quit',
+      'dhcp enable',
+      'interface GE0/0/0.10',
+      'dhcp select relay',
+      'dhcp relay server-ip 198.51.100.2',
+      'return',
+    ]);
+    await typeCommands(built, 'R2', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 198.51.100.2 24',
+      'quit',
+      'dhcp enable',
+      'ip pool CLIENTS',
+      'network 192.0.2.0 mask 255.255.255.0',
+      'gateway-list 192.0.2.1',
+      'quit',
+      'ip route-static 192.0.2.0 24 198.51.100.1',
+      'return',
+    ]);
+    const lease = (await typeCommands(built, 'PC1', ['dhclient'])).join('\n');
+    expect(lease).toContain('No DHCP server.');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).toBeUndefined();
+  });
+
+  it('gives no address when an untagged access link faces only a router subinterface', async () => {
+    const sw = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const relay = deviceFactory('Huawei-AR617', { x: 1, y: 0 });
+    const server = deviceFactory('Huawei-AR617', { x: 2, y: 0 });
+    const pc = deviceFactory('PC', { x: 0, y: 1 });
+    sw.hostname = 'SW1';
+    relay.hostname = 'R1';
+    server.hostname = 'R2';
+    pc.hostname = 'PC1';
+    const cables = [
+      cable(pc, 'eth0', sw, 'GE0/0/1'),
+      cable(relay, 'GE0/0/0', sw, 'GE0/0/24'),
+      cable(server, 'GE0/0/0', sw, 'GE0/0/2'),
+    ];
+    const built = { devices: [sw, relay, server, pc], cables };
+    markUp(built.devices, cables);
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan batch 10 20',
+      'interface GE0/0/1',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/24',
+      'port link-type access',
+      'port default vlan 10',
+      'quit',
+      'interface GE0/0/2',
+      'port link-type access',
+      'port default vlan 20',
+      'return',
+    ]);
+    await typeCommands(built, 'R1', [
+      'system-view',
+      'interface GE0/0/0.10',
+      'dot1q termination vid 10',
+      'ip address 192.0.2.1 24',
+      'quit',
+      'interface GE0/0/1',
+      'ip address 198.51.100.1 24',
+      'quit',
+      'dhcp enable',
+      'interface GE0/0/0.10',
+      'dhcp select relay',
+      'dhcp relay server-ip 198.51.100.2',
+      'return',
+    ]);
+    await typeCommands(built, 'R2', [
+      'system-view',
+      'interface GE0/0/0',
+      'ip address 198.51.100.2 24',
+      'quit',
+      'dhcp enable',
+      'ip pool CLIENTS',
+      'network 192.0.2.0 mask 255.255.255.0',
+      'gateway-list 192.0.2.1',
+      'quit',
+      'ip route-static 192.0.2.0 24 198.51.100.1',
+      'return',
+    ]);
+    const lease = (await typeCommands(built, 'PC1', ['dhclient'])).join('\n');
+    expect(lease).toContain('No DHCP server.');
+    expect(device(built, 'PC1').ports[0].config.ipAddress).toBeUndefined();
+  });
+
+  it('clears the relay server from the running configuration when relay is undone', async () => {
+    const built = vrpPair();
+    await typeCommands(built, 'SW1', [
+      'system-view',
+      'vlan batch 10',
+      'dhcp enable',
+      'interface vlanif10',
+      'dhcp select relay',
+      'dhcp relay server-ip 198.51.100.2',
+      'undo dhcp select relay',
+      'return',
+    ]);
+    const vlanif = device(built, 'SW1').vlanifs?.find((item) => item.vlanId === 10);
+    expect(vlanif?.dhcpSelect).toBeUndefined();
+    expect(vlanif?.relayServers ?? []).toEqual([]);
+    const shown = (await typeCommands(built, 'SW1', ['display current-configuration'])).join('\n');
+    expect(shown).not.toContain('dhcp relay server-ip');
+    expect(shown).not.toContain('dhcp select relay');
+  });
 });

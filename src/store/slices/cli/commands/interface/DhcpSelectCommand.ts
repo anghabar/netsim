@@ -4,7 +4,7 @@
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
-import { currentRelayIface, setDhcpSelect } from './dhcpRelay.js';
+import { clearRelayServers, currentRelayIface, setDhcpSelect } from './dhcpRelay.js';
 
 const MODES = ['relay', 'global', 'interface'] as const;
 type DhcpSelect = (typeof MODES)[number];
@@ -39,6 +39,7 @@ export class DhcpSelectCommand extends Command {
     if (!target) return this.createError('Interface not selected.');
     if (context.args[0]?.toLowerCase() === 'undo') {
       setDhcpSelect(context.device, target, undefined);
+      clearRelayServers(context.device, target);
       return this.createOutput([], context.device);
     }
     const mode = context.args[2].toLowerCase() as DhcpSelect;
