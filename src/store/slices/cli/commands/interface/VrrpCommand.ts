@@ -2,6 +2,7 @@
  * VRRP Command - Configure Virtual Router Redundancy Protocol on VLANIF
  * Handles the VRP forms: vrrp vrid <id> virtual-ip <ip>, vrrp vrid <id> priority <prio>,
  *          vrrp vrid <id> timer advertise <sec>, vrrp vrid <id> preempt-mode [timer delay <sec>|disable]
+ *          undo vrrp vrid <id>, undo vrrp vrid <id> virtual-ip <ip>
  * A Cisco console keeps the form without "vrid", which VRP does not have.
  */
 
@@ -10,10 +11,14 @@ import { VrrpGroup } from '../../../../../types/NetworkTypes.js';
 import { validateIpAddress } from '../../validators/commandValidator.js';
 
 const USAGE = 'vrrp vrid <id>';
+const UNDO_USAGE = 'undo vrrp vrid <id> [virtual-ip <ip>]';
+
+const isUndo = (context: CommandContext): boolean => context.args[0]?.toLowerCase() === 'undo';
 
 /** The words as `vrrp <id> ...`, or null when a VRP console is given no "vrid". */
 function groupWords(context: CommandContext): string[] | null {
-  const { args, device } = context;
+  const { device } = context;
+  const args = isUndo(context) ? context.args.slice(1) : context.args;
   if (device.vendor === 'Cisco') return args;
   return args[1]?.toLowerCase() === 'vrid' ? [args[0], ...args.slice(2)] : null;
 }
@@ -24,7 +29,8 @@ export class VrrpCommand extends Command {
   readonly requiredView = ['interface-view'];
 
   canHandle(context: CommandContext): boolean {
-    return context.args[0]?.toLowerCase() === 'vrrp';
+    const offset = isUndo(context) ? 1 : 0;
+    return context.args[offset]?.toLowerCase() === 'vrrp';
   }
 
   validate(context: CommandContext): { valid: boolean; error?: string } {
@@ -40,12 +46,22 @@ export class VrrpCommand extends Command {
 
     const args = groupWords(context);
     if (!args?.[1]) {
-      return { valid: false, error: `Error: ${USAGE} <command>` };
+      return { valid: false, error: isUndo(context) ? `Error: ${UNDO_USAGE}` : `Error: ${USAGE} <command>` };
     }
 
     const groupId = Number.parseInt(args[1], 10);
     if (Number.isNaN(groupId) || groupId < 1 || groupId > 255) {
       return { valid: false, error: 'Error: Invalid VRRP group ID.' };
+    }
+
+    if (isUndo(context) && args.length > 2) {
+      if (args[2].toLowerCase() !== 'virtual-ip' || !args[3]) {
+        return { valid: false, error: `Error: ${UNDO_USAGE}` };
+      }
+      const ipCheck = validateIpAddress(args[3]);
+      if (!ipCheck.valid) {
+        return { valid: false, error: ipCheck.error || `Error: ${UNDO_USAGE}` };
+      }
     }
 
     return { valid: true };
@@ -64,6 +80,10 @@ export class VrrpCommand extends Command {
 
     if (idx === -1) {
       return this.createError('Interface not selected.');
+    }
+
+    if (isUndo(context)) {
+      return this.undoGroup(device, idx, groupId, args, output);
     }
 
     // Initialize VRRP array if needed
@@ -103,6 +123,26 @@ export class VrrpCommand extends Command {
       device.vlanifs![idx].vrrp!.push(grp);
     }
     return grp;
+  }
+
+  /**
+   * `undo vrrp vrid <id>` removes the group. `undo vrrp vrid <id> virtual-ip <ip>` removes
+   * that address, and a group has one address, so the group goes with it. Another address
+   * leaves the group as it is.
+   */
+  private undoGroup(
+    device: CommandContext['device'],
+    idx: number,
+    groupId: number,
+    args: string[],
+    output: string[]
+  ): CommandResult {
+    const key = groupId.toString();
+    const address = args[2]?.toLowerCase() === 'virtual-ip' ? args[3] : undefined;
+    device.vlanifs![idx].vrrp = (device.vlanifs![idx].vrrp ?? []).filter(
+      (group: VrrpGroup) => group.id !== key || (address !== undefined && group.virtualIp !== address)
+    );
+    return this.createOutput(output, device);
   }
 
   private handleVirtualIp(
