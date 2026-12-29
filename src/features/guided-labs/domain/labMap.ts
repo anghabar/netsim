@@ -46,6 +46,7 @@ const TOPIC_OF: ReadonlyMap<string, LabTopicId> = new Map<string, LabTopicId>([
   ['troubleshoot-trunk-missing-vlan', 'faults'],
   ['troubleshoot-wrong-gateway', 'faults'],
   ['troubleshoot-duplicate-address', 'faults'],
+  ['troubleshoot-native-vlan', 'faults'],
 ]);
 
 export const topicOfLab = (id: string): LabTopicId => TOPIC_OF.get(id) ?? 'more';

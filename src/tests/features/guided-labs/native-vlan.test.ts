@@ -298,4 +298,114 @@ describe('native VLAN mismatch', () => {
     expect(evaluateLab(lab, built.devices, built.cables).pass).toBe(false);
     expect(device(built, 'SW2').ports.find((port) => port.name === 'GE0/0/24')?.config.nativeVlan).toBe(1);
   });
+
+  it('reports the native VLAN mismatch of the lab and stays quiet after access VLAN 10 becomes a trunk', async () => {
+    const { diagnoseTopology } = await import('../../../features/diagnostics/domain/analyzeTopology');
+    const lab = readLab('troubleshoot-native-vlan');
+    const built = buildLab(lab);
+    const start = diagnoseTopology(built.devices, built.cables);
+    expect(start.findings.map((finding) => finding.code)).toContain('native-vlan-mismatch');
+
+    const sw1 = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const sw2 = deviceFactory('Huawei-S5700-28TP', { x: 1, y: 0 });
+    const pc1 = deviceFactory('PC', { x: 0, y: 1 });
+    const pc2 = deviceFactory('PC', { x: 1, y: 1 });
+    sw1.hostname = 'SW1';
+    sw2.hostname = 'SW2';
+    pc1.hostname = 'PC1';
+    pc2.hostname = 'PC2';
+    pc1.ports[0].config.ipAddress = '192.0.2.11';
+    pc1.ports[0].config.subnetMask = 24;
+    pc2.ports[0].config.ipAddress = '192.0.2.12';
+    pc2.ports[0].config.subnetMask = 24;
+    const pair = {
+      devices: [sw1, sw2, pc1, pc2],
+      cables: [
+        cable(pc1, 'eth0', sw1, 'GE0/0/1'),
+        cable(pc2, 'eth0', sw2, 'GE0/0/1'),
+        cable(sw1, 'GE0/0/24', sw2, 'GE0/0/24'),
+      ],
+    };
+    for (const item of pair.devices) {
+      for (const port of item.ports) {
+        if (pair.cables.some((link) => link.sourcePortId === port.id || link.targetPortId === port.id)) port.status = 'up';
+      }
+    }
+    await typeCommands(pair, 'SW1', [
+      'system-view', 'vlan 10', 'quit',
+      'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit',
+      'interface GE0/0/24', 'port default vlan 10', 'port link-type trunk', 'port trunk allow-pass vlan 10', 'return',
+    ]);
+    await typeCommands(pair, 'SW2', [
+      'system-view', 'vlan 10', 'quit',
+      'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit',
+      'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10', 'return',
+    ]);
+    expect(buildNetworkView(pair.devices, pair.cables).ipReachable(device(pair, 'PC1'), '192.0.2.12')).toBe(true);
+    expect(diagnoseTopology(pair.devices, pair.cables).findings.map((finding) => finding.code)).not.toContain('native-vlan-mismatch');
+  });
+
+  it('keeps a ping working when the hybrid uplink uses default VLAN 10', async () => {
+    const sw1 = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    const sw2 = deviceFactory('Huawei-S5700-28TP', { x: 1, y: 0 });
+    const pc1 = deviceFactory('PC', { x: 0, y: 1 });
+    const pc2 = deviceFactory('PC', { x: 1, y: 1 });
+    sw1.hostname = 'SW1';
+    sw2.hostname = 'SW2';
+    pc1.hostname = 'PC1';
+    pc2.hostname = 'PC2';
+    pc1.ports[0].config.ipAddress = '192.0.2.11';
+    pc1.ports[0].config.subnetMask = 24;
+    pc2.ports[0].config.ipAddress = '192.0.2.12';
+    pc2.ports[0].config.subnetMask = 24;
+    const built = {
+      devices: [sw1, sw2, pc1, pc2],
+      cables: [
+        cable(pc1, 'eth0', sw1, 'GE0/0/1'),
+        cable(pc2, 'eth0', sw2, 'GE0/0/1'),
+        cable(sw1, 'GE0/0/24', sw2, 'GE0/0/24'),
+      ],
+    };
+    for (const item of built.devices) {
+      for (const port of item.ports) {
+        if (built.cables.some((link) => link.sourcePortId === port.id || link.targetPortId === port.id)) port.status = 'up';
+      }
+    }
+    for (const sw of ['SW1', 'SW2']) {
+      await typeCommands(built, sw, [
+        'system-view', 'vlan 10', 'quit',
+        'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit',
+        'interface GE0/0/24', 'port link-type hybrid', 'port default vlan 10', 'return',
+      ]);
+    }
+    expect(device(built, 'SW1').ports.find((port) => port.name === 'GE0/0/24')?.config.nativeVlan).toBe(10);
+    expect((await typeCommands(built, 'SW1', ['display port vlan'])).join('\n')).toMatch(/GE0\/0\/24\s+hybrid\s+10/);
+    expect(buildNetworkView(built.devices, built.cables).ipReachable(device(built, 'PC1'), '192.0.2.12')).toBe(true);
+
+    for (const sw of ['SW1', 'SW2']) {
+      const saved = device(built, sw).ports.find((port) => port.name === 'GE0/0/24')!;
+      delete saved.config.nativeVlan;
+      saved.config.vlan = 10;
+    }
+    expect((await typeCommands(built, 'SW1', ['display port vlan'])).join('\n')).toMatch(/GE0\/0\/24\s+hybrid\s+10/);
+    expect(buildNetworkView(built.devices, built.cables).ipReachable(device(built, 'PC1'), '192.0.2.12')).toBe(true);
+  });
+
+  it('shows and saves the native VLAN of a trunk in the inspector field', async () => {
+    const { inspectorVlanPatch, portPvidField } = await import('../../../utils/linkState');
+    const sw = deviceFactory('Huawei-S5700-28TP', { x: 0, y: 0 });
+    sw.hostname = 'SW1';
+    const built = { devices: [sw], cables: [] as NetworkCable[] };
+    await typeCommands(built, 'SW1', [
+      'system-view', 'vlan 10', 'quit',
+      'interface GE0/0/24', 'port link-type trunk', 'port trunk pvid vlan 10',
+    ]);
+    const trunk = device(built, 'SW1').ports.find((port) => port.name === 'GE0/0/24')!;
+    expect(portPvidField(trunk)).toBe(10);
+    expect(inspectorVlanPatch('trunk', 20)).toEqual({ nativeVlan: 20 });
+    expect(inspectorVlanPatch('access', 10)).toEqual({ vlan: 10 });
+    trunk.config = { ...trunk.config, ...inspectorVlanPatch('trunk', 20) };
+    expect(trunk.config.nativeVlan).toBe(20);
+    expect(trunk.config.vlan ?? 1).toBe(1);
+  });
 });

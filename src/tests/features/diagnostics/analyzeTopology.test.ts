@@ -78,10 +78,23 @@ describe('diagnoseTopology', () => {
   });
 
   it('flags a native VLAN mismatch as warning and an access VLAN mismatch as info', () => {
-    const trunk = link({ mode: 'trunk', vlan: 1 }, { mode: 'trunk', vlan: 99 });
+    const trunk = link({ mode: 'trunk', nativeVlan: 1 }, { mode: 'trunk', nativeVlan: 99 });
     expect(trunk.findings[0]).toMatchObject({ code: 'native-vlan-mismatch', severity: 'warning' });
     const access = link({ vlan: 10 }, { vlan: 20 });
     expect(access.findings[0]).toMatchObject({ code: 'access-vlan-mismatch', severity: 'info' });
+  });
+
+  it('reads the native VLAN of a trunk, not the access VLAN left on the port', () => {
+    const matched = link(
+      { mode: 'trunk', vlan: 10, nativeVlan: 1 },
+      { mode: 'trunk', vlan: 1, nativeVlan: 1 },
+    );
+    expect(codes(matched)).toEqual([]);
+    const mismatched = link(
+      { mode: 'trunk', vlan: 1, nativeVlan: 10 },
+      { mode: 'trunk', vlan: 1, nativeVlan: 1 },
+    );
+    expect(codes(mismatched)).toEqual(['native-vlan-mismatch']);
   });
 
   it('skips layer 2 checks when one end is a host', () => {

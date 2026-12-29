@@ -58,7 +58,10 @@ export class PortDefaultVlanCommand extends Command {
       return this.createError('VLAN not found.');
     }
 
-    device.ports[pIdx].config.vlan = vlanId;
+    const port = device.ports[pIdx];
+    port.config.vlan = vlanId;
+    // On a hybrid port the default VLAN is the PVID. Keep the native field in step.
+    if (port.config.mode === 'hybrid') port.config.nativeVlan = vlanId;
 
     return this.createOutput(output, device);
   }

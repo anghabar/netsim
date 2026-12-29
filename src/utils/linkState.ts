@@ -38,9 +38,26 @@ export function withLineState(
   return changed ? { ...device, ports } : device;
 }
 
-/** Native VLAN of a trunk or hybrid port. Missing means VLAN 1. */
+/** Native VLAN of a trunk or hybrid port. Missing means VLAN 1. A hybrid port saved before the separate field still uses its VLAN as the PVID. */
 export function nativeVlanOf(port: NetworkPort): number {
-  return port.config.nativeVlan ?? 1;
+  if (port.config.nativeVlan !== undefined) return port.config.nativeVlan;
+  if (port.config.mode === 'hybrid') return port.config.vlan ?? 1;
+  return 1;
+}
+
+/** VLAN the inspector shows for a port: the access VLAN, or the native VLAN of a trunk or hybrid port. */
+export function portPvidField(port: NetworkPort): number {
+  if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') return nativeVlanOf(port);
+  return port.config.vlan ?? 1;
+}
+
+/** Fields the inspector writes for the PVID / VLAN box. */
+export function inspectorVlanPatch(
+  mode: NetworkPort['config']['mode'],
+  value: number | undefined,
+): { vlan?: number; nativeVlan?: number } {
+  if (mode === 'trunk' || mode === 'hybrid') return { nativeVlan: value ?? 1 };
+  return { vlan: value };
 }
 
 /** VLAN of untagged frames on this port: the access VLAN, or the native VLAN of a trunk. */

@@ -451,7 +451,8 @@ export const formatHuaweiConfig = (dev: NetworkDevice): string[] => {
     if (mode === 'trunk' || mode === 'hybrid') {
       body.push(` port link-type ${mode}`);
       if (allowedVlans?.length) body.push(` port trunk allow-pass vlan ${allowedVlans.join(' ')}`);
-      if ((nativeVlan ?? 1) !== 1) body.push(` port trunk pvid vlan ${nativeVlan}`);
+      const pvid = mode === 'hybrid' ? (nativeVlan ?? vlan ?? 1) : (nativeVlan ?? 1);
+      if (pvid !== 1) body.push(mode === 'hybrid' ? ` port hybrid pvid vlan ${pvid}` : ` port trunk pvid vlan ${pvid}`);
     } else if (mode === 'access' && (vlan ?? 1) !== 1) {
       body.push(' port link-type access', ` port default vlan ${vlan}`);
     }
