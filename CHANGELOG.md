@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A new look**, with a light and a dark theme: flat panels with thin lines, devices drawn as front panels with their sockets, and a map of the guided labs by topic.
+- `undo vrrp vrid <id>` removes a VRRP group on a VLANIF interface, and `undo vrrp vrid <id> virtual-ip <ip>` removes its virtual address, which removes the group too.
 - A search box for the guided labs: by command, topic or level.
 - Three troubleshooting labs: a VLAN missing on a trunk, a wrong default gateway and two hosts with the same address.
 - A button on the empty canvas that opens the first lab.
