@@ -9,6 +9,7 @@ export { DisplayAclCommand } from './DisplayAclCommand.js';
 export { DisplayOspfLsdbCommand } from './DisplayOspfLsdbCommand.js';
 export { DisplayIpRoutingTableCommand } from './DisplayIpRoutingTableCommand.js';
 export { DisplayStpCommand } from './DisplayStpCommand.js';
+export { ShowSpanningTreeCommand } from './ShowSpanningTreeCommand.js';
 export { DisplayLldpCommand } from './DisplayLldpCommand.js';
 export { DisplayEthTrunkCommand } from './DisplayEthTrunkCommand.js';
 export { DisplayArpCommand } from './DisplayArpCommand.js';

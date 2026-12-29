@@ -38,6 +38,7 @@ import {
   DisplayOspfLsdbCommand,
   DisplayIpRoutingTableCommand,
   DisplayStpCommand,
+  ShowSpanningTreeCommand,
   DisplayLldpCommand,
   DisplayEthTrunkCommand,
   DisplayArpCommand,
@@ -149,6 +150,7 @@ export function initializeCommandRegistry(): void {
     globalCommandRegistry.register(new DisplayOspfLsdbCommand());
     globalCommandRegistry.register(new DisplayIpRoutingTableCommand());
     globalCommandRegistry.register(new DisplayStpCommand());
+    globalCommandRegistry.register(new ShowSpanningTreeCommand());
     globalCommandRegistry.register(new DisplayLldpCommand());
     globalCommandRegistry.register(new DisplayEthTrunkCommand());
     globalCommandRegistry.register(new DisplayArpCommand());

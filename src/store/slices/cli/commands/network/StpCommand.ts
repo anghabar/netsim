@@ -1,9 +1,16 @@
 /**
  * STP Command - Configure Spanning Tree Protocol
- * Handles: stp enable, stp mode {stp|rstp|mstp}, stp root {primary|secondary}
+ * Handles: stp enable, stp mode {stp|rstp|mstp}, stp root {primary|secondary}, stp priority
  */
 
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
+
+const DEFAULT_PRIORITY = 32768;
+
+const validPriority = (value: string | undefined): boolean => {
+    const priority = Number(value);
+    return Number.isInteger(priority) && priority >= 0 && priority <= 61440 && priority % 4096 === 0;
+};
 
 export class StpCommand extends Command {
     readonly name = 'stp';
@@ -12,7 +19,7 @@ export class StpCommand extends Command {
 
     canHandle(context: CommandContext): boolean {
         const cmd = context.normalizedCommand.toLowerCase();
-        return cmd.startsWith('stp');
+        return cmd.startsWith('stp') || cmd.startsWith('undo stp');
     }
 
     validate(context: CommandContext): { valid: boolean; error?: string } {
@@ -22,16 +29,27 @@ export class StpCommand extends Command {
         }
 
         const { args } = context;
-        if (args.length < 2) {
-            return { valid: false, error: 'Error: Incomplete command. Usage: stp [mode|enable|disable|root]' };
+        const undo = args[0]?.toLowerCase() === 'undo';
+        const sub = (undo ? args[2] : args[1])?.toLowerCase();
+        if (!sub) {
+            return { valid: false, error: 'Error: Incomplete command. Usage: stp [mode|enable|disable|root|priority]' };
         }
 
-        const sub = args[1]?.toLowerCase();
+        if (undo) {
+            if (!['enable', 'priority', 'root'].includes(sub)) {
+                return { valid: false, error: 'Error: usage undo stp {enable|priority|root}' };
+            }
+            return { valid: true };
+        }
+
         if (sub === 'mode') {
             const mode = args[2]?.toLowerCase();
             if (!mode || !['stp', 'rstp', 'mstp'].includes(mode)) {
                 return { valid: false, error: 'Error: usage stp mode {stp|rstp|mstp}' };
             }
+        }
+        if (sub === 'priority' && !validPriority(args[2])) {
+            return { valid: false, error: 'Error: priority must be a multiple of 4096 from 0 to 61440.' };
         }
 
         return { valid: true };
@@ -40,9 +58,16 @@ export class StpCommand extends Command {
     execute(context: CommandContext): CommandResult {
         const { device, args } = context;
         const output: string[] = [];
-        const sub = args[1]?.toLowerCase();
+        const undo = args[0]?.toLowerCase() === 'undo';
+        const sub = (undo ? args[2] : args[1])?.toLowerCase();
 
-        if (sub === 'enable') {
+        if (undo && sub === 'enable') {
+            device.stpEnabled = false;
+            output.push('Info: Global STP disabled.');
+        } else if (undo && (sub === 'priority' || sub === 'root')) {
+            device.stpPriority = DEFAULT_PRIORITY;
+            output.push(`Info: Spanning tree priority set to ${DEFAULT_PRIORITY}.`);
+        } else if (sub === 'enable') {
             device.stpEnabled = true;
             output.push('Info: Global STP enabled.');
         } else if (sub === 'disable') {
@@ -52,6 +77,10 @@ export class StpCommand extends Command {
             const mode = args[2]?.toLowerCase() as 'stp' | 'rstp' | 'mstp';
             device.stpMode = mode;
             output.push(`Info: STP mode set to ${mode.toUpperCase()}.`);
+        } else if (sub === 'priority') {
+            device.stpPriority = Number(args[2]);
+            device.stpEnabled = true;
+            output.push(`Info: Spanning tree priority set to ${device.stpPriority}.`);
         } else if (sub === 'root') {
             const role = args[2]?.toLowerCase();
             if (role === 'primary') {

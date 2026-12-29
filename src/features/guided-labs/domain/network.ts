@@ -13,7 +13,7 @@ import { ping6, type Ipv6PingResult, type Ipv6Topology } from '../../ipv6/domain
  * a real network would converge to. Pure: no store, clock or randomness.
  */
 
-export type StpRole = 'root' | 'designated' | 'alternate';
+export type StpRole = 'root' | 'designated' | 'alternate' | 'backup';
 export interface PortStp {
   role: StpRole;
   blocked: boolean;
@@ -24,6 +24,10 @@ export interface NetworkView {
   portByName: (device: NetworkDevice, name: string) => NetworkPort | undefined;
   /** Host names of the elected root bridges (one per connected group of STP switches). */
   stpRoots: readonly string[];
+  /** Host name of the root of this switch's own spanning tree. */
+  stpRootOf: (device: NetworkDevice) => string | undefined;
+  /** Cost of the path from this switch to its root, in the Cisco port costs. */
+  stpPathCost: (device: NetworkDevice) => number;
   stpPort: (device: NetworkDevice, port: NetworkPort) => PortStp | undefined;
   /** "<device>:<port>" of every port blocked by spanning tree. */
   blockedPorts: readonly string[];
@@ -103,7 +107,72 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
   // ---- Spanning tree -------------------------------------------------------
   const stpSwitches = devices.filter((d) => isSwitch(d) && d.stpEnabled === true);
   const stpIds = new Set(stpSwitches.map((d) => d.id));
-  const stpLinks = links.filter((l) => stpIds.has(l.x.id) && stpIds.has(l.y.id) && isUp(l.px) && isUp(l.py));
+  const rawStpLinks = links.filter((l) => stpIds.has(l.x.id) && stpIds.has(l.y.id) && isUp(l.px) && isUp(l.py));
+  const trunkOf = (device: NetworkDevice, port: NetworkPort) => {
+    const id = port.ethTrunkId ?? port.config.ethTrunkId;
+    if (!id) return undefined;
+    return (device.ethTrunks ?? []).find((trunk) => trunk.id === id && trunk.members.includes(port.id) && trunk.enabled !== false);
+  };
+  const trunkModesCompatible = (a: string, b: string): boolean => {
+    if (a === 'static' || b === 'static') return a === b;
+    return a === 'active' || b === 'active';
+  };
+  const bundleKey = (link: Link): string | null => {
+    const mine = trunkOf(link.x, link.px);
+    const theirs = trunkOf(link.y, link.py);
+    if (!mine || !theirs || !trunkModesCompatible(mine.mode, theirs.mode)) return null;
+    const left = `${link.x.id}/${mine.id}`;
+    const right = `${link.y.id}/${theirs.id}`;
+    return left < right ? `${left}|${right}` : `${right}|${left}`;
+  };
+  const portNumber = (device: NetworkDevice, port: NetworkPort): number => {
+    const index = device.ports.findIndex((item) => item.id === port.id);
+    return index >= 0 ? index + 1 : Number.MAX_SAFE_INTEGER;
+  };
+  const bundleMembers = new Map<string, Link[]>();
+  for (const link of rawStpLinks) {
+    const keyOfBundle = bundleKey(link);
+    if (!keyOfBundle) continue;
+    const members = bundleMembers.get(keyOfBundle) ?? [];
+    members.push(link);
+    bundleMembers.set(keyOfBundle, members);
+  }
+  const formedBundleOf = new Map<string, NetworkPort[]>();
+  const bundled = new Set<Link>();
+  const stpLinks: Link[] = [];
+  const memberScore = (link: Link): [number, number] => {
+    const a = portNumber(link.x, link.px);
+    const b = portNumber(link.y, link.py);
+    return a < b ? [a, b] : [b, a];
+  };
+  for (const members of bundleMembers.values()) {
+    if (members.length < 2) continue;
+    const ordered = [...members].sort((left, right) => {
+      const [la, lb] = memberScore(left);
+      const [ra, rb] = memberScore(right);
+      return la - ra || lb - rb;
+    });
+    stpLinks.push(ordered[0]);
+    const portsOf = new Map<string, NetworkPort[]>();
+    for (const link of members) {
+      bundled.add(link);
+      const left = portsOf.get(link.x.id) ?? [];
+      left.push(link.px);
+      portsOf.set(link.x.id, left);
+      const right = portsOf.get(link.y.id) ?? [];
+      right.push(link.py);
+      portsOf.set(link.y.id, right);
+    }
+    for (const link of members) {
+      formedBundleOf.set(key(link.x, link.px), portsOf.get(link.x.id) ?? [link.px]);
+      formedBundleOf.set(key(link.y, link.py), portsOf.get(link.y.id) ?? [link.py]);
+    }
+  }
+  for (const link of rawStpLinks) {
+    if (!bundled.has(link)) stpLinks.push(link);
+  }
+  const memberPorts = (device: NetworkDevice, port: NetworkPort): NetworkPort[] =>
+    formedBundleOf.get(key(device, port)) ?? [port];
   const bridgeCompare = (a: NetworkDevice, b: NetworkDevice): number => {
     const pa = a.stpPriority ?? DEFAULT_STP_PRIORITY;
     const pb = b.stpPriority ?? DEFAULT_STP_PRIORITY;
@@ -116,6 +185,8 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
 
   const stpPorts = new Map<string, PortStp>();
   const roots: string[] = [];
+  const rootOf = new Map<string, NetworkDevice>();
+  const rootPortOf = new Map<string, NetworkPort>();
   const seen = new Set<string>();
   for (const start of stpSwitches) {
     if (seen.has(start.id)) continue;
@@ -136,6 +207,7 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     }
     const root = group.reduce((best, d) => (bridgeCompare(d, best) < 0 ? d : best), group[0]);
     roots.push(root.hostname);
+    for (const d of group) rootOf.set(d.id, root);
     const dist = new Map<string, number>(group.map((d) => [d.id, d.id === root.id ? 0 : Infinity]));
     for (let round = 0; round < group.length; round += 1) {
       for (const l of stpLinks) {
@@ -146,13 +218,15 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
         if (dy + linkCost(l.py) < dx) dist.set(l.x.id, dy + linkCost(l.py));
       }
     }
-    // Root port of every non-root switch: cheapest path, then lowest neighbour bridge, then port name.
+    // Root port of every non-root switch: cheapest path, then lowest neighbour bridge,
+    // then the neighbour port number, then the local port number.
     const rootPort = new Map<string, NetworkPort>();
     for (const d of group) {
       if (d.id === root.id) continue;
-      let best: { total: number; neighbour: NetworkDevice; port: NetworkPort } | null = null;
+      let best: { total: number; neighbour: NetworkDevice; port: NetworkPort; neighbourPort: NetworkPort } | null = null;
       for (const l of stpLinks) {
-        const mine = l.x.id === d.id ? { p: l.px, n: l.y } : l.y.id === d.id ? { p: l.py, n: l.x } : null;
+        const mine =
+          l.x.id === d.id ? { p: l.px, n: l.y, np: l.py } : l.y.id === d.id ? { p: l.py, n: l.x, np: l.px } : null;
         if (!mine || !dist.has(mine.n.id)) continue;
         const total = (dist.get(mine.n.id) as number) + linkCost(mine.p);
         const better =
@@ -160,26 +234,43 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
           total < best.total ||
           (total === best.total &&
             (bridgeCompare(mine.n, best.neighbour) < 0 ||
-              (bridgeCompare(mine.n, best.neighbour) === 0 && mine.p.name < best.port.name)));
-        if (better) best = { total, neighbour: mine.n, port: mine.p };
+              (bridgeCompare(mine.n, best.neighbour) === 0 &&
+                (portNumber(mine.n, mine.np) < portNumber(best.neighbour, best.neighbourPort) ||
+                  (portNumber(mine.n, mine.np) === portNumber(best.neighbour, best.neighbourPort) &&
+                    portNumber(d, mine.p) < portNumber(d, best.port))))));
+        if (better) best = { total, neighbour: mine.n, port: mine.p, neighbourPort: mine.np };
       }
-      if (best) rootPort.set(d.id, best.port);
+      if (best) {
+        rootPort.set(d.id, best.port);
+        rootPortOf.set(d.id, best.port);
+      }
     }
     const groupIds = new Set(group.map((d) => d.id));
     for (const l of stpLinks) {
       if (!groupIds.has(l.x.id)) continue;
       const rx = [dist.get(l.x.id) as number, l.x, l.px] as const;
       const ry = [dist.get(l.y.id) as number, l.y, l.py] as const;
-      const xWins =
-        rx[0] !== ry[0]
+      const sameSwitch = l.x.id === l.y.id;
+      const xWins = sameSwitch
+        ? portNumber(l.x, l.px) <= portNumber(l.y, l.py)
+        : rx[0] !== ry[0]
           ? rx[0] < ry[0]
           : bridgeCompare(l.x, l.y) !== 0
             ? bridgeCompare(l.x, l.y) < 0
-            : l.px.name <= l.py.name;
+            : portNumber(l.x, l.px) <= portNumber(l.y, l.py);
       const [win, lose] = xWins ? [rx, ry] : [ry, rx];
-      stpPorts.set(key(win[1], win[2]), { role: 'designated', blocked: false });
-      const isRoot = rootPort.get(lose[1].id)?.id === lose[2].id;
-      stpPorts.set(key(lose[1], lose[2]), isRoot ? { role: 'root', blocked: false } : { role: 'alternate', blocked: true });
+      const chosen = rootPort.get(lose[1].id);
+      const isRoot =
+        chosen !== undefined &&
+        (chosen.id === lose[2].id || memberPorts(lose[1], chosen).some((port) => port.id === lose[2].id));
+      const winRole = { role: 'designated' as const, blocked: false };
+      const loseRole = isRoot
+        ? { role: 'root' as const, blocked: false }
+        : sameSwitch
+          ? { role: 'backup' as const, blocked: true }
+          : { role: 'alternate' as const, blocked: true };
+      for (const port of memberPorts(win[1], win[2])) stpPorts.set(key(win[1], port), winRole);
+      for (const port of memberPorts(lose[1], lose[2])) stpPorts.set(key(lose[1], port), loseRole);
     }
   }
   const blockedPorts: string[] = [];
@@ -189,6 +280,34 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
     }
   }
   const isBlocked = (d: NetworkDevice, p: NetworkPort): boolean => stpPorts.get(key(d, p))?.blocked === true;
+  const ciscoCost = (port: NetworkPort): number => {
+    const speed = port.speed ?? 1000;
+    if (speed >= 10000) return 2;
+    if (speed >= 1000) return 4;
+    if (speed >= 100) return 19;
+    return 100;
+  };
+  const pathCostOf = new Map<string, number>();
+  for (const device of stpSwitches) {
+    const root = rootOf.get(device.id);
+    if (!root || root.id === device.id) {
+      pathCostOf.set(device.id, 0);
+      continue;
+    }
+    let cost = 0;
+    let current = device;
+    const walked = new Set<string>();
+    while (current.id !== root.id && !walked.has(current.id)) {
+      walked.add(current.id);
+      const port = rootPortOf.get(current.id);
+      if (!port) break;
+      cost += ciscoCost(port);
+      const peer = peerOf.get(key(current, port));
+      if (!peer) break;
+      current = peer.device;
+    }
+    pathCostOf.set(device.id, cost);
+  }
 
   const vlanReaches = (from: NetworkDevice, to: NetworkDevice, port: NetworkPort, vlan: number): boolean => {
     if (!isUp(port)) return false;
@@ -447,6 +566,8 @@ export function buildNetworkView(devices: readonly NetworkDevice[], cables: read
       return device.ports.find((p) => canonicalPortName(p.name) === wanted);
     },
     stpRoots: roots,
+    stpRootOf: (d) => rootOf.get(d.id)?.hostname,
+    stpPathCost: (d) => pathCostOf.get(d.id) ?? 0,
     stpPort: (d, p) => stpPorts.get(key(d, p)),
     blockedPorts,
     l2Reachable,
