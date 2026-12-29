@@ -53,11 +53,11 @@ function MapHistoryButtons() {
     <>
       <button type="button" onClick={() => undoMap()} disabled={!canUndo} aria-label={undoLabel} title={undoLabel} className="btn btn-bar">
         <UiIcon name="undo" />
-        <span className="hidden sm:inline">Undo</span>
+        <span className="hidden min-[1100px]:inline">Undo</span>
       </button>
       <button type="button" onClick={() => redoMap()} disabled={!canRedo} aria-label={redoLabel} title={redoLabel} className="btn btn-bar">
         <UiIcon name="redo" />
-        <span className="hidden sm:inline">Redo</span>
+        <span className="hidden min-[1100px]:inline">Redo</span>
       </button>
     </>
   );
@@ -84,10 +84,11 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
     <header className="relative z-[4000] flex h-14 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 text-fg md:gap-3 md:px-4">
       <span className="title flex items-center gap-2 text-[22px]">
         <Logo />
-        <span className="hidden font-display text-[24px] sm:inline">NetSim</span>
+        {/* A lab title needs the room of the word on a narrow screen; the mark stays. */}
+        <span className={cn('hidden font-display text-[24px]', title === null ? 'sm:inline' : 'lg:inline')}>NetSim</span>
       </span>
-      <h1 className={cn('title min-w-0 text-base leading-tight lg:text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
-        {title ?? 'NetSim network simulator'}
+      <h1 title={title ?? undefined} className={cn('title min-w-0 text-base leading-tight lg:text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
+        <span className="line-clamp-2">{title ?? 'NetSim network simulator'}</span>
       </h1>
       <span className="ml-auto" />
       <nav aria-label="App" className="flex shrink-0 items-center gap-0 md:gap-1">
