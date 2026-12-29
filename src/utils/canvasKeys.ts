@@ -33,13 +33,14 @@ export function nextDevice(devices: readonly CanvasDevice[], fromId: string | nu
     if (key === 'ArrowUp' && dy >= 0) continue;
     const primary = key === 'ArrowLeft' || key === 'ArrowRight' ? Math.abs(dx) : Math.abs(dy);
     const secondary = key === 'ArrowLeft' || key === 'ArrowRight' ? Math.abs(dy) : Math.abs(dx);
+    const score = primary + 2 * secondary;
     if (
       best === null ||
-      primary < best.primary ||
-      (primary === best.primary && secondary < best.secondary) ||
-      (primary === best.primary && secondary === best.secondary && device.id < best.id)
+      score < best.primary ||
+      (score === best.primary && secondary < best.secondary) ||
+      (score === best.primary && secondary === best.secondary && device.id < best.id)
     ) {
-      best = { id: device.id, primary, secondary };
+      best = { id: device.id, primary: score, secondary };
     }
   }
   return best?.id ?? fromId;
@@ -64,7 +65,7 @@ interface ClosestTarget {
 }
 
 export interface CanvasKeyTarget {
-  kind: 'card' | 'pane' | 'outside';
+  kind: 'card' | 'pane' | 'selection' | 'outside';
   id: string | null;
   selected: boolean;
   onCard: boolean;
@@ -89,7 +90,11 @@ export function canvasKeyTarget(target: EventTarget | null): CanvasKeyTarget {
       onCard: node === card,
     };
   }
-  if (node.closest('.react-flow__pane')) {
+  if (node.closest('.react-flow__nodesselection-rect') || node.closest('.react-flow__nodesselection')) {
+    return { kind: 'selection', id: null, selected: true, onCard: false };
+  }
+  const pane = node.closest('.react-flow__pane');
+  if (pane && (node === pane || node.classList?.contains('react-flow__pane') === true)) {
     return { kind: 'pane', id: null, selected: false, onCard: false };
   }
   return { kind: 'outside', id: null, selected: false, onCard: false };
@@ -131,12 +136,13 @@ export function handleCanvasKeyDown(
   if (typing(event.target) || modalOpen) return;
 
   const place = canvasKeyTarget(event.target);
-  if (place.kind === 'outside') return;
+  if (place.kind === 'outside' || place.kind === 'selection') return;
 
   const devices: CanvasDevice[] = nodes.map((node) => ({ id: node.id, x: node.position.x, y: node.position.y }));
 
   if (isArrowKey(event.key)) {
     if (place.kind === 'card' && place.selected) return;
+    if (place.kind === 'card' && !place.onCard) return;
     const next = nextDevice(devices, place.id, event.key);
     if (!next) return;
     event.preventDefault();

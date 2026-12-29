@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enterOpensConsole, escapeClosesExam, handleCanvasKeyDown, nextDevice } from '../utils/canvasKeys';
+import { canvasKeyTarget, enterOpensConsole, escapeClosesExam, handleCanvasKeyDown, nextDevice } from '../utils/canvasKeys';
 
 const devices = [
   { id: 'sw1', x: 0, y: 0 },
@@ -31,6 +31,24 @@ describe('canvas keys', () => {
 
   it('the first arrow focuses the top-left device when none is focused', () => {
     expect(nextDevice(devices, null, 'ArrowRight')).toBe('sw1');
+  });
+
+  it('ArrowRight prefers the device on the same row over a nearer one far below', () => {
+    const row = [
+      { id: 'sw1', x: 0, y: 0 },
+      { id: 'sw2', x: 200, y: 0 },
+      { id: 'pc1', x: 20, y: 600 },
+    ];
+    expect(nextDevice(row, 'sw1', 'ArrowRight')).toBe('sw2');
+  });
+
+  it('ArrowDown prefers the device in the same column over a nearer one far across', () => {
+    const column = [
+      { id: 'sw1', x: 0, y: 0 },
+      { id: 'pc1', x: 0, y: 200 },
+      { id: 'far', x: 800, y: 20 },
+    ];
+    expect(nextDevice(column, 'sw1', 'ArrowDown')).toBe('pc1');
   });
 
   it('Enter on a device card opens its console', () => {
@@ -124,5 +142,28 @@ describe('canvas key listener', () => {
     const picked: string[] = [];
     handleCanvasKeyDown(event, nodes, (id) => picked.push(id), () => undefined, () => undefined, false);
     expect(picked).toEqual(['sw1']);
+  });
+
+  it('leaves the arrow keys to a box selection so the group can move', () => {
+    const pane = {
+      closest(selector: string) {
+        return selector.includes('react-flow__pane') ? pane : null;
+      },
+    };
+    const selection = {
+      closest(selector: string) {
+        if (selector.includes('react-flow__nodesselection')) return selection;
+        if (selector.includes('react-flow__pane')) return pane;
+        return null;
+      },
+      classList: { contains: () => false },
+    };
+    const event = fakeEvent('ArrowRight', selection as unknown as ReturnType<typeof fakeTarget>);
+    const picked: string[] = [];
+    handleCanvasKeyDown(event, nodes, (id) => picked.push(id), () => undefined, () => undefined, false);
+    expect(event.prevented).toBe(false);
+    expect(event.stopped).toBe(false);
+    expect(picked).toEqual([]);
+    expect(canvasKeyTarget(selection as unknown as EventTarget).kind).toBe('selection');
   });
 });

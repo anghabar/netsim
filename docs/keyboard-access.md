@@ -10,6 +10,8 @@ This note lists what a keyboard can and cannot do in the simulator, after the sm
 - The shared tab buttons show a focus ring.
 - Arrow keys move the focus from one device on the map to the next when the focus is on the map and the focused card is not selected. Enter on a focused device opens its console. Escape closes the exam result.
 - A selected device card moves with the arrow keys.
+- A box selection moves with the arrow keys when that selection has the focus.
+- Closing the console puts the focus back on the device card.
 
 ## Still out of reach, or only partly reachable
 
