@@ -232,22 +232,22 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
           const id = step.deleted.device.value.id;
           const device = store.devices.find((item) => item.id === id);
           if (device) {
-            step.deleted = {
+            Object.assign(step.deleted, {
               device: { value: device, index: store.devices.findIndex((item) => item.id === id) },
               cables: store.cables.filter((cable) => cable.sourceDeviceId === id || cable.targetDeviceId === id),
               before: store.devices,
               survivors: store.devices.filter((item) => item.id !== id).map((item) => item.id),
-            };
+            });
           }
           store.removeDevice(id);
         } else {
-          step.deleted = {
+          Object.assign(step.deleted, {
             cables: step.deleted.cables
               .map((cable) => store.cables.find((item) => item.id === cable.id))
               .filter((cable): cable is NonNullable<typeof cable> => cable !== undefined),
             before: store.devices,
             survivors: store.devices.map((device) => device.id),
-          };
+          });
           step.deleted.cables.forEach((cable) => store.removeCable(cable.id));
         }
         return true;
