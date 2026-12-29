@@ -61,7 +61,7 @@ npm run dev
 
 Open the address it prints (by default `http://localhost:5173`), then open
 **Tools > Guided labs**, or **Labs** in the top bar, and start **Two PCs and a switch**,
-the first lab of the list. The panel shows each task with its checks. The console commands that solve it are listed in
+the first lab of the list. The panel shows each task with its checks. On a phone the open lab sits in a sheet at the bottom and folds to the next step, so the network stays in sight. The console commands that solve it are listed in
 `src/tests/features/guided-labs/fixtures.ts` (the `SOLUTIONS` table), so you can
 compare your own answer with them after you have tried.
 

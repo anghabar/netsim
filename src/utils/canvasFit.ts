@@ -1,3 +1,4 @@
+import { isBottomSheet, panelBottom } from './labSheet';
 /** Below this width the minimap would cover too much of the topology. */
 export const MINIMAP_MIN_CANVAS_WIDTH = 640;
 /** The zoom of the close view of a phone, where the cards and the 44 px terminal buttons are usable. */
@@ -42,6 +43,8 @@ export function panelInsets(canvas: Box, panels: readonly Box[]): Insets {
     const from = Math.max(panel.x, canvas.x);
     const to = Math.min(panel.x + panel.width, canvas.x + canvas.width);
     if (to <= from || panel.height <= 0) continue;
+    // A lab sheet on a phone lies on the bottom: the map stays in the half above it.
+    if (isBottomSheet(canvas, panel)) continue;
     if (panel.x + panel.width / 2 < middle) insets.left = Math.max(insets.left, to - canvas.x);
     else insets.right = Math.max(insets.right, canvas.x + canvas.width - from);
   }
@@ -88,3 +91,5 @@ export function viewportInArea(
     zoom,
   };
 }
+
+export { panelBottom };
