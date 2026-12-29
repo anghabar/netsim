@@ -5,6 +5,9 @@ import { LabSheetBar } from '../features/guided-labs/LabSheetBar';
 import { panelInsets, viewportInArea } from '../utils/canvasFit';
 import { clearView } from '../utils/mapFit';
 import {
+  controlsAboveSheet,
+  controlsLift,
+  keepLandscapeLabZoom,
   isBottomSheet,
   labSheetOnPhone,
   labSheetOpenPx,
@@ -23,10 +26,11 @@ const bar = (folded: boolean) =>
 
 describe('an open lab on a phone', () => {
   it('is a sheet on a 390 px screen and stays a side panel on a desktop', () => {
-    expect(labSheetOnPhone(390, true)).toBe(true);
-    expect(labSheetOnPhone(390, false)).toBe(false);
-    expect(labSheetOnPhone(1440, true)).toBe(false);
-    expect(labSheetOnPhone(768, true)).toBe(false);
+    expect(labSheetOnPhone(390, true, 844)).toBe(true);
+    expect(labSheetOnPhone(360, true, 640)).toBe(true);
+    expect(labSheetOnPhone(390, false, 844)).toBe(false);
+    expect(labSheetOnPhone(1440, true, 900)).toBe(false);
+    expect(labSheetOnPhone(768, true, 1024)).toBe(false);
   });
 
   it('covers the bottom of the canvas, not a side', () => {
@@ -46,7 +50,7 @@ describe('an open lab on a phone', () => {
   });
 
   it('stays a side panel from 768 px', () => {
-    expect(labSheetOnPhone(768, true)).toBe(false);
+    expect(labSheetOnPhone(768, true, 1024)).toBe(false);
     const canvas = { x: 0, y: 0, width: 768, height: 900 };
     const labPanel = { x: 388, y: 80, width: 380, height: 820 };
     expect(isBottomSheet(canvas, labPanel)).toBe(false);
@@ -98,17 +102,42 @@ describe('an open lab on a phone', () => {
     expect(folded).toContain('aria-expanded="false"');
   });
 
-  it('caps the open sheet on a phone held sideways with the dock open', () => {
+  it('keeps the side panel on a phone held sideways', () => {
+    expect(labSheetOnPhone(667, true, 375)).toBe(false);
+    expect(labSheetOnPhone(740, true, 360)).toBe(false);
+  });
+
+  it('fits the first lab on a 667 by 375 screen at 0.35 or better', () => {
+    // Switch at 100,100 and two PCs at 588,382 and 838,382, with the usual card sizes.
+    const bounds = { x: 100, y: 100, width: 888, height: 466 };
+    const fitted = viewportInArea(bounds, 667, 270, { left: 64, right: 220 }, false)!;
+    const view = keepLandscapeLabZoom(fitted, bounds);
+    expect(view.zoom).toBeGreaterThanOrEqual(0.35);
+  });
+
+  it('caps the open sheet on a short upright screen with the dock open', () => {
     const dockOpen = 200;
     for (const view of [
-      { w: 667, h: 375 },
-      { w: 740, h: 360 },
+      { w: 390, h: 640 },
+      { w: 360, h: 640 },
     ]) {
-      expect(labSheetOnPhone(view.w, true)).toBe(true);
+      expect(labSheetOnPhone(view.w, true, view.h)).toBe(true);
       const height = labSheetOpenPx(view.h, dockOpen);
       expect(height).toBeLessThan(view.h * 0.5);
       expect(height).toBeGreaterThanOrEqual(44);
       expect(height + dockOpen + 80).toBeLessThanOrEqual(view.h);
     }
+  });
+
+  it('keeps the zoom controls above the folded lab bar', () => {
+    const canvas = { x: 0, y: 80, width: 390, height: 700 };
+    const bar = { x: 0, y: 736, width: 390, height: 44 };
+    expect(isBottomSheet(canvas, bar)).toBe(true);
+    const lift = controlsLift(panelBottom(canvas, [bar]));
+    expect(lift).toBe(44);
+    const controls = { x: 15, y: canvas.y + canvas.height - 15 - 180 - lift, width: 44, height: 180 };
+    expect(controlsAboveSheet(controls, bar)).toBe(true);
+    const covered = { ...controls, y: controls.y + lift };
+    expect(controlsAboveSheet(covered, bar)).toBe(false);
   });
 });

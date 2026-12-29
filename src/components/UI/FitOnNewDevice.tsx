@@ -8,6 +8,7 @@ import { nodeBounds } from '../../utils/nodeBounds';
 import { useInspectorBox } from '../../utils/inspectorBox';
 import { FIT_REQUEST, MAP_DRAG_END, mapDragging, mapMoved, resetMapMoved } from '../../utils/mapView';
 import { topologyGrew } from '../../utils/topology/replaced';
+import { keepLandscapeLabZoom } from '../../utils/labSheet';
 import { useLabSheet } from '../../utils/labSheetStore';
 
 /** Panels carry this attribute while they lie over the map. */
@@ -51,7 +52,9 @@ export function FitOnNewDevice({ ids }: { ids: string }) {
       return { x: box.x - canvas.x, y: box.y - canvas.y, width: box.width, height: box.height };
     });
     const cards = nodes.map((node) => ({ ...node.position, width: node.width ?? 0, height: node.height ?? 0 }));
-    const viewport = clearView(bounds, width, height, insets, floats, cards, bottom);
+    const fitted = clearView(bounds, width, height, insets, floats, cards, bottom);
+    const landscapeLab = width < 768 && height < 480 && insets.right > 0;
+    const viewport = fitted && landscapeLab ? keepLandscapeLabZoom(fitted, bounds) : fitted;
     if (viewport) setViewport(viewport);
   }, [getNodes, setViewport, store]);
 

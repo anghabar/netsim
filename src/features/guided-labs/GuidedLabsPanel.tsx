@@ -93,7 +93,7 @@ export default function GuidedLabsPanel({ onClose }: FeaturePanelProps) {
       window.addEventListener('resize', onStoreChange);
       return () => window.removeEventListener('resize', onStoreChange);
     },
-    () => typeof window !== 'undefined' && labSheetOnPhone(window.innerWidth, lab !== null),
+    () => typeof window !== 'undefined' && labSheetOnPhone(window.innerWidth, lab !== null, window.innerHeight),
     () => false,
   );
   const sheetLine = useMemo(() => {

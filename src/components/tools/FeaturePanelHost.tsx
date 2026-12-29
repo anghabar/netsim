@@ -20,15 +20,19 @@ export function FeaturePanelHost() {
   const folded = useLabSheet((state) => state.folded);
   const setFolded = useLabSheet((state) => state.setFolded);
   const line = useLabSheet((state) => state.line);
-  const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 1024 : window.innerWidth));
+  const [size, setSize] = useState(() => ({
+    width: typeof window === 'undefined' ? 1024 : window.innerWidth,
+    height: typeof window === 'undefined' ? 768 : window.innerHeight,
+  }));
 
   useEffect(() => {
-    const onResize = () => setWidth(window.innerWidth);
+    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const sheet = feature?.id === 'guided-labs' && labSheetOnPhone(width, labOpen);
+  const sheet = feature?.id === 'guided-labs' && labSheetOnPhone(size.width, labOpen, size.height);
+  const shortSide = !sheet && size.width < 768 && size.height < 480;
 
   useEffect(() => {
     if (!sheet) setFolded(false);
@@ -51,15 +55,20 @@ export function FeaturePanelHost() {
   useEffect(() => {
     const panel = frame.current;
     if (!shown || !panel) return;
-    const measure = () => useToolPanelBox.setState({ width: panel.offsetWidth });
+    const measure = () => {
+      useToolPanelBox.setState({ width: panel.offsetWidth });
+      const lift = sheet ? panel.offsetHeight : 0;
+      document.documentElement.style.setProperty('--lab-sheet-h', `${lift}px`);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(panel);
     return () => {
       observer.disconnect();
       useToolPanelBox.setState({ width: 0 });
+      document.documentElement.style.setProperty('--lab-sheet-h', '0px');
     };
-  }, [shown, activeToolPanel]);
+  }, [shown, activeToolPanel, sheet, folded]);
 
   if (!feature) return null;
   const Panel = feature.Panel;
@@ -86,7 +95,7 @@ export function FeaturePanelHost() {
       className={
         sheet
           ? 'fixed left-0 right-0 z-[5000] flex w-full flex-col border-t border-line bg-panel text-fg'
-          : `fixed top-20 -mt-4 z-[5000] w-full max-w-md flex flex-col bg-panel text-fg border-line md:max-w-[380px] ${side} border-t`
+          : `fixed top-20 -mt-4 z-[5000] w-full flex flex-col bg-panel text-fg border-line ${shortSide ? 'max-w-[220px]' : 'max-w-md md:max-w-[380px]'} ${side} border-t`
       }
     >
       {sheet ? (
