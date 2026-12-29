@@ -62,15 +62,18 @@ export class DisplayStpCommand extends Command {
       return this.createOutput(output, device);
     }
 
-    output.push(`${'Port'.padEnd(22)}${'Role'.padEnd(5)}${'State'.padEnd(11)}${'Flags'.padEnd(7)}Counters`);
+    // Longer names (XGigabitEthernet0/0/10) and flags (PortFast) widen their column for every row.
+    const nameWidth = Math.max(21, ...ports.map((p) => huaweiPortName(p.name).length));
+    const flagsWidth = Math.max(6, ...ports.map((p) => formatStpFlags(p).length));
+    output.push(`${'Port'.padEnd(nameWidth)} ${'Role'.padEnd(5)}${'State'.padEnd(11)}${'Flags'.padEnd(flagsWidth)} Counters`);
     ports.forEach((p) => {
       const seen = stpPortView(view, device, p);
       const shown = {
         role: seen.role === '-' ? '-' : huaweiRole(seen.role),
         state: seen.state === '-' || seen.state === 'down' ? seen.state : huaweiState(seen.state),
       };
-      const line = stpTableLine(huaweiPortName(p.name), shown);
-      const flags = formatStpFlags(p).padEnd(6);
+      const line = stpTableLine(huaweiPortName(p.name), shown, nameWidth);
+      const flags = formatStpFlags(p).padEnd(flagsWidth);
       const counters = formatStpCounters(p);
       output.push(`${line} ${flags} ${counters}`);
     });

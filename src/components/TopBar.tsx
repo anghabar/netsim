@@ -85,7 +85,7 @@ export function TopBar({ onOpenKeys }: TopBarProps) {
       <span className="title flex items-center gap-2 text-[22px]">
         <Logo />
         {/* A lab title needs the room of the word on a narrow screen; the mark stays. */}
-        <span className={cn('hidden font-display text-[24px]', title === null ? 'sm:inline' : 'lg:inline')}>NetSim</span>
+        <span className={cn('font-display text-[24px]', title === null ? 'hidden sm:inline' : 'sr-only lg:not-sr-only')}>NetSim</span>
       </span>
       <h1 title={title ?? undefined} className={cn('title min-w-0 text-base leading-tight lg:text-lg', title === null ? 'sr-only' : 'hidden md:block')}>
         <span className="line-clamp-2">{title ?? 'NetSim network simulator'}</span>

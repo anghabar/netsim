@@ -14,13 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Arrow keys move between devices on the map when the focused card is not selected, and move a selected card. Enter opens the console of the focused device, and Escape closes the exam result.
 - Arrow keys move a box selection. Closing the console puts the focus back on the device card.
 - `undo vrrp vrid <id>` removes a VRRP group on a VLANIF interface, and `undo vrrp vrid <id> virtual-ip <ip>` removes its virtual address, which removes the group too.
-- Undo and redo cover map changes: adding, removing and moving a device, and adding or removing a cable. Console configuration is not undone. Ctrl+Z and Ctrl+Y (Cmd on a Mac) do nothing from a text field, a list, the console or an open dialog.
+- Undo and redo cover map changes: adding, removing and moving a device, and adding or removing a cable. Console configuration is not undone. Ctrl+Z and Ctrl+Y (Cmd on a Mac) do nothing from a text field, a list, the console or an open modal dialog.
 - A drag of one or more devices is one undo step. Undo on a deletion notice puts back that device or cable.
 - A box selection drag and a held arrow key are one undo step. A deletion notice can still put back a device after another deletion, and a step that cannot apply does not block the ones under it.
 - A cable never comes back onto a port that is in use. A step that no longer fits the map is dropped, and a device that is put back keeps only the cables whose ports are free.
 - Undo on a deletion notice brings back the newest configuration of the device or cable, also after a redo.
 - The map marks the port that spanning tree blocks, from the same view as display stp: a barred circle on the cable and a tag with the port name and the word blocked, readable at any zoom and on a phone. The Inspector shows the role and state of a port.
-- `display stp vlan <id>` shows the ports that carry a VLAN, and the columns of `display stp` stay in place from port 10.
+- `display stp vlan <id>` shows the ports that carry a VLAN, and the columns of `display stp` stay in place with long port names and flags.
 
 ### Fixed
 

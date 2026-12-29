@@ -95,6 +95,25 @@ describe('spanning tree roles on the console', () => {
     expect(await blockingPorts(built, ['SW1', 'SW2', 'SW3'], 'display stp')).toEqual(['SW3:GE0/0/2']);
   });
 
+  it('keeps the columns in place with long port names and with PortFast', async () => {
+    const built = await enableTriangle();
+    const sw3 = device(built, 'SW3');
+    sw3.ports.forEach((port, index) => {
+      port.name = `XGE0/0/${index + 1}`;
+    });
+    sw3.ports[1].config.portFast = true;
+    const shown = await typeCommands(built, 'SW3', ['display stp']);
+    const head = shown.find((line) => line.startsWith('Port'));
+    const rows = shown.filter((line) => line.startsWith('XGigabitEthernet'));
+    if (!head) throw new Error('missing header');
+    expect(rows.some((row) => row.startsWith('XGigabitEthernet0/0/10 '))).toBe(true);
+    expect(rows.some((row) => row.includes('PortFast'))).toBe(true);
+    for (const title of ['Role', 'State', 'Flags', 'Counters']) {
+      const at = head.indexOf(title);
+      rows.forEach((row) => expect(row.slice(at - 1, at + 1), `${title}: ${row}`).toMatch(/^ \S$/));
+    }
+  });
+
   it('moves the blocked port when another switch becomes the root', async () => {
     const built = await enableTriangle();
     await typeCommands(built, 'SW1', ['system-view', 'stp root primary', 'return']);
