@@ -23,7 +23,7 @@ export function stpPortView(view: NetworkView, device: NetworkDevice, port: Netw
   if (device.stpEnabled !== true) return { role: '-', state: '-' };
   if (!view.linkUp(port)) return { role: '-', state: 'down' };
   const elected = view.stpPort(device, port);
-  if (elected?.blocked) return { role: 'alternate', state: 'discarding' };
+  if (elected?.blocked) return { role: elected.role === 'backup' ? 'backup' : 'alternate', state: 'discarding' };
   if (elected) return { role: elected.role, state: 'forwarding' };
   return { role: 'designated', state: 'forwarding' };
 }

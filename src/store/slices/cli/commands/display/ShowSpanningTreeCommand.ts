@@ -5,7 +5,6 @@
 import { Command, CommandContext, CommandResult } from '../base/Command.js';
 import {
   ciscoMac,
-  ciscoPortCost,
   ciscoPortName,
   ciscoTableLine,
   spanningTreeView,
@@ -48,7 +47,7 @@ export class ShowSpanningTreeCommand extends Command {
       return this.createOutput(output, device);
     }
 
-    const rootName = view.stpRoots[0];
+    const rootName = view.stpRootOf(device);
     const root = devices.find((item) => item.hostname === rootName) ?? device;
     const priority = device.stpPriority ?? 32768;
     const rootPriority = root.stpPriority ?? 32768;
@@ -60,8 +59,7 @@ export class ShowSpanningTreeCommand extends Command {
       output.push('             This bridge is the root');
     } else {
       const rootPort = device.ports.find((port) => view.stpPort(device, port)?.role === 'root');
-      const cost = rootPort ? ciscoPortCost(rootPort) : 0;
-      output.push(`             Cost        ${cost}`);
+      output.push(`             Cost        ${view.stpPathCost(device)}`);
       if (rootPort) {
         output.push(`             Port        ${ciscoPortName(rootPort.name)}`);
       }

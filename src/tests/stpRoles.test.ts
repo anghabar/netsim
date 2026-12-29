@@ -365,4 +365,220 @@ describe('spanning tree roles on the console', () => {
     await typeCommands(built, 'SW3', ['configure terminal', 'spanning-tree vlan 1 root secondary', 'end']);
     expect(device(built, 'SW3').stpPriority).toBe(28672);
   });
+
+
+  it('does not treat an Eth-Trunk that failed to form as one link', async () => {
+    const triangle = await enableTriangle(null);
+    await typeCommands(triangle, 'SW1', ['system-view', 'stp root primary', 'return']);
+    const beforeTrunk = buildNetworkView(triangle.devices, triangle.cables).blockedPorts;
+    expect(beforeTrunk).toHaveLength(1);
+    await typeCommands(triangle, 'SW3', [
+      'system-view',
+      'interface eth-trunk 1',
+      'quit',
+      'interface GE0/0/1',
+      'eth-trunk 1',
+      'quit',
+      'interface GE0/0/2',
+      'eth-trunk 1',
+      'return',
+    ]);
+    expect(buildNetworkView(triangle.devices, triangle.cables).blockedPorts).toEqual(beforeTrunk);
+    const mixed = await typeCommands(triangle, 'SW3', ['display stp brief']);
+    const blockedName = beforeTrunk[0].split(':')[1];
+    expect(lineOf(mixed, blockedName)).toMatch(/ALTE\s+DISCARDING/);
+    const roles = [lineOf(mixed, 'GE0/0/1'), lineOf(mixed, 'GE0/0/2')];
+    expect(roles.filter((line) => /\bROOT\b/.test(line))).toHaveLength(1);
+
+    const passive = buildLab(readLab('link-aggregation'));
+    for (const host of ['SW1', 'SW2']) {
+      await typeCommands(passive, host, [
+        'system-view',
+        'stp enable',
+        'interface eth-trunk 1',
+        'lacp mode passive',
+        'quit',
+        'interface GE0/0/1',
+        'eth-trunk 1',
+        'quit',
+        'interface GE0/0/2',
+        'eth-trunk 1',
+        'return',
+      ]);
+    }
+    await typeCommands(passive, 'SW1', ['system-view', 'stp root primary', 'return']);
+    expect(buildNetworkView(passive.devices, passive.cables).blockedPorts).toEqual(['SW2:GE0/0/2']);
+
+    const oneSide = buildLab(readLab('link-aggregation'));
+    await typeCommands(oneSide, 'SW1', ['system-view', 'stp enable', 'stp root primary', 'return']);
+    await typeCommands(oneSide, 'SW2', [
+      'system-view',
+      'stp enable',
+      'interface eth-trunk 1',
+      'lacp mode active',
+      'quit',
+      'interface GE0/0/1',
+      'eth-trunk 1',
+      'quit',
+      'interface GE0/0/2',
+      'eth-trunk 1',
+      'return',
+    ]);
+    expect(buildNetworkView(oneSide.devices, oneSide.cables).blockedPorts).toEqual(['SW2:GE0/0/2']);
+  });
+
+  it('blocks the same port when a bundle sits beside a single link, in any cable order', async () => {
+    const setup = async (): Promise<Built> => {
+      const built = customLab(
+        [
+          { name: 'SW1', model: 'Huawei-S5700-28TP' },
+          { name: 'SW2', model: 'Huawei-S5700-28TP' },
+        ],
+        [
+          { from: 'SW1:GE0/0/1', to: 'SW2:GE0/0/1' },
+          { from: 'SW1:GE0/0/2', to: 'SW2:GE0/0/2' },
+          { from: 'SW1:GE0/0/3', to: 'SW2:GE0/0/3' },
+        ],
+      );
+      for (const host of ['SW1', 'SW2']) {
+        await typeCommands(built, host, [
+          'system-view',
+          'stp enable',
+          'interface eth-trunk 1',
+          'lacp mode active',
+          'quit',
+          'interface GE0/0/1',
+          'eth-trunk 1',
+          'quit',
+          'interface GE0/0/3',
+          'eth-trunk 1',
+          'return',
+        ]);
+      }
+      await typeCommands(built, 'SW1', ['system-view', 'stp root primary', 'return']);
+      return built;
+    };
+
+    const drawn = await setup();
+    expect(buildNetworkView(drawn.devices, drawn.cables).blockedPorts).toEqual(['SW2:GE0/0/2']);
+    drawn.cables = [...drawn.cables].reverse();
+    expect(buildNetworkView(drawn.devices, drawn.cables).blockedPorts).toEqual(['SW2:GE0/0/2']);
+  });
+
+  it('shows each switch the root of its own spanning tree', async () => {
+    const built = customLab(
+      [
+        { name: 'SW1', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW2', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW3', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW4', model: 'Cisco-Catalyst-2960L' },
+      ],
+      [
+        { from: 'SW1:GE0/0/1', to: 'SW2:GE0/0/1' },
+        { from: 'SW3:GE0/0/1', to: 'SW4:GE0/0/1' },
+      ],
+    );
+    for (const host of ['SW1', 'SW2', 'SW3', 'SW4']) {
+      await typeCommands(built, host, ['configure terminal', 'stp enable', 'end']);
+    }
+    await typeCommands(built, 'SW1', ['configure terminal', 'spanning-tree vlan 1 root primary', 'end']);
+    await typeCommands(built, 'SW3', ['configure terminal', 'spanning-tree vlan 1 root primary', 'end']);
+
+    const ciscoMac = (mac: string | undefined): string => {
+      const hex = (mac ?? '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+      return `${hex.slice(0, 4)}.${hex.slice(4, 8)}.${hex.slice(8, 12)}`;
+    };
+    const sw3 = (await typeCommands(built, 'SW3', ['show spanning-tree'])).join('\n');
+    expect(sw3).toContain('This bridge is the root');
+    expect(sw3).toContain(ciscoMac(device(built, 'SW3').macAddress));
+    expect(sw3).not.toContain(ciscoMac(device(built, 'SW1').macAddress));
+    expect(sw3).not.toMatch(/Cost\s+0/);
+
+    const sw4 = (await typeCommands(built, 'SW4', ['show spanning-tree'])).join('\n');
+    expect(sw4).not.toContain('This bridge is the root');
+    expect(sw4).toContain('Cost');
+  });
+
+  it('prints the path cost to the root, not only the root port cost', async () => {
+    const built = customLab(
+      [
+        { name: 'SW1', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW2', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW3', model: 'Cisco-Catalyst-2960L' },
+      ],
+      [
+        { from: 'SW1:GE0/0/1', to: 'SW2:GE0/0/1' },
+        { from: 'SW2:GE0/0/2', to: 'SW3:GE0/0/1' },
+      ],
+    );
+    for (const host of ['SW1', 'SW2', 'SW3']) {
+      await typeCommands(built, host, ['configure terminal', 'stp enable', 'end']);
+    }
+    await typeCommands(built, 'SW1', ['configure terminal', 'spanning-tree vlan 1 root primary', 'end']);
+    const sw2 = (await typeCommands(built, 'SW2', ['show spanning-tree'])).join('\n');
+    const sw3 = (await typeCommands(built, 'SW3', ['show spanning-tree'])).join('\n');
+    expect(sw2).toMatch(/Cost\s+4/);
+    expect(sw3).toMatch(/Cost\s+8/);
+  });
+
+  it('turns spanning tree on when a Cisco switch sets the priority', async () => {
+    const built = customLab(
+      [
+        { name: 'SW1', model: 'Cisco-Catalyst-2960L' },
+        { name: 'SW2', model: 'Cisco-Catalyst-2960L' },
+      ],
+      [{ from: 'SW1:GE0/0/1', to: 'SW2:GE0/0/1' }],
+    );
+    const set = await typeCommands(built, 'SW1', ['configure terminal', 'spanning-tree vlan 1 priority 4096', 'end']);
+    expect(set.join('\n')).toContain('priority set to 4096');
+    expect(device(built, 'SW1').stpEnabled).toBe(true);
+    const shown = (await typeCommands(built, 'SW1', ['show spanning-tree'])).join('\n');
+    expect(shown).not.toContain('disabled');
+    expect(shown).toContain('VLAN0001');
+
+    await typeCommands(built, 'SW2', ['configure terminal', 'spanning-tree vlan 1 priority 4096', 'end']);
+    const claimed = await typeCommands(built, 'SW1', ['configure terminal', 'spanning-tree vlan 1 root primary', 'end']);
+    expect(claimed.join('\n')).toContain('priority set to 24576');
+    expect(claimed.join('\n')).toContain('Info: Spanning tree priority set to 24576.');
+    expect(buildNetworkView(built.devices, built.cables).stpRoots).toEqual(['SW2']);
+  });
+
+  it('saves the Cisco spanning tree priority in the form the console accepts', async () => {
+    const built = customLab([{ name: 'SW1', model: 'Cisco-Catalyst-2960L' }], []);
+    await typeCommands(built, 'SW1', ['configure terminal', 'spanning-tree vlan 1 priority 4096', 'end']);
+    const afterPriority = (await typeCommands(built, 'SW1', ['show running-config'])).join('\n');
+    expect(afterPriority).toContain('spanning-tree vlan 1 priority 4096');
+    expect(afterPriority).not.toContain('stp root secondary');
+
+    await typeCommands(built, 'SW1', ['configure terminal', 'spanning-tree vlan 1 root primary', 'end']);
+    const afterRoot = (await typeCommands(built, 'SW1', ['show running-config'])).join('\n');
+    expect(afterRoot).toContain('spanning-tree vlan 1 priority 24576');
+  });
+
+  it('marks the higher port of a cable from a switch to itself as backup', async () => {
+    const built = customLab(
+      [{ name: 'SW1', model: 'Huawei-S5700-28TP' }],
+      [{ from: 'SW1:GE0/0/2', to: 'SW1:GE0/0/10' }],
+    );
+    await typeCommands(built, 'SW1', ['system-view', 'stp enable', 'return']);
+    const brief = await typeCommands(built, 'SW1', ['display stp brief']);
+    expect(lineOf(brief, 'GE0/0/2')).toMatch(/DESI\s+FORWARDING/);
+    expect(lineOf(brief, 'GE0/0/10')).toMatch(/BACK\s+DISCARDING/);
+    expect(buildNetworkView(built.devices, built.cables).blockedPorts).toEqual(['SW1:GE0/0/10']);
+  });
+
+  it('restores the default spanning tree priority with the no and undo forms', async () => {
+    const cisco = customLab([{ name: 'SW1', model: 'Cisco-Catalyst-2960L' }], []);
+    await typeCommands(cisco, 'SW1', ['configure terminal', 'spanning-tree vlan 1 priority 4096', 'end']);
+    await typeCommands(cisco, 'SW1', ['configure terminal', 'no spanning-tree vlan 1 priority', 'end']);
+    expect(device(cisco, 'SW1').stpPriority).toBe(32768);
+
+    const huawei = customLab([{ name: 'SW1', model: 'Huawei-S5700-28TP' }], []);
+    await typeCommands(huawei, 'SW1', ['system-view', 'stp priority 4096', 'return']);
+    expect(device(huawei, 'SW1').stpPriority).toBe(4096);
+    expect(device(huawei, 'SW1').stpEnabled).toBe(true);
+    await typeCommands(huawei, 'SW1', ['system-view', 'undo stp priority', 'undo stp enable', 'return']);
+    expect(device(huawei, 'SW1').stpPriority).toBe(32768);
+    expect(device(huawei, 'SW1').stpEnabled).toBe(false);
+  });
 });
