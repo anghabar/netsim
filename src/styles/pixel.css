@@ -202,7 +202,7 @@
     min-width: 44px;
   }
 
-  /* Six buttons and the mark fit in 390 px. */
+  /* The mark and the bar buttons stay on one line. */
   .btn-bar {
     min-width: 44px;
     margin: 2px 0;
@@ -211,6 +211,14 @@
 
   .canvas-area [data-map-panel].glass-panel-dark {
     width: 100%;
+  }
+}
+
+/* Eight bar buttons and the mark fit in 390 px. Height stays 44 px. */
+@media (max-width: 430px) {
+  .btn-bar {
+    min-width: 40px;
+    padding: 4px 4px;
   }
 }
 

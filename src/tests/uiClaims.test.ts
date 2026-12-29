@@ -29,7 +29,7 @@ describe('interface labels', () => {
 
 describe('keyboard shortcut list', () => {
   it('lists only the Ctrl keys that the code handles', () => {
-    const handled = new Set(['Shift+S', 'A', '0', '=', '-', 'L', 'C']);
+    const handled = new Set(['Shift+S', 'A', 'Z', 'Y', '0', '=', '-', 'L', 'C']);
     const listed = hotkeyGroups.flatMap((g) => g.shortcuts).filter((s) => s.keys[0] === 'Ctrl');
     for (const shortcut of listed) {
       expect(handled.has(shortcut.keys.slice(1).join('+'))).toBe(true);

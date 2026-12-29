@@ -17,6 +17,8 @@ import { isModelLabel, parseTopology, withLink } from '../../utils/topology/topo
 import { isLabInProgress, loadTopology, saveTopology, type AutosaveError } from '../topologyAutosave';
 import type { NetworkState } from '../useNetworkStore';
 import { defaultHostname } from '../../utils/topology/defaultHostname';
+import { createMapHistory, type MapStep } from '../mapHistory';
+import { restoredNetwork, type Deleted } from '../restoreDeleted';
 
 // Placeholders kept for the CLI layer; the routing engine recomputes these.
 export const recomputeOspf = <T>(devices: T[], _cables: readonly unknown[]) => ({ devices });
@@ -41,6 +43,10 @@ export interface TopologySlice {
   addCable: (cable: NetworkCable) => void;
   removeCable: (id: string) => void;
   updateDevicePosition: (id: string, pos: { x: number; y: number }) => void;
+  /** Starts a drag: later position changes wait until the drag ends. */
+  beginMapMove: (ids: readonly string[]) => void;
+  /** Ends a drag and records one step for every device that moved. */
+  endMapMove: () => void;
   updateDevice: (id: string, updates: Partial<NetworkDevice>) => void;
   updatePortConfig: (deviceId: string, portId: string, config: Partial<PortConfig>) => void;
   onPortClick: (deviceId: string, portId: string) => { success: boolean; message?: string };
@@ -62,6 +68,18 @@ export interface TopologySlice {
    * new topology), closes consoles of devices that
    * disappear, clears selections and rebuilds link state from the cables.
    */
+  /** True when a map change can be undone. Console configuration is not undone. */
+  mapCanUndo: boolean;
+  mapCanRedo: boolean;
+  undoMap: () => boolean;
+  redoMap: () => boolean;
+  clearMapHistory: () => void;
+  withMapHistoryQuiet: <T>(run: () => T) => T;
+  noteRemovedDevice: (deleted: Deleted) => void;
+  noteRemovedCables: (deleted: Deleted) => void;
+  dropRemovedStep: (deleted: Deleted) => void;
+  adoptRestoredStep: (deleted: Deleted) => void;
+  mapRemovedDeviceIds: () => string[];
   replaceTopology: (next: {
     devices: NetworkDevice[];
     cables: NetworkCable[];
@@ -173,7 +191,100 @@ const sfpModelName = (value: unknown): string | null => {
   return name.length > 0 && name.length <= 64 ? name : null;
 };
 
-export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySlice> = (set, get) => ({
+export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySlice> = (set, get) => {
+  const history = createMapHistory(() => {
+    set({ mapCanUndo: history.canUndo(), mapCanRedo: history.canRedo() });
+  });
+  let mapDrag: Map<string, { x: number; y: number }> | null = null;
+
+  const applyStep = (step: MapStep, forward: boolean): boolean => {
+    const store = get();
+    if (step.kind === 'add-device') {
+      if (forward) {
+        if (!store.devices.some((device) => device.id === step.device.id)) {
+          const next = restoredNetwork(
+            {
+              device: { value: step.device, index: store.devices.length },
+              cables: step.cables,
+              before: [...store.devices, step.device],
+              survivors: store.devices.map((device) => device.id),
+            },
+            store.devices,
+            store.cables,
+          );
+          if (next) set(next);
+        }
+      } else {
+        const device = store.devices.find((item) => item.id === step.device.id);
+        if (device) {
+          step.device = device;
+          step.cables = store.cables.filter(
+            (cable) => cable.sourceDeviceId === device.id || cable.targetDeviceId === device.id,
+          );
+        }
+        store.removeDevice(step.device.id);
+      }
+      return true;
+    }
+    if (step.kind === 'remove-device' || step.kind === 'remove-cable') {
+      if (forward) {
+        if (step.kind === 'remove-device' && step.deleted.device) {
+          const id = step.deleted.device.value.id;
+          const device = store.devices.find((item) => item.id === id);
+          if (device) {
+            Object.assign(step.deleted, {
+              device: { value: device, index: store.devices.findIndex((item) => item.id === id) },
+              cables: store.cables.filter((cable) => cable.sourceDeviceId === id || cable.targetDeviceId === id),
+              before: store.devices,
+              survivors: store.devices.filter((item) => item.id !== id).map((item) => item.id),
+            });
+          }
+          store.removeDevice(id);
+        } else {
+          Object.assign(step.deleted, {
+            cables: step.deleted.cables
+              .map((cable) => store.cables.find((item) => item.id === cable.id))
+              .filter((cable): cable is NonNullable<typeof cable> => cable !== undefined),
+            before: store.devices,
+            survivors: store.devices.map((device) => device.id),
+          });
+          step.deleted.cables.forEach((cable) => store.removeCable(cable.id));
+        }
+        return true;
+      }
+      const next = restoredNetwork(step.deleted, store.devices, store.cables);
+      if (!next) return false;
+      set(next);
+      return true;
+    }
+    if (step.kind === 'add-cable') {
+      if (forward) {
+        if (!store.cables.some((cable) => cable.id === step.cable.id)) store.addCable(step.cable);
+      } else {
+        store.removeCable(step.cable.id);
+      }
+      return true;
+    }
+    if (step.kind === 'move') {
+      for (const move of step.moves) {
+        store.updateDevicePosition(move.id, forward ? move.to : move.from);
+      }
+    }
+    return true;
+  };
+
+  return {
+  mapCanUndo: false,
+  mapCanRedo: false,
+  undoMap: () => history.undo(applyStep),
+  redoMap: () => history.redo(applyStep),
+  clearMapHistory: () => history.clear(),
+  withMapHistoryQuiet: (run) => history.quiet(run),
+  noteRemovedDevice: (deleted) => history.noteRemovedDevice(deleted),
+  noteRemovedCables: (deleted) => history.noteRemovedCables(deleted),
+  dropRemovedStep: (deleted) => history.dropRemoved(deleted),
+  adoptRestoredStep: (deleted) => history.adoptRestored(deleted),
+  mapRemovedDeviceIds: () => history.removedDeviceIds(),
   devices: [],
   cables: [],
   pendingSfpModule: null,
@@ -189,16 +300,22 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
     const saved = loadTopology(get().runtime.storage, onError);
     if (!saved.ok) return;
     set({ devices: saved.value.devices, cables: saved.value.cables });
+    history.clear();
   },
 
   addDevice: (model, position = { x: 100, y: 100 }) => {
     const made = deviceFactory(model, position, get().runtime);
     const newDev = { ...made, hostname: defaultHostname(made.model, made.type, get().devices.map((d) => d.hostname)) };
     set((state) => ({ devices: [...state.devices, newDev] }));
+    history.noteAddedDevice(newDev);
     return newDev;
   },
 
   removeDevice: (id) => {
+    const before = get().devices;
+    const index = before.findIndex((device) => device.id === id);
+    const value = index < 0 ? undefined : before[index];
+    const goneCables = get().cables.filter((cable) => cable.sourceDeviceId === id || cable.targetDeviceId === id);
     get().closeConsole(id);
     set((state) => {
       const gone = new Set(
@@ -210,9 +327,17 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
         selectedPort: state.selectedPort?.deviceId === id ? null : state.selectedPort,
       };
     });
+    if (value) {
+      history.noteRemovedDevice({
+        device: { value, index },
+        cables: goneCables,
+        before,
+        survivors: before.filter((device) => device.id !== id).map((device) => device.id),
+      });
+    }
   },
 
-  addCable: (cable) =>
+  addCable: (cable) => {
     set((state) => ({
       cables: [...state.cables, cable],
       devices: state.devices.map((d) => {
@@ -227,21 +352,57 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
           }),
         };
       }),
-    })),
+    }));
+    history.noteAddedCable(cable);
+  },
 
-  removeCable: (id) =>
+  removeCable: (id) => {
+    const before = get().devices;
+    const cable = get().cables.find((item) => item.id === id);
     set((state) => {
       const gone = new Set([id]);
       return {
         cables: state.cables.filter((c) => c.id !== id),
         devices: state.devices.map((d) => releasePorts(d, gone)),
       };
-    }),
+    });
+    if (cable) {
+      history.noteRemovedCables({
+        cables: [cable],
+        before,
+        survivors: before.map((device) => device.id),
+      });
+    }
+  },
 
-  updateDevicePosition: (id, pos) =>
+  beginMapMove: (ids) => {
+    const from = new Map<string, { x: number; y: number }>();
+    for (const id of ids) {
+      const pos = get().devices.find((device) => device.id === id)?.position;
+      if (pos) from.set(id, { x: pos.x, y: pos.y });
+    }
+    mapDrag = from;
+  },
+
+  endMapMove: () => {
+    const from = mapDrag;
+    mapDrag = null;
+    if (!from) return;
+    const moves = [];
+    for (const [id, start] of from) {
+      const pos = get().devices.find((device) => device.id === id)?.position;
+      if (pos) moves.push({ id, from: start, to: { x: pos.x, y: pos.y } });
+    }
+    history.noteMoved(moves);
+  },
+
+  updateDevicePosition: (id, pos) => {
+    const from = get().devices.find((device) => device.id === id)?.position;
     set((state) => ({
       devices: state.devices.map((d) => (d.id === id ? { ...d, position: pos } : d)),
-    })),
+    }));
+    if (from && mapDrag === null) history.noteMoved([{ id, from, to: pos }]);
+  },
 
   updateDevice: (id, updates) =>
     set((state) => ({
@@ -328,7 +489,7 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
     }
   },
 
-  replaceTopology: (next) => {
+  replaceTopology: (next) => history.quiet(() => {
     if (isLabInProgress(get().currentLabSession)) return err('lab-in-progress');
     const closing = get().currentLabSession !== null;
     const parsed = parseTopology(next);
@@ -369,6 +530,8 @@ export const createTopologySlice: StateCreator<NetworkState, [], [], TopologySli
       const saved = saveTopology(runtime.storage, current, linked);
       if (!saved.ok) get().reportSaveError(saved.error);
     }
+    history.clear();
     return ok(undefined);
-  },
-});
+  }),
+  };
+};

@@ -180,6 +180,19 @@ export default function SimulatorCanvas({
                     nodeTypes={nodeTypes}
                     edgeTypes={edgeTypes}
                     onNodesChange={onNodesChange}
+                    onNodeDragStart={(_event, node, dragged) => {
+                        const ids = (dragged.length > 0 ? dragged : [node]).map((item) => item.id);
+                        useNetworkStore.getState().beginMapMove(ids);
+                    }}
+                    onNodeDragStop={() => {
+                        useNetworkStore.getState().endMapMove();
+                    }}
+                    onSelectionDragStart={(_event, dragged) => {
+                        useNetworkStore.getState().beginMapMove(dragged.map((item) => item.id));
+                    }}
+                    onSelectionDragStop={() => {
+                        useNetworkStore.getState().endMapMove();
+                    }}
                     // A click on the map starts a gesture too: only one that changed the view counts.
                     onMoveStart={(_event, view) => { gestureStart.current = view; setMapDragging(true); }}
                     onMoveEnd={(event, view) => {

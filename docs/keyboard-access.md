@@ -12,6 +12,8 @@ This note lists what a keyboard can and cannot do in the simulator, after the sm
 - A selected device card moves with the arrow keys.
 - A box selection moves with the arrow keys when that selection has the focus.
 - Closing the console puts the focus back on the device card.
+- Ctrl+Z undoes the last map change and Ctrl+Y redoes it. Cmd does the same on a Mac. Neither key acts while a field is being typed in. Console configuration is not undone.
+- Dragging a device, a box selection, or moving the selection with the arrow keys is one undo step.
 
 ## Still out of reach, or only partly reachable
 
