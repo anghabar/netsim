@@ -4,6 +4,7 @@ export interface PortOptions {
   enabled?: boolean;
   mode?: PortMode;
   vlan?: number;
+  nativeVlan?: number;
   ip?: string;
   prefix?: number;
 }
@@ -18,6 +19,7 @@ export function port(id: string, name: string, options: PortOptions = {}): Netwo
       enabled: options.enabled ?? true,
       mode: options.mode ?? 'access',
       vlan: options.vlan ?? 1,
+      nativeVlan: options.nativeVlan,
       ipAddress: options.ip,
       subnetMask: options.prefix,
     },

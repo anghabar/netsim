@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The licence of each font ships beside its files.
 - The inspector shows the MAC address of a device.
 - A command reference in `docs/command-reference.md`, generated from the command registry.
+- Native VLAN on a trunk: `port trunk pvid vlan` and `switchport trunk native vlan`. Untagged frames enter the native VLAN, and a mismatch is visible in ping and in `display port vlan` or `show interfaces trunk`. The guided lab "Troubleshooting: native VLAN mismatch on a trunk" starts with that mismatch.
 
 ### Changed
 
@@ -51,6 +52,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The switches of the inspector have names for screen readers.
 - Devices and cables show the keyboard focus, and Escape closes the tools menu, the panels, the inspector and the console, one per press.
 - The rack view says when part of the rack is off to the right.
+- The diagnostics report and the inspector use the native VLAN of a trunk. A hybrid port still takes its PVID from `port default vlan`, including maps saved before the native VLAN had its own field. A saved trunk that stored its native VLAN in the access VLAN field now uses native VLAN 1.
+- DHCP relay between VLANs: `dhcp select relay` with `dhcp relay server-ip`, and `ip helper-address`. A PC gets an address from a server in another VLAN only when the gateway relays and the server can send the reply back. The guided lab "DHCP relay between VLANs" asks for that setup.
+- DHCP relay does not lease a VRRP virtual address, and a request that crosses a trunk follows the native VLAN of each end.
 
 ## [1.2.1] - 2026-12-25
 

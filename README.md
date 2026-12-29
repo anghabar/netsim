@@ -15,7 +15,7 @@ version may not be the same as this repository's `main` branch; run it locally
 
 ## What you can practice today
 
-There are 33 guided labs in [`public/labs/`](public/labs/): 25 use Huawei VRP
+There are 35 guided labs in [`public/labs/`](public/labs/): 27 use Huawei VRP
 style commands and 8 use Cisco IOS style commands. A guided lab checks the state
 of the simulated network, not the commands you typed, so any correct way of
 reaching the goal passes. Press Check to see which requirements are met; the lab
@@ -27,16 +27,15 @@ you are working on survives a page reload.
 | VLANs and trunks | VLANs on two switches over one trunk; routing between VLANs on a layer 3 switch; router on a stick with tagged subinterfaces. |
 | Spanning tree and ports | Root bridge and blocked port; protecting the ports that face users; link aggregation with LACP. |
 | Routing | Static and default routes; a backup static route; OSPF with one area and with two areas; a shared gateway that stays up when one switch fails. |
-| Addresses and services | DHCP; NAT with port translation; IPv6 static routes. |
+| Addresses and services | DHCP; DHCP relay between VLANs; NAT with port translation; IPv6 static routes. |
 | Access lists | Block one host; allow only web traffic; an extended list on a router port. |
-| Troubleshooting | A broken network; a port in the wrong VLAN; a missing return route; a wrong subnet mask; a VLAN missing on a trunk; a wrong gateway; two devices with the same address. |
+| Troubleshooting | A broken network; a port in the wrong VLAN; a missing return route; a wrong subnet mask; a VLAN missing on a trunk; a wrong gateway; two devices with the same address; a native VLAN mismatch on a trunk. |
 
 The guided-lab panel also lists 7 scenario labs (more OSPF, static routing
 between areas, Eth-Trunk load balancing, route redistribution and RIPv2). They
 are not guided labs: the checker described here does not check them.
 
-Not there today: BGP route exchange, QoS, DHCP relay,
-OSPF for IPv6 and native VLAN configuration.
+Not there today: BGP route exchange, QoS and OSPF for IPv6.
 
 The console also has a `diagnose` command for the topology, and the app has
 flashcards, a practice quiz, workspace snapshots and quick starter topologies.

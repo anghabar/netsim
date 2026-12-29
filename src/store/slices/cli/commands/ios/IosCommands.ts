@@ -13,6 +13,7 @@
  *   access-list <100-199> permit|deny ...  extended entry (protocol, source, destination, eq)
  *   ip access-group <100-199> in|out       (interface view, physical ports)
  *   switchport trunk allowed vlan [add|remove] <list>
+ *   switchport trunk native vlan <id>
  *   show access-lists
  */
 
@@ -427,6 +428,48 @@ export class IosTrunkAllowedVlanCommand extends Command {
   }
 }
 
+/** switchport trunk native vlan <id>: untagged frames on the trunk belong to this VLAN. */
+export class IosTrunkNativeVlanCommand extends Command {
+  readonly name = 'ios trunk native vlan';
+  readonly description = 'Set the native VLAN of a trunk port';
+  readonly vendor = 'cisco';
+  readonly requiredView = ['interface-view'];
+
+  canHandle(context: CommandContext): boolean {
+    const { args } = context;
+    const offset = args[0]?.toLowerCase() === 'no' ? 1 : 0;
+    return (
+      args[offset]?.toLowerCase() === 'switchport' &&
+      args[offset + 1]?.toLowerCase() === 'trunk' &&
+      args[offset + 2]?.toLowerCase() === 'native' &&
+      args[offset + 3]?.toLowerCase() === 'vlan'
+    );
+  }
+
+  validate(context: CommandContext): { valid: boolean; error?: string } {
+    const viewCheck = super.validate(context);
+    if (!viewCheck.valid) return viewCheck;
+    if (context.args[0]?.toLowerCase() === 'no') return { valid: true };
+    const vlanId = Number.parseInt(context.args[4], 10);
+    if (Number.isNaN(vlanId) || vlanId < 1 || vlanId > 4094) {
+      return { valid: false, error: 'Error: switchport trunk native vlan <id>' };
+    }
+    return { valid: true };
+  }
+
+  execute(context: CommandContext): CommandResult {
+    const { device, args } = context;
+    const port = selectedPort(device);
+    if (!port) return this.createError('Interface not selected or not a physical port.');
+    if (port.config.mode !== 'trunk') return this.createError('Error: the port is not a trunk.');
+    const undo = args[0]?.toLowerCase() === 'no';
+    const vlanId = undo ? 1 : Number.parseInt(args[4], 10);
+    if (vlanId !== 1 && !device.vlans.includes(vlanId)) return this.createError('VLAN not found.');
+    port.config.nativeVlan = vlanId;
+    return this.createOutput([], device);
+  }
+}
+
 /** access-list <100-199> permit|deny ...: an extended entry, kept until an interface uses the list. */
 export class IosAccessListCommand extends Command {
   readonly name = 'ios access-list';
@@ -591,6 +634,7 @@ export const IOS_COMMANDS: readonly Command[] = [
   new IosVlanNameCommand(),
   new IosNoVlanCommand(),
   new IosTrunkAllowedVlanCommand(),
+  new IosTrunkNativeVlanCommand(),
   new IosAccessListCommand(),
   new IosIpAccessGroupCommand(),
   new IosShowAccessListsCommand(),

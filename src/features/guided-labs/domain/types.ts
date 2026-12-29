@@ -27,6 +27,8 @@ export interface LabPortInit {
   ip?: string;
   prefix?: number;
   vlan?: number;
+  /** Native VLAN of a trunk port at the start of the lab. */
+  nativeVlan?: number;
   /** Default gateway of the device (hosts). */
   gateway?: string;
   /** Port mode, for a starting state that already has a trunk. */
@@ -67,6 +69,7 @@ export type Criterion =
   | (CriterionBase & { type: 'vlan-exists'; device: string; vlan: number })
   | (CriterionBase & { type: 'port-access-vlan'; device: string; port: string; vlan: number })
   | (CriterionBase & { type: 'trunk-allows'; device: string; port: string; vlan: number })
+  | (CriterionBase & { type: 'native-vlan'; device: string; port: string; vlan: number })
   | (CriterionBase & { type: 'l2-reachable'; a: string; b: string; expected: boolean })
   | (CriterionBase & { type: 'stp-enabled'; device: string })
   | (CriterionBase & { type: 'stp-root'; device: string })
@@ -125,6 +128,7 @@ export const CRITERION_TYPES: readonly CriterionType[] = [
   'vlan-exists',
   'port-access-vlan',
   'trunk-allows',
+  'native-vlan',
   'l2-reachable',
   'stp-enabled',
   'stp-root',

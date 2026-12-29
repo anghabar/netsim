@@ -56,6 +56,8 @@ describe('round trip of the example networks', () => {
     if (id === 'dhcp-basics') {
       await typeCommands(after, 'PC1', ['dhclient']);
       await typeCommands(after, 'PC2', ['dhclient']);
+    } else if (id === 'dhcp-relay-between-vlans') {
+      await typeCommands(after, 'PC1', ['dhclient']);
     } else {
       expect(verdict(after)).toEqual(verdict(built));
     }

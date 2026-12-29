@@ -184,6 +184,7 @@ function isPort(value: unknown, maxLabel: number): value is NetworkPort {
     oneOf(PORT_MODES, config.mode) &&
     typeof config.enabled === 'boolean' &&
     (config.vlan === undefined || isVlanId(config.vlan)) &&
+    (config.nativeVlan === undefined || isVlanId(config.nativeVlan)) &&
     (sfp === undefined || sfp === null || isRecord(sfp))
   );
 }

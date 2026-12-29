@@ -16,6 +16,7 @@ export const LAB_FILE_IDS = [
   'static-routes',
   'backup-static-route',
   'dhcp-basics',
+  'dhcp-relay-between-vlans',
   'inter-vlan-routing',
   'edge-port-protection',
   'access-list-block-host',
@@ -42,6 +43,7 @@ export const LAB_FILE_IDS = [
   'cli-access-list',
   'router-on-a-stick',
   'vrrp-gateway',
+  'troubleshoot-native-vlan',
 ] as const;
 
 export const labFilePath = (id: string): string =>
@@ -162,6 +164,11 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
     ['PC1', ['dhclient']],
     ['PC2', ['dhclient']],
   ],
+  'dhcp-relay-between-vlans': [
+    ['SW1', ['system-view', 'interface vlanif10', 'ip address 192.0.2.1 24', 'quit', 'interface vlanif20', 'ip address 198.51.100.1 24', 'quit', 'dhcp enable', 'interface vlanif10', 'dhcp select relay', 'dhcp relay server-ip 198.51.100.2', 'return']],
+    ['R1', ['system-view', 'dhcp enable', 'ip pool CLIENTS', 'network 192.0.2.0 mask 255.255.255.0', 'gateway-list 192.0.2.1', 'quit', 'return']],
+    ['PC1', ['dhclient']],
+  ],
   'static-routes': [
     ['R1', ['system-view', 'ip route-static 203.0.113.0 24 192.0.2.2', 'return']],
     ['R2', ['system-view', 'ip route-static 198.51.100.0 255.255.255.0 192.0.2.1', 'return']],
@@ -272,6 +279,9 @@ export const SOLUTIONS: Record<string, Array<[string, string[]]>> = {
   'router-on-a-stick': [
     ['SW1', ['system-view', 'vlan batch 10 20', 'interface GE0/0/1', 'port link-type access', 'port default vlan 10', 'quit', 'interface GE0/0/2', 'port link-type access', 'port default vlan 20', 'quit', 'interface GE0/0/24', 'port link-type trunk', 'port trunk allow-pass vlan 10 20', 'quit', 'return']],
     ['R1', ['system-view', 'interface GE0/0/0.10', 'dot1q termination vid 10', 'ip address 192.0.2.1 24', 'quit', 'interface GE0/0/0.20', 'dot1q termination vid 20', 'ip address 198.51.100.1 24', 'quit', 'return']],
+  ],
+  'troubleshoot-native-vlan': [
+    ['SW2', ['system-view', 'interface GE0/0/24', 'port trunk pvid vlan 10', 'return']],
   ],
 };
 

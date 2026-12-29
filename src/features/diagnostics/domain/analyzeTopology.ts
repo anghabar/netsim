@@ -168,8 +168,8 @@ function checkLayer2(cable: CableView, a: Endpoint, b: Endpoint): Finding[] {
     ];
   }
 
-  const vlanA = a.port.vlan ?? 1;
-  const vlanB = b.port.vlan ?? 1;
+  const vlanA = modeA === 'trunk' ? (a.port.nativeVlan ?? 1) : (a.port.vlan ?? 1);
+  const vlanB = modeB === 'trunk' ? (b.port.nativeVlan ?? 1) : (b.port.vlan ?? 1);
   if (vlanA === vlanB) return [];
 
   if (modeA === 'trunk') {

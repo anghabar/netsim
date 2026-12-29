@@ -52,6 +52,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     summary: 'Turn on the DHCP server of a router and let two PCs take their addresses from a pool, with one range kept back.',
   },
   {
+    id: 'dhcp-relay-between-vlans',
+    title: 'DHCP relay between VLANs',
+    level: 'intermediate',
+    minutes: 25,
+    summary: 'A PC in one VLAN has no DHCP pool of its own. Give each VLAN a gateway, serve the client network from a router in the other VLAN, and relay the requests through the gateway.',
+  },
+  {
     id: 'static-routes',
     title: 'Static routes between two routers',
     level: 'beginner',
@@ -246,6 +253,13 @@ export const LAB_LISTINGS: readonly LabListing[] = [
     level: 'intermediate',
     minutes: 30,
     summary: 'Carry two VLANs over one trunk to a router, and give each VLAN a gateway on a tagged subinterface.',
+  },
+  {
+    id: 'troubleshoot-native-vlan',
+    title: 'Troubleshooting: native VLAN mismatch on a trunk',
+    level: 'beginner',
+    minutes: 20,
+    summary: 'Two PCs in the same VLAN cannot ping across a trunk. The two ends of the trunk use different native VLANs. Find the mismatch and set both ends to the same native VLAN.',
   },
 ];
 

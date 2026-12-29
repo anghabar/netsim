@@ -114,7 +114,7 @@ describe('lab: router on a stick', () => {
     const sw1 = built.devices.find((device) => device.hostname === 'SW1');
     const trunk = sw1?.ports.find((port) => port.name === 'GE0/0/24');
     if (!trunk) throw new Error('missing trunk');
-    trunk.config.vlan = 10;
+    trunk.config.nativeVlan = 10;
     const ping = (await typeCommands(built, 'PC1', ['ping 192.0.2.1'])).join('\n');
     expect(ping).not.toContain('Reply from 192.0.2.1:');
     expect(evaluateLab(lab, built.devices, built.cables).pass).toBe(false);

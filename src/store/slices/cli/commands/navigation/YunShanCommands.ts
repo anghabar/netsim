@@ -96,7 +96,14 @@ export class DisplayThisCommand extends Command {
                 if (port.config.description) output.push(` description ${port.config.description}`);
                 if (port.config.ipAddress) output.push(` ip address ${port.config.ipAddress} ${port.config.netmask || '24'}`);
                 if (port.config.mode) output.push(` port link-type ${port.config.mode}`);
-                if (port.config.vlan) output.push(` port default vlan ${port.config.vlan}`);
+                if (port.config.mode === 'trunk' || port.config.mode === 'hybrid') {
+                    const pvid = port.config.nativeVlan ?? (port.config.mode === 'hybrid' ? port.config.vlan : undefined) ?? 1;
+                    if (pvid !== 1) {
+                        output.push(port.config.mode === 'hybrid' ? ` port hybrid pvid vlan ${pvid}` : ` port trunk pvid vlan ${pvid}`);
+                    }
+                } else if (port.config.vlan) {
+                    output.push(` port default vlan ${port.config.vlan}`);
+                }
             }
         }
 

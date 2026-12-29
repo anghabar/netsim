@@ -35,7 +35,7 @@ import { useInspectorBox } from '../utils/inspectorBox';
 import { portState } from '../utils/portState';
 import { useLabKey } from '../features/guided-labs/useLabKey';
 import { consoleWidth } from '../utils/consoleWidth';
-import { withLineState } from '../utils/linkState';
+import { inspectorVlanPatch, nativeVlanOf, portPvidField, withLineState } from '../utils/linkState';
 
 // Room for a piece of the map beside the window when it opens by itself.
 const MAP_ROOM = 336;
@@ -203,7 +203,7 @@ export function Inspector() {
       setForm({
         description: info.port.config.description ?? '',
         mode: info.port.config.mode,
-        vlan: info.port.config.vlan?.toString() ?? '',
+        vlan: String(portPvidField(info.port)),
         allowed: info.port.config.allowedVlans?.join(',') ?? '',
         ip: info.port.config.ipAddress ?? '',
         mask: info.port.config.subnetMask?.toString() ?? '',
@@ -278,10 +278,11 @@ export function Inspector() {
 
   const handleSave = () => {
     if (!dev || !port) return;
+    const vlanValue = form.vlan ? Number(form.vlan) : undefined;
     updatePortConfig(dev.id, port.id, {
       description: form.description || undefined,
       mode: form.mode,
-      vlan: form.vlan ? Number(form.vlan) : undefined,
+      ...inspectorVlanPatch(form.mode, vlanValue),
       allowedVlans: form.allowed ? form.allowed.split(',').map(v => Number(v.trim())) : undefined,
       ipAddress: form.ip || undefined,
       subnetMask: form.mask ? Number(form.mask) : undefined,
@@ -540,7 +541,13 @@ export function Inspector() {
                   <label className="text-[13px] font-bold text-dim ml-1">Switching Mode</label>
                   <select
                     value={form.mode}
-                    onChange={e => setForm(f => ({ ...f, mode: e.target.value as PortMode }))}
+                    onChange={e => {
+                      const mode = e.target.value as PortMode;
+                      const shown = mode === 'trunk' || mode === 'hybrid'
+                        ? (port ? nativeVlanOf({ ...port, config: { ...port.config, mode } }) : 1)
+                        : (port?.config.vlan ?? 1);
+                      setForm(f => ({ ...f, mode, vlan: String(shown) }));
+                    }}
                     className="w-full bg-raised border border-line px-4 py-3 text-[14px] font-bold text-fg transition-all"
                   >
                     <option value="access">Access</option>
