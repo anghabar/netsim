@@ -4,7 +4,7 @@ import { listFeatureUi } from '../../features/featureRegistry';
 import { getActiveLab, subscribeActiveLab } from '../../features/guided-labs/domain/activeLab';
 import { LabSheetBar } from '../../features/guided-labs/LabSheetBar';
 import { useNetworkStore } from '../../store/useNetworkStore';
-import { LAB_SHEET_MAX, LAB_SHEET_OPEN, labSheetOnPhone } from '../../utils/labSheet';
+import { LAB_SHEET_MAX, LAB_SHEET_OPEN, labSheetOnPhone, zoomControlsCompact } from '../../utils/labSheet';
 import { useLabSheet } from '../../utils/labSheetStore';
 import { panelSide } from '../../utils/panelSide';
 import { useToolPanelBox } from '../../utils/toolPanelBox';
@@ -59,6 +59,9 @@ export function FeaturePanelHost() {
       useToolPanelBox.setState({ width: panel.offsetWidth });
       const lift = sheet ? panel.offsetHeight : 0;
       document.documentElement.style.setProperty('--lab-sheet-h', `${lift}px`);
+      const canvas = document.querySelector('.react-flow');
+      const free = canvas instanceof HTMLElement ? canvas.getBoundingClientRect().height - lift : 0;
+      document.documentElement.dataset.zoomCompact = sheet && zoomControlsCompact(free) ? '1' : '';
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -67,8 +70,9 @@ export function FeaturePanelHost() {
       observer.disconnect();
       useToolPanelBox.setState({ width: 0 });
       document.documentElement.style.setProperty('--lab-sheet-h', '0px');
+      document.documentElement.dataset.zoomCompact = '';
     };
-  }, [shown, activeToolPanel, sheet, folded]);
+  }, [shown, activeToolPanel, sheet, folded, size.height, size.width]);
 
   if (!feature) return null;
   const Panel = feature.Panel;

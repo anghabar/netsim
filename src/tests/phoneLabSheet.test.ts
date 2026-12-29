@@ -12,6 +12,9 @@ import {
   labSheetOnPhone,
   labSheetOpenPx,
   panelBottom,
+  zoomButtonBoxes,
+  zoomButtonsInside,
+  zoomControlsCompact,
 } from '../utils/labSheet';
 
 const bar = (folded: boolean) =>
@@ -139,5 +142,25 @@ describe('an open lab on a phone', () => {
     expect(controlsAboveSheet(controls, bar)).toBe(true);
     const covered = { ...controls, y: controls.y + lift };
     expect(controlsAboveSheet(covered, bar)).toBe(false);
+  });
+
+  it('keeps every zoom button inside the map at 360 by 640 with the sheet open', () => {
+    // Header ends at 56, the open sheet starts at 271: the free map is 215 px.
+    const free = { x: 0, y: 56, width: 360, height: 215 };
+    expect(zoomControlsCompact(free.height)).toBe(true);
+    const compact = zoomButtonBoxes(free, true);
+    expect(compact).toHaveLength(4);
+    expect(zoomButtonsInside(free, compact)).toBe(true);
+    for (const button of compact) {
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.y).toBeGreaterThanOrEqual(free.y);
+      expect(button.y + button.height).toBeLessThanOrEqual(free.y + free.height);
+    }
+  });
+
+  it('keeps the zoom buttons in one column at 390 by 844 with the sheet open', () => {
+    const free = { x: 0, y: 56, width: 390, height: 317 };
+    expect(zoomControlsCompact(free.height)).toBe(false);
+    expect(zoomButtonsInside(free, zoomButtonBoxes(free, false))).toBe(true);
   });
 });

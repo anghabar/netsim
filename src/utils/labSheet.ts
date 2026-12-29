@@ -69,6 +69,56 @@ export function controlsAboveSheet(controls: CoverBox, sheet: CoverBox): boolean
 /** How far the zoom controls must rise so they sit above a sheet of this height. */
 export const controlsLift = (sheetHeight: number): number => Math.max(0, sheetHeight);
 
+/** Phone zoom buttons stay this large. */
+export const ZOOM_BUTTON_PX = 44;
+/** Four buttons in a column, plus the margin under them. */
+export const ZOOM_COLUMN_NEED = 216;
+
+/** True when a column of zoom buttons would not fit in the free map. */
+export function zoomControlsCompact(freeMapHeight: number): boolean {
+  return freeMapHeight > 0 && freeMapHeight < ZOOM_COLUMN_NEED;
+}
+
+export interface ZoomButtonBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Places the four zoom buttons in the free map, in two columns when the strip is short. */
+export function zoomButtonBoxes(
+  free: CoverBox,
+  compact: boolean,
+  margin = 15,
+): ZoomButtonBox[] {
+  const size = ZOOM_BUTTON_PX;
+  const rows = compact ? 2 : 4;
+  const height = rows * size;
+  const left = free.x + margin;
+  const top = free.y + free.height - margin - height;
+  const boxes: ZoomButtonBox[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    const col = compact ? i % 2 : 0;
+    const row = compact ? Math.floor(i / 2) : i;
+    boxes.push({ x: left + col * size, y: top + row * size, width: size, height: size });
+  }
+  return boxes;
+}
+
+/** True when every zoom button lies inside the free map and stays at least 44 px. */
+export function zoomButtonsInside(free: CoverBox, buttons: readonly ZoomButtonBox[]): boolean {
+  return buttons.every(
+    (button) =>
+      button.width >= ZOOM_BUTTON_PX &&
+      button.height >= ZOOM_BUTTON_PX &&
+      button.x >= free.x &&
+      button.y >= free.y &&
+      button.x + button.width <= free.x + free.width &&
+      button.y + button.height <= free.y + free.height,
+  );
+}
+
 /** A phone held sideways must keep the map at this zoom or larger while a lab is open. */
 export const LANDSCAPE_LAB_ZOOM = 0.35;
 

@@ -524,7 +524,8 @@ body:has([data-inspector]) [data-whole-map] {
 }
 
 @media (max-width: 767px) {
-  .react-flow__controls-button {
+  .react-flow .react-flow__controls-button {
+    box-sizing: border-box;
     width: 44px;
     height: 44px;
   }
@@ -538,5 +539,12 @@ body:has([data-inspector]) [data-whole-map] {
 /* A phone held sideways, with the device dock open, leaves the map about 170px: four 40px buttons fit. */
 @media (max-height: 500px) {
   .react-flow__panel.react-flow__controls { margin: 1px 8px calc(1px + var(--lab-sheet-h, 0px)); }
-  .react-flow .react-flow__controls-button { box-sizing: border-box; width: 40px; height: 40px; }
+  .react-flow .react-flow__controls-button { box-sizing: border-box; width: 44px; height: 44px; }
+}
+
+/* An open sheet on a short phone leaves less room than a column of four 44 px buttons. */
+html[data-zoom-compact='1'] .react-flow__controls {
+  display: grid;
+  grid-template-columns: 44px 44px;
+  width: max-content;
 }
