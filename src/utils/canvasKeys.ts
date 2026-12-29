@@ -54,3 +54,101 @@ export function enterOpensConsole(key: string, onDeviceCard: boolean): boolean {
 export function escapeClosesExam(key: string, examOpen: boolean): boolean {
   return key === 'Escape' && examOpen;
 }
+
+interface ClosestTarget {
+  closest: (selector: string) => ClosestTarget | null;
+  classList?: { contains: (name: string) => boolean };
+  getAttribute?: (name: string) => string | null;
+  tagName?: string;
+  isContentEditable?: boolean;
+}
+
+export interface CanvasKeyTarget {
+  kind: 'card' | 'pane' | 'outside';
+  id: string | null;
+  selected: boolean;
+  onCard: boolean;
+}
+
+const asTarget = (target: EventTarget | null): ClosestTarget | null => {
+  if (!target || typeof target !== 'object') return null;
+  const node = target as unknown as ClosestTarget;
+  return typeof node.closest === 'function' ? node : null;
+};
+
+/** Where a key landed: a device card, the map pane, or somewhere else in the app. */
+export function canvasKeyTarget(target: EventTarget | null): CanvasKeyTarget {
+  const node = asTarget(target);
+  if (!node) return { kind: 'outside', id: null, selected: false, onCard: false };
+  const card = node.closest('.react-flow__node');
+  if (card) {
+    return {
+      kind: 'card',
+      id: card.getAttribute?.('data-id') ?? null,
+      selected: card.classList?.contains('selected') === true,
+      onCard: node === card,
+    };
+  }
+  if (node.closest('.react-flow__pane')) {
+    return { kind: 'pane', id: null, selected: false, onCard: false };
+  }
+  return { kind: 'outside', id: null, selected: false, onCard: false };
+}
+
+export interface CanvasKeyEvent {
+  key: string;
+  target: EventTarget | null;
+  defaultPrevented: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  repeat: boolean;
+  preventDefault: () => void;
+  stopPropagation: () => void;
+}
+
+const typing = (target: EventTarget | null): boolean => {
+  const node = asTarget(target);
+  if (!node) return false;
+  if (node.isContentEditable) return true;
+  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName ?? '');
+};
+
+/**
+ * Arrow keys move between cards only when the focus is on the map and the focused
+ * card is not selected. A selected card keeps the arrows, so React Flow can move it.
+ * A key outside the map is left alone.
+ */
+export function handleCanvasKeyDown(
+  event: CanvasKeyEvent,
+  nodes: ReadonlyArray<{ id: string; position: { x: number; y: number } }>,
+  onPickDevice: (id: string) => void,
+  onOpenConsole: (id: string) => void,
+  focusDevice: (id: string) => void,
+  modalOpen: boolean,
+): void {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  if (typing(event.target) || modalOpen) return;
+
+  const place = canvasKeyTarget(event.target);
+  if (place.kind === 'outside') return;
+
+  const devices: CanvasDevice[] = nodes.map((node) => ({ id: node.id, x: node.position.x, y: node.position.y }));
+
+  if (isArrowKey(event.key)) {
+    if (place.kind === 'card' && place.selected) return;
+    const next = nextDevice(devices, place.id, event.key);
+    if (!next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onPickDevice(next);
+    focusDevice(next);
+    return;
+  }
+
+  if (enterOpensConsole(event.key, place.onCard) && place.id) {
+    event.preventDefault();
+    onPickDevice(place.id);
+    onOpenConsole(place.id);
+  }
+}

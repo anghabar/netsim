@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enterOpensConsole, escapeClosesExam, nextDevice } from '../utils/canvasKeys';
+import { enterOpensConsole, escapeClosesExam, handleCanvasKeyDown, nextDevice } from '../utils/canvasKeys';
 
 const devices = [
   { id: 'sw1', x: 0, y: 0 },
@@ -43,5 +43,86 @@ describe('canvas keys', () => {
     expect(escapeClosesExam('Escape', true)).toBe(true);
     expect(escapeClosesExam('Escape', false)).toBe(false);
     expect(escapeClosesExam('Enter', true)).toBe(false);
+  });
+});
+
+const nodes = devices.map((device) => ({ id: device.id, position: { x: device.x, y: device.y } }));
+
+function fakeTarget(kind: 'outside' | 'pane' | 'card', id: string | null = null, selected = false) {
+  const card = {
+    closest(selector: string) {
+      return selector.includes('react-flow__node') ? card : null;
+    },
+    classList: { contains: (name: string) => selected && name === 'selected' },
+    getAttribute: (name: string) => (name === 'data-id' ? id : null),
+  };
+  const pane = {
+    closest(selector: string) {
+      return selector.includes('react-flow__pane') ? pane : null;
+    },
+  };
+  const outside = {
+    closest() {
+      return null;
+    },
+    tagName: 'BUTTON',
+  };
+  if (kind === 'card') return card;
+  if (kind === 'pane') return pane;
+  return outside;
+}
+
+function fakeEvent(key: string, target: ReturnType<typeof fakeTarget>) {
+  return {
+    key,
+    target: target as unknown as EventTarget,
+    defaultPrevented: false,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    repeat: false,
+    prevented: false,
+    stopped: false,
+    preventDefault() {
+      this.prevented = true;
+    },
+    stopPropagation() {
+      this.stopped = true;
+    },
+  };
+}
+
+describe('canvas key listener', () => {
+  it('leaves an arrow key alone when the focus is outside the map', () => {
+    const event = fakeEvent('ArrowDown', fakeTarget('outside'));
+    const picked: string[] = [];
+    handleCanvasKeyDown(event, nodes, (id) => picked.push(id), () => undefined, () => undefined, false);
+    expect(event.prevented).toBe(false);
+    expect(event.stopped).toBe(false);
+    expect(picked).toEqual([]);
+  });
+
+  it('moves the focus to the next card when an unselected card has the focus', () => {
+    const event = fakeEvent('ArrowRight', fakeTarget('card', 'sw1', false));
+    const picked: string[] = [];
+    handleCanvasKeyDown(event, nodes, (id) => picked.push(id), () => undefined, () => undefined, false);
+    expect(event.prevented).toBe(true);
+    expect(picked).toEqual(['sw2']);
+  });
+
+  it('leaves the arrow keys to a selected card so the card can move', () => {
+    const event = fakeEvent('ArrowRight', fakeTarget('card', 'sw1', true));
+    const picked: string[] = [];
+    handleCanvasKeyDown(event, nodes, (id) => picked.push(id), () => undefined, () => undefined, false);
+    expect(event.prevented).toBe(false);
+    expect(event.stopped).toBe(false);
+    expect(picked).toEqual([]);
+  });
+
+  it('moves the focus from the map pane to a device', () => {
+    const event = fakeEvent('ArrowRight', fakeTarget('pane'));
+    const picked: string[] = [];
+    handleCanvasKeyDown(event, nodes, (id) => picked.push(id), () => undefined, () => undefined, false);
+    expect(picked).toEqual(['sw1']);
   });
 });

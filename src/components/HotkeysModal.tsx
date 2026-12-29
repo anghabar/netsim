@@ -37,7 +37,7 @@ export const hotkeyGroups: HotkeyGroup[] = [
   {
     title: 'Devices',
     shortcuts: [
-      { keys: ['Arrow keys'], description: 'Move between devices on the map' },
+      { keys: ['Arrow keys'], description: 'Move between devices, or move the selected device' },
       { keys: ['Enter'], description: 'Open the console of the focused device' },
       { keys: ['Double-click'], description: 'Open the console of a device' },
       { keys: ['I'], description: 'Open the inspector of the selected device (not while typing)' },
